@@ -15,7 +15,8 @@ class BackupDatabase extends Command
 {
     public function handle(): int
     {
-        $connection = DB::connection($this->option('connection') ?: null);
+        $name = $this->option('connection');
+        $connection = DB::connection(is_string($name) && $name !== '' ? $name : null);
         $folder = config('stagepilot.backup.path');
         File::ensureDirectoryExists($folder);
         $base = $folder.'/stagepilot-'.now()->format('Y-m-d-Hi');
