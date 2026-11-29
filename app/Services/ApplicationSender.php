@@ -72,7 +72,8 @@ class ApplicationSender
             ->map(fn ($a) => ['type' => SentEmailType::FollowUp, 'application' => $a]);
 
         $applications = $user->jobApplications()
-            ->with('company')
+            // the monthly count of each company comes with the list (one query, not one per application)
+            ->with(['company' => fn ($q) => $q->withCount(['jobApplications as sent_this_month_count' => fn ($q) => $q->where('sent_at', '>=', now()->subMonth())])])
             ->withStatus(ApplicationStatus::Ready)
             ->orderBy('priority')
             ->orderBy('distance_km')
@@ -94,7 +95,7 @@ class ApplicationSender
             ! $this->rules->isValid($application->hook, $company->name) => 'accroche hors règles : '.implode(', ', $this->rules->problems($application->hook, $company->name)),
             // automatic hook (no manual approval): never sent the day it was written
             $application->approved_at === null && $application->updated_at->isToday() => 'accroche écrite aujourd\'hui : envoi demain',
-            $company->applicationsSentThisMonth() >= Company::MONTHLY_APPLICATION_LIMIT => 'déjà 2 candidatures ce mois-ci pour cette entreprise',
+            ($company->sent_this_month_count ?? $company->applicationsSentThisMonth()) >= Company::MONTHLY_APPLICATION_LIMIT => 'déjà 2 candidatures ce mois-ci pour cette entreprise',
             default => null,
         };
     }
