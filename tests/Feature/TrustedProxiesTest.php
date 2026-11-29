@@ -19,11 +19,19 @@ it('trusts no proxy by default', function () {
 });
 
 it('reads the proxies from TRUSTED_PROXIES', function () {
-    putenv('TRUSTED_PROXIES=10.0.0.0/8, 192.0.2.10');
+    // env() reads $_SERVER first, where .env (TRUSTED_PROXIES= copied from .env.example) has already put an empty value
+    $saved = [$_SERVER['TRUSTED_PROXIES'] ?? null, $_ENV['TRUSTED_PROXIES'] ?? null];
+    $_SERVER['TRUSTED_PROXIES'] = $_ENV['TRUSTED_PROXIES'] = '10.0.0.0/8, 192.0.2.10';
     try {
         expect((require config_path('trustedproxy.php'))['proxies'])->toBe('10.0.0.0/8, 192.0.2.10');
     } finally {
-        putenv('TRUSTED_PROXIES');
+        unset($_SERVER['TRUSTED_PROXIES'], $_ENV['TRUSTED_PROXIES']);
+        if ($saved[0] !== null) {
+            $_SERVER['TRUSTED_PROXIES'] = $saved[0];
+        }
+        if ($saved[1] !== null) {
+            $_ENV['TRUSTED_PROXIES'] = $saved[1];
+        }
     }
 });
 
