@@ -162,7 +162,8 @@ erDiagram
    `positive` | `negative` | `interview` | `internship_secured` ; ou `ignored` / `do_not_contact`.
 6. Une accroche (`hook`) n'est valable que si elle respecte les règles d'honnêteté **et** si
    `proof_excerpt` est retrouvé sur la page `proof_url` du site de l'entreprise.
-7. En mode `auto_with_veto`, une accroche écrite automatiquement ne part pas le jour même.
+7. Toute accroche attend la relecture de l'étudiant avant l'envoi : le mode `auto_with_veto` reste dans le
+   schéma mais n'est plus proposé (le texte d'un site peut tromper l'IA qui écrit l'accroche).
 8. Au plus `daily_quota` (≤ 20) mails par utilisateur et par jour ; pas d'envoi le week-end, les jours
    fériés, ni dans les 15 jours avant `internship_start`.
 9. Une seule relance, 7 jours après l'envoi, si aucune réponse.
