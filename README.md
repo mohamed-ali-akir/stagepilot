@@ -163,7 +163,7 @@ Mise en ligne (alwaysdata) : [deploy/README.md](deploy/README.md).
 ## Tests et qualité
 
 ```bash
-php artisan test        # 180+ tests Pest (Gmail et les IA sont simulés)
+php artisan test        # 240+ tests Pest (Gmail et les IA sont simulés)
 composer lint:check     # style de code (Laravel Pint)
 composer types:check    # analyse statique (PHPStan / Larastan, niveau 7)
 ```
