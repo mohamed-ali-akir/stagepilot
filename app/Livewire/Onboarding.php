@@ -121,7 +121,7 @@ class Onboarding extends Component
         return Auth::user()->hasCompletedOnboarding();
     }
 
-    /** False with the free hook engines: the automatic mode would be ignored, so it is shown as unavailable. */
+    /** Always false for now (see ApplicationPreparer): the automatic mode would be ignored, so it is shown as unavailable. */
     #[Computed]
     public function automaticValidationAvailable(): bool
     {

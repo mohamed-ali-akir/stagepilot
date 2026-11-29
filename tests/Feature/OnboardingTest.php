@@ -133,16 +133,11 @@ it('lets the CV upload work with "php artisan serve" on Windows (TEMP is passed 
     expect(ServeCommand::$passthroughVariables)->toContain('TEMP')->toContain('TMP');
 });
 
-it('shows the automatic mode as unavailable with a free hook engine, available with a paid one', function (string $provider, bool $available) {
+it('shows the automatic mode as unavailable with every hook engine (a human reads each hook)', function (string $provider) {
     config(['stagepilot.hook_provider' => $provider]);
 
     $component = Livewire::actingAs($this->user)->test(Onboarding::class);
 
-    expect($component->instance()->automaticValidationAvailable)->toBe($available);
-    $component->set('step', 5);
-    $available ? $component->assertDontSee('Indisponible avec le moteur') : $component->assertSee('Indisponible avec le moteur');
-})->with([
-    ['template', false],
-    ['groq', false],
-    ['claude', true],
-]);
+    expect($component->instance()->automaticValidationAvailable)->toBeFalse();
+    $component->set('step', 5)->assertSee('chaque accroche doit être relue avant l', false);
+})->with(['template', 'groq', 'claude']);
