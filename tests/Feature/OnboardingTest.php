@@ -90,6 +90,21 @@ it('refuses an address that cannot be found', function () {
         ->assertSet('step', 2);
 });
 
+it('limits the address and Gmail checks, which call outside services', function () {
+    $this->mock(Geocoder::class, fn ($mock) => $mock->shouldReceive('locate')->times(10)->andReturn(null));
+    $component = Livewire::actingAs($this->user)->test(Onboarding::class)->set('step', 2)->set('address', 'nulle part');
+    foreach (range(1, 11) as $try) {
+        $component->call('next');
+    }
+    $component->assertSee('Trop d&#039;essais', false);
+
+    $gmail = Livewire::actingAs($this->user)->test(Onboarding::class)->set('gmail_app_password', 'abcdefghijklmnop');
+    foreach (range(1, 6) as $try) {
+        $gmail->call('testGmail');
+    }
+    $gmail->assertHasErrors('gmail_app_password');
+});
+
 it('tests the Gmail app password', function () {
     Livewire::actingAs($this->user)->test(Onboarding::class)
         ->set('gmail_app_password', 'abcdefghijklmnop')->call('testGmail')->assertSet('gmailOk', true)
