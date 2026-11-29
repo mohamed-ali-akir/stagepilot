@@ -1,11 +1,12 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/livewire-starter-kit",
+    "name": "mohamed-ali-akir/stagepilot",
     "type": "project",
-    "description": "The official Laravel starter kit for Livewire.",
+    "description": "StagePilot: automated internship search (nearby companies, verified hooks, sending through Gmail, reply tracking).",
     "keywords": [
         "laravel",
-        "framework"
+        "livewire",
+        "internship"
     ],
     "license": "MIT",
     "require": {
@@ -33,7 +34,6 @@
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.9.3",
         "pestphp/pest": "^5.3",
-        "pestphp/pest-plugin-drift": "^5.0",
         "pestphp/pest-plugin-laravel": "^5.0"
     },
     "autoload": {
