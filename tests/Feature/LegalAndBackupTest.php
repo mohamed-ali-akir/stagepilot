@@ -5,6 +5,18 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+/** mysqldump stand-in: writes the dump into the --result-file given on its command line, like the real one. */
+function fakeDump(string $content): void
+{
+    Process::fake(['*' => function ($process) use ($content) {
+        $file = Str::after(collect($process->command)->first(fn ($arg) => str_starts_with($arg, '--result-file=')), '--result-file=');
+        file_put_contents($file, $content);
+
+        return Process::result();
+    }]);
+}
 
 beforeEach(function () {
     $this->backups = sys_get_temp_dir().'/stagepilot-backups-'.uniqid();
@@ -39,7 +51,7 @@ it('deletes the CV file and the API tokens with the account', function () {
 });
 
 it('dumps MariaDB without putting the password on the command line', function () {
-    Process::fake(['*' => Process::result('-- MariaDB dump')]);
+    fakeDump('-- MariaDB dump');
     config(['database.connections.backup_test' => [
         'driver' => 'mariadb', 'host' => 'db.example.test', 'port' => 3306,
         'database' => 'stagepilot', 'username' => 'akir', 'password' => 'secret-pw',
@@ -50,7 +62,8 @@ it('dumps MariaDB without putting the password on the command line', function ()
     Process::assertRan(fn ($process) => in_array('--single-transaction', $process->command)
         && in_array('stagepilot', $process->command)
         && ! str_contains(implode(' ', $process->command), 'secret-pw')
-        && $process->environment['MYSQL_PWD'] === 'secret-pw');
+        && $process->environment['MYSQL_PWD'] === 'secret-pw'
+        && collect($process->command)->contains(fn ($arg) => str_starts_with($arg, '--result-file=')));
     $files = File::glob($this->backups.'/stagepilot-*.sql.gz');
     expect($files)->toHaveCount(1)
         ->and(gzdecode(File::get($files[0])))->toStartWith('-- MariaDB dump');
@@ -89,7 +102,7 @@ it('refuses an in-memory database', function () {
 });
 
 it('keeps only the 14 most recent backups', function () {
-    Process::fake(['*' => Process::result('-- dump')]);
+    fakeDump('-- dump');
     config(['database.connections.backup_test' => [
         'driver' => 'mariadb', 'host' => 'h', 'port' => 3306, 'database' => 'd', 'username' => 'u', 'password' => 'p',
     ]]);

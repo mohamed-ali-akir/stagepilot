@@ -29,8 +29,7 @@ class BackupDatabase extends Command
             }
             // VACUUM INTO writes a consistent copy, even while the site is using the database
             $connection->statement('VACUUM INTO ?', [$base.'.sqlite']);
-            $file = $this->compress($base.'.sqlite', (string) file_get_contents($base.'.sqlite'));
-            File::delete($base.'.sqlite');
+            $file = $this->compress($base.'.sqlite');
         } else {
             $config = $connection->getConfig();
             // the password goes through the environment, never on the command line (visible in the process list)
@@ -38,14 +37,17 @@ class BackupDatabase extends Command
                 ->timeout(300)
                 ->run([
                     config('stagepilot.backup.dump_binary'), '--single-transaction', '--quick', '--no-tablespaces',
-                    '--host='.$config['host'], '--port='.$config['port'], '--user='.$config['username'], $config['database'],
+                    '--host='.$config['host'], '--port='.$config['port'], '--user='.$config['username'],
+                    // written straight to a file: the dump never sits whole in memory
+                    '--result-file='.$base.'.sql', $config['database'],
                 ]);
-            if ($dump->failed()) {
+            if ($dump->failed() || ! is_file($base.'.sql')) {
+                File::delete($base.'.sql');
                 $this->error('La sauvegarde a échoué : '.trim($dump->errorOutput()));
 
                 return self::FAILURE;
             }
-            $file = $this->compress($base.'.sql', $dump->output());
+            $file = $this->compress($base.'.sql');
         }
 
         $removed = $this->keepLatest($folder, (int) config('stagepilot.backup.keep'));
@@ -54,9 +56,20 @@ class BackupDatabase extends Command
         return self::SUCCESS;
     }
 
-    private function compress(string $path, string $content): string
+    /** Compresses the file 1 MB at a time (never the whole database in memory), then deletes the original. */
+    private function compress(string $path): string
     {
-        File::put($path.'.gz', (string) gzencode($content, 9));
+        $in = fopen($path, 'rb');
+        $out = gzopen($path.'.gz', 'wb9');
+        if ($in === false || $out === false) {
+            throw new \RuntimeException("Impossible de compresser $path");
+        }
+        while (! feof($in)) {
+            gzwrite($out, (string) fread($in, 1024 * 1024));
+        }
+        fclose($in);
+        gzclose($out);
+        File::delete($path);
 
         return $path.'.gz';
     }
