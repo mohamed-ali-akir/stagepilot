@@ -20,7 +20,8 @@ class CreateApiToken extends Command
             return self::FAILURE;
         }
 
-        $token = $user->createToken($this->option('name'))->plainTextToken;
+        $name = $this->option('name');
+        $token = $user->createToken(is_string($name) && $name !== '' ? $name : 'api')->plainTextToken;
         $this->line('Jeton (à garder secret, il ne sera plus affiché) :');
         $this->line($token);
 
