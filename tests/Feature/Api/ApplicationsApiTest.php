@@ -153,6 +153,21 @@ describe('PATCH /api/v1/applications/{id}/status', function () {
             ->and($this->student->profile->fresh()->internship_found_at)->not->toBeNull();
     });
 
+    it('undoes "ne pas contacter" unless another student also marked the company', function () {
+        Sanctum::actingAs($this->student, ['read', 'write']);
+        $application = $this->mine[0];
+        $uri = "/api/v1/applications/{$application->id}/status";
+
+        $this->patchJson($uri, ['status' => 'do_not_contact'])->assertOk();
+        $this->patchJson($uri, ['status' => 'negative'])->assertOk();
+        expect($application->company->fresh()->blocked)->toBeFalse();
+
+        JobApplication::factory()->for(student())->create(['company_siren' => $application->company_siren, 'status' => ApplicationStatus::DoNotContact]);
+        $this->patchJson($uri, ['status' => 'do_not_contact'])->assertOk();
+        $this->patchJson($uri, ['status' => 'negative'])->assertOk();
+        expect($application->company->fresh()->blocked)->toBeTrue();
+    });
+
     it('refuses a status the application sets itself, with HTTP 422', function (string $status) {
         Sanctum::actingAs($this->student, ['read', 'write']);
 
