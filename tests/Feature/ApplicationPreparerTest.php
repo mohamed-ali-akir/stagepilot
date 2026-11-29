@@ -33,13 +33,14 @@ it('keeps a verified hook for manual review', function () {
         ->and($this->application->approved_at)->toBeNull();
 });
 
-it('makes the hook ready directly in automatic mode (sent no earlier than tomorrow)', function () {
+it('keeps a hook written by Claude for review even in automatic mode (the site could steer the AI)', function () {
     $this->user->profile->update(['validation_mode' => ValidationMode::AutoWithVeto]);
     fakeClaude(FakeHookGenerator::proposal($this->hook, 'développés en interne pour les EHPAD et les SSIAD', 'https://kiwo.fr/'));
 
     app(ApplicationPreparer::class)->prepareOne($this->user->fresh('profile'), $this->application);
 
-    expect($this->application->refresh()->status)->toBe(ApplicationStatus::Ready);
+    expect($this->application->refresh()->status)->toBe(ApplicationStatus::PendingReview)
+        ->and($this->application->hook)->toBe($this->hook);
 });
 
 it('refuses a hook whose proof is not on the site', function () {

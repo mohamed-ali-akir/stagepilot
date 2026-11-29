@@ -33,6 +33,39 @@ describe('authentication', function () {
 
         expect($this->student->tokens()->count())->toBe(1);
     });
+
+    it('gives the command\'s token an expiry date and only the rights asked for', function () {
+        $this->artisan('stagepilot:api-token', ['email' => $this->student->email])->assertSuccessful();
+        $this->artisan('stagepilot:api-token', ['email' => $this->student->email, '--read-only' => true, '--days' => 7])->assertSuccessful();
+        $this->artisan('stagepilot:api-token', ['email' => $this->student->email, '--days' => 0])->assertFailed();
+
+        [$full, $readOnly] = $this->student->tokens()->orderBy('id')->get();
+        expect($full->abilities)->toBe(['read', 'write'])
+            ->and($full->expires_at->isSameDay(now()->addDays(30)))->toBeTrue()
+            ->and($readOnly->abilities)->toBe(['read'])
+            ->and($readOnly->expires_at->isSameDay(now()->addDays(7)))->toBeTrue();
+    });
+
+    it('refuses an expired token', function () {
+        $token = $this->student->createToken('old', ['read', 'write'], now()->subMinute())->plainTextToken;
+
+        $this->withToken($token)->getJson('/api/v1/applications')->assertUnauthorized();
+    });
+
+    it('lets a read-only token read but not change a status', function () {
+        $token = $this->student->createToken('lecture', ['read'], now()->addDay())->plainTextToken;
+
+        $this->withToken($token)->getJson('/api/v1/applications')->assertOk();
+        $this->withToken($token)->patchJson("/api/v1/applications/{$this->mine[0]->id}/status", ['status' => 'interview'])->assertForbidden();
+
+        expect($this->mine[0]->fresh()->status)->toBe(ApplicationStatus::Sent);
+    });
+
+    it('still lets the Vue module change a status with the session cookie', function () {
+        $this->actingAs($this->student)
+            ->patchJson("/api/v1/applications/{$this->mine[0]->id}/status", ['status' => 'interview'])
+            ->assertOk();
+    });
 });
 
 describe('GET /api/v1/applications', function () {
@@ -74,6 +107,22 @@ describe('GET /api/v1/applications', function () {
     });
 });
 
+describe('search', function () {
+    it('searches % and _ as plain characters, not as wildcards', function () {
+        Sanctum::actingAs($this->student);
+        $target = JobApplication::factory()->for($this->student)->create([
+            'company_siren' => Company::factory()->create(['name' => 'Web_100%', 'city' => 'Dijon'])->siren,
+        ]);
+        JobApplication::factory()->for($this->student)->create([
+            'company_siren' => Company::factory()->create(['name' => 'WebX1000', 'city' => 'Dijon'])->siren,
+        ]);
+
+        $this->getJson('/api/v1/applications?search=%25')->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $target->id);
+        $this->getJson('/api/v1/applications?search=Web_1')->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $target->id);
+        $this->getJson('/api/v1/applications?search=dijon')->assertJsonCount(2, 'data');
+    });
+});
+
 describe('GET /api/v1/applications/{id}', function () {
     it('shows one of the student\'s applications', function () {
         Sanctum::actingAs($this->student);
@@ -96,7 +145,7 @@ describe('GET /api/v1/applications/{id}', function () {
 
 describe('PATCH /api/v1/applications/{id}/status', function () {
     it('sets a status chosen by the student and logs it', function () {
-        Sanctum::actingAs($this->student);
+        Sanctum::actingAs($this->student, ['read', 'write']);
         $application = $this->mine[0];
 
         $this->patchJson("/api/v1/applications/{$application->id}/status", ['status' => 'interview'])
@@ -109,7 +158,7 @@ describe('PATCH /api/v1/applications/{id}/status', function () {
     });
 
     it('applies the same business rules as the screen ("ne pas contacter" blocks the company for everyone)', function () {
-        Sanctum::actingAs($this->student);
+        Sanctum::actingAs($this->student, ['read', 'write']);
         $application = $this->mine[0];
 
         $this->patchJson("/api/v1/applications/{$application->id}/status", ['status' => 'do_not_contact'])->assertOk();
@@ -120,8 +169,23 @@ describe('PATCH /api/v1/applications/{id}/status', function () {
             ->and($this->student->profile->fresh()->internship_found_at)->not->toBeNull();
     });
 
+    it('undoes "ne pas contacter" unless another student also marked the company', function () {
+        Sanctum::actingAs($this->student, ['read', 'write']);
+        $application = $this->mine[0];
+        $uri = "/api/v1/applications/{$application->id}/status";
+
+        $this->patchJson($uri, ['status' => 'do_not_contact'])->assertOk();
+        $this->patchJson($uri, ['status' => 'negative'])->assertOk();
+        expect($application->company->fresh()->blocked)->toBeFalse();
+
+        JobApplication::factory()->for(student())->create(['company_siren' => $application->company_siren, 'status' => ApplicationStatus::DoNotContact]);
+        $this->patchJson($uri, ['status' => 'do_not_contact'])->assertOk();
+        $this->patchJson($uri, ['status' => 'negative'])->assertOk();
+        expect($application->company->fresh()->blocked)->toBeTrue();
+    });
+
     it('refuses a status the application sets itself, with HTTP 422', function (string $status) {
-        Sanctum::actingAs($this->student);
+        Sanctum::actingAs($this->student, ['read', 'write']);
 
         $this->patchJson("/api/v1/applications/{$this->mine[0]->id}/status", ['status' => $status])
             ->assertUnprocessable()
@@ -129,7 +193,7 @@ describe('PATCH /api/v1/applications/{id}/status', function () {
     })->with(['sent', 'ready', 'pending_review', '', 'nimporte']);
 
     it('forbids changing another student\'s application, with HTTP 403', function () {
-        Sanctum::actingAs($this->student);
+        Sanctum::actingAs($this->student, ['read', 'write']);
 
         $this->patchJson("/api/v1/applications/{$this->other->id}/status", ['status' => 'interview'])->assertForbidden();
 

@@ -28,7 +28,15 @@ Le script construit le CSS/JS, envoie le code (jamais la base locale), installe 
 Remplacer la liste complète (toujours garder sa propre adresse), depuis PowerShell :
 
 ```powershell
-'aliakir679@gmail.com,adresse.ami@gmail.com' | ssh alwaysdata "cd stagepilot && php deploy/set_env.php INVITED_EMAILS && php artisan optimize"
+'ton.adresse@gmail.com,adresse.ami@gmail.com' | ssh alwaysdata "cd stagepilot && php deploy/set_env.php INVITED_EMAILS && php artisan optimize"
+```
+
+## Adresse des visiteurs (proxy alwaysdata)
+
+alwaysdata place un proxy devant le site (en-tête `via: 1.1 alproxy`). Les limites par adresse IP (connexion, bouton démo, API) ne sont justes que si l'application voit l'adresse du visiteur. Par défaut, aucun proxy n'est cru (`TRUSTED_PROXIES` vide). Si l'application ne voit que l'adresse du proxy, déclarer ses adresses (IP ou plages, séparées par des virgules, à demander au support alwaysdata), jamais `*` :
+
+```powershell
+'<ip-ou-plage-du-proxy>' | ssh alwaysdata "cd stagepilot && php deploy/set_env.php TRUSTED_PROXIES && php artisan optimize"
 ```
 
 ## Changer une clé (Groq) sans l'afficher
@@ -50,5 +58,7 @@ Le workflow `.github/workflows/deploy.yml` publie le site après chaque série d
    ```
 
 2. Sur GitHub : **Settings > Secrets and variables > Actions > New repository secret**, nom `ALWAYSDATA_SSH_KEY`, valeur = le contenu du fichier `stagepilot_github_deploy` (la clé privée, sans `.pub`).
+
+La clé publique du serveur est écrite dans le workflow (empreinte `SHA256:5i/vJYokzNsnXAeHkwzEm+3kxPQWwsRzwXFPQ7oOvNI`, la même que dans `~/.ssh/known_hosts` du PC). Si alwaysdata la change, le déploiement s'arrête avant d'envoyer quoi que ce soit : vérifier la nouvelle empreinte, puis remplacer la ligne `known_hosts` du workflow.
 
 Pour couper le déploiement automatique : supprimer le secret (et la ligne `github-deploy` de `~/.ssh/authorized_keys` sur le serveur).

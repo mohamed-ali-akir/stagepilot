@@ -82,7 +82,8 @@ jobs:
           mkdir -p ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -t ed25519 "$HOST" >> ~/.ssh/known_hosts
+          # the server's key is written here, not fetched at each run (ssh-keyscan would trust whoever answers)
+          echo "$HOST ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILFC808n0lKFAA1QsutTFWO+pNyuUo7I1FlCqLn60uO2" >> ~/.ssh/known_hosts
           printf 'Host alwaysdata\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/deploy_key\n  IdentitiesOnly yes\n' "$HOST" "$USER" > ~/.ssh/config
 
       - name: Send the code, the build and install

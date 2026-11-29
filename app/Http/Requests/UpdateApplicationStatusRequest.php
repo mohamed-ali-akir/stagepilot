@@ -10,14 +10,18 @@ use Illuminate\Validation\Rule;
 /**
  * PATCH /api/v1/applications/{application}/status
  * Only the owner (policy) may change it, and only to a status the student sets by hand.
+ * A personal token also needs the "write" right (the session cookie of the Vue module always has it).
  */
 class UpdateApplicationStatusRequest extends FormRequest
 {
     public function authorize(): bool
     {
         $application = $this->route('application');
+        $user = $this->user();
 
-        return $application instanceof JobApplication && $this->user()?->can('update', $application) === true;
+        return $application instanceof JobApplication
+            && $user?->can('update', $application) === true
+            && $user->tokenCan('write');
     }
 
     /** @return array<string, mixed> */

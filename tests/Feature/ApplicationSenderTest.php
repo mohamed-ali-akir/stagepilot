@@ -8,6 +8,7 @@ use App\Models\SentEmail;
 use App\Services\ApplicationSender;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
     onAWeekday();
@@ -132,4 +133,19 @@ it('keeps the application ready and notes the error when Gmail refuses', functio
     expect(app(ApplicationSender::class)->send($application, SentEmailType::Application))->toContain('erreur Gmail')
         ->and($application->refresh()->status)->toBe(ApplicationStatus::Ready)
         ->and($application->notes)->toContain('envoi refusé');
+});
+
+it('lists the day\'s emails with the same number of queries for 2 or 12 applications (no N+1)', function () {
+    $queries = function (int $count) {
+        $user = student();
+        readyApplications($user, $count);
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        expect(app(ApplicationSender::class)->dueTasks($user))->toHaveCount($count);
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
+    };
+
+    expect($queries(12))->toBe($queries(2));
 });

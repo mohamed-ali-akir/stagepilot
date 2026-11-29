@@ -7,13 +7,10 @@ use App\Enums\ValidationMode;
 use App\Models\ActivityLog;
 use App\Models\JobApplication;
 use App\Models\User;
-use App\Services\Hooks\GroqHookGenerator;
 use App\Services\Hooks\HookGenerator;
 use App\Services\Hooks\HookProposal;
 use App\Services\Hooks\HookVerifier;
-use App\Services\Hooks\OllamaHookGenerator;
 use App\Services\Hooks\SiteText;
-use App\Services\Hooks\TemplateHookGenerator;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -24,14 +21,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class ApplicationPreparer
 {
     /**
-     * The free engines (template, local AI, Groq) are less reliable: their hooks always wait for the student.
-     * Also used by the questionnaire, which greys out the automatic mode when it would not apply.
+     * Every hook waits for the student, whatever the engine:
+     *  - an AI (Claude, Mistral, Groq, local AI) reads the company's site, and anybody can write on a site
+     *    a sentence meant to steer the AI (prompt injection): a human reads the hook before it is sent;
+     *  - the template engine (no AI) is less reliable.
+     * Also used by the questionnaire, which greys out the automatic mode.
      */
     public static function allowsAutomaticValidation(HookGenerator $generator): bool
     {
-        return ! $generator instanceof TemplateHookGenerator
-            && ! $generator instanceof OllamaHookGenerator
-            && ! $generator instanceof GroqHookGenerator;
+        return false;
     }
 
     public function __construct(

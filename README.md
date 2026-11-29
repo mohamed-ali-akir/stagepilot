@@ -24,7 +24,7 @@ L'étudiant remplit un questionnaire (formation, dates de stage, adresse, expér
 
 1. **8 h – préparation** : recherche des entreprises du secteur dans son rayon (API publique `recherche-entreprises.api.gouv.fr`, filtrée sur les codes NAF de sa formation), de leur site web (gardé seulement s'il affiche le SIREN ou l'adresse) et de leur email ;
 2. **accroche vérifiée** : une phrase personnalisée par entreprise, accompagnée d'un **extrait copié du site** que l'application retrouve elle-même sur la page, plus des règles d'honnêteté (pas de « seul », « expert », « j'ai développé »…) ;
-3. **validation** : l'étudiant relit, corrige ou écarte chaque accroche ;
+3. **validation** : l'étudiant relit, corrige ou écarte chaque accroche (aucune accroche ne part sans cette relecture) ;
 4. **9 h – envoi** depuis son Gmail : 20 par jour au maximum, 1 à 3 minutes d'écart, jamais le week-end, une seule relance à 7 jours ;
 5. **réponses** : lecture IMAP (en lecture seule), tri des réponses automatiques et des adresses invalides, **brouillon de réponse** préparé dans Gmail (jamais envoyé) ;
 6. un **résumé** par mail chaque matin.
@@ -47,7 +47,7 @@ flowchart LR
         S --> M["Mailbox<br/>(interface)"]
         S --> DB[("MariaDB<br/>Eloquent")]
     end
-    S --> API["API de l'État<br/>recherche-entreprises · api-adresse"]
+    S --> GOUV["API de l'État<br/>recherche-entreprises · api-adresse"]
     H --> IA["Modèle de phrases · Groq · Ollama · Claude"]
     M --> G["Gmail<br/>SMTP + IMAP"]
 ```
@@ -124,9 +124,12 @@ Une API versionnée `/api/v1` (Laravel Sanctum : cookie de session ou jeton pers
 ## Sécurité et garde-fous
 
 - Chaque étudiant ne voit et ne modifie que ses propres candidatures (requêtes limitées à l'utilisateur connecté, testé).
-- Au maximum 2 candidatures de la plateforme par entreprise et par mois ; « Ne pas contacter » bloque l'entreprise pour tous.
+- Au maximum 2 candidatures de la plateforme par entreprise et par mois ; « Ne pas contacter » bloque l'entreprise pour tous (l'étudiant peut revenir sur ce choix depuis « Candidatures »).
 - Les envois sont **en pause** à la création du compte ; le statut « stage obtenu » arrête tout.
 - L'accroche est revérifiée juste avant chaque envoi.
+- **Texte des sites traité comme non fiable** : dans le prompt, il est balisé comme une donnée et jamais comme une consigne (injection de prompt), et toute accroche écrite par une IA attend la relecture de l'étudiant.
+- **Pages téléchargées** : certificat TLS toujours vérifié ; adresses privées ou locales refusées, redirections comprises (SSRF).
+- **API** : les jetons personnels expirent (30 jours par défaut) et peuvent être limités à la lecture.
 - **Compte démo** : 4 verrous indépendants empêchent tout envoi (pas de mot de passe Gmail, `canSendEmails()`, tâches du matin qui l'ignorent, `GmailMailbox` qui le refuse) ; paramètres du compte bloqués ; remise à zéro chaque nuit.
 - Protection CSRF, mots de passe hachés, double authentification et clés d'accès (Fortify).
 
@@ -160,7 +163,7 @@ Mise en ligne (alwaysdata) : [deploy/README.md](deploy/README.md).
 ## Tests et qualité
 
 ```bash
-php artisan test        # 180+ tests Pest (Gmail et les IA sont simulés)
+php artisan test        # 240+ tests Pest (Gmail et les IA sont simulés)
 composer lint:check     # style de code (Laravel Pint)
 composer types:check    # analyse statique (PHPStan / Larastan, niveau 7)
 ```
@@ -178,6 +181,18 @@ composer types:check    # analyse statique (PHPStan / Larastan, niveau 7)
 | `app/Jobs`, `app/Console/Commands`, `routes/console.php` | Les tâches de fond et le planning |
 | `app/Enums` | Statuts et types (candidature, expérience, réponse…) |
 | `tests` | Les tests Pest : règles, vérification, recherche, envoi, réponses, écrans, démo |
+
+## Limites connues
+
+- Gmail seulement, avec un mot de passe d'application (validation en deux étapes obligatoire sur le compte Google).
+- Entreprises françaises seulement : la recherche passe par l'API publique `recherche-entreprises.api.gouv.fr`.
+- Pas de mode d'envoi automatique : chaque accroche est relue par l'étudiant avant l'envoi.
+- Un site dont le certificat TLS est invalide n'est pas lu : l'entreprise est écartée faute de site ou d'email.
+- L'email d'une entreprise est trouvé sur son site : il peut être absent ou ne pas être le bon service.
+
+## Licence
+
+[MIT](LICENSE).
 
 ---
 
