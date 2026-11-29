@@ -3,6 +3,7 @@
 use App\Jobs\PrepareApplicationsJob;
 use App\Livewire\Dashboard;
 use App\Models\ActivityLog;
+use App\Models\JobApplication;
 use App\Models\User;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
@@ -109,4 +110,17 @@ it('stops everything when the internship is found', function () {
 
     expect($user->profile->refresh()->internship_found_at)->not->toBeNull()
         ->and($user->profile->paused)->toBeTrue();
+});
+
+it('sends at most 3 test emails every 10 minutes', function () {
+    $mailbox = fakeMailbox();
+    $user = student();
+    JobApplication::factory()->ready()->for($user)->create();
+
+    $component = Livewire::actingAs($user)->test(Dashboard::class);
+    foreach (range(1, 5) as $try) {
+        $component->call('sendTest');
+    }
+
+    expect($mailbox->sent)->toHaveCount(3);
 });

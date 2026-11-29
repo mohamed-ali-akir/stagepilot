@@ -13,6 +13,7 @@ use App\Services\Mail\Mailbox;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
@@ -182,6 +183,12 @@ class Dashboard extends Component
             return;
         }
 
+        // a real email goes out through Gmail each time: 3 every 10 minutes at most
+        if (! RateLimiter::attempt('send-test:'.$user->id, 3, fn () => true, 600)) {
+            Flux::toast(variant: 'warning', text: 'Déjà 3 mails de test envoyés : réessaie dans 10 minutes.');
+
+            return;
+        }
         $email = $composer->application($user, $application);
         $cv = $user->profile->cv_path ? Storage::disk('local')->path($user->profile->cv_path) : null;
         try {
