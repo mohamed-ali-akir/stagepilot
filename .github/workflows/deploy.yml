@@ -18,20 +18,33 @@ concurrency:
 jobs:
   deploy:
     name: Deploy to alwaysdata
-    if: github.event.workflow_run.conclusion == 'success'
+    # Only a push to main of this repository deploys. A pull request (even from a fork whose branch is
+    # named main) also ends a "tests" run, and its code must never run next to the deploy key.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     env:
-      SSH_KEY: ${{ secrets.ALWAYSDATA_SSH_KEY }}
       HOST: ssh-akir.alwaysdata.net
       USER: akir
 
     steps:
-      - name: Skip when no deploy key is configured
-        if: env.SSH_KEY == ''
-        run: echo "::notice::ALWAYSDATA_SSH_KEY is not set, automatic deployment is off."
+      # The key is read here only to know whether it exists: the build steps below never see it.
+      - name: Check that a deploy key is configured
+        id: key
+        env:
+          SSH_KEY: ${{ secrets.ALWAYSDATA_SSH_KEY }}
+        run: |
+          if [ -n "$SSH_KEY" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::ALWAYSDATA_SSH_KEY is not set, automatic deployment is off."
+          fi
 
       - name: Checkout the tested commit
-        if: env.SSH_KEY != ''
+        if: steps.key.outputs.present == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
@@ -39,14 +52,14 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node
-        if: env.SSH_KEY != ''
+        if: steps.key.outputs.present == 'true'
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: '22'
 
       # the CSS imports Flux's styles from vendor/, so the PHP packages are needed to build it
       - name: Setup PHP
-        if: env.SSH_KEY != ''
+        if: steps.key.outputs.present == 'true'
         uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
         with:
           php-version: '8.4'
@@ -54,15 +67,17 @@ jobs:
           coverage: none
 
       - name: Install PHP packages (for the CSS build only)
-        if: env.SSH_KEY != ''
+        if: steps.key.outputs.present == 'true'
         run: composer install --no-dev --no-scripts --no-interaction --no-progress
 
       - name: Build CSS / JS
-        if: env.SSH_KEY != ''
+        if: steps.key.outputs.present == 'true'
         run: npm ci && npm run build
 
       - name: Configure SSH
-        if: env.SSH_KEY != ''
+        if: steps.key.outputs.present == 'true'
+        env:
+          SSH_KEY: ${{ secrets.ALWAYSDATA_SSH_KEY }}
         run: |
           mkdir -p ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
@@ -71,7 +86,7 @@ jobs:
           printf 'Host alwaysdata\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/deploy_key\n  IdentitiesOnly yes\n' "$HOST" "$USER" > ~/.ssh/config
 
       - name: Send the code, the build and install
-        if: env.SSH_KEY != ''
+        if: steps.key.outputs.present == 'true'
         run: |
           ssh alwaysdata "test -d stagepilot.git || git init --bare -q stagepilot.git; mkdir -p stagepilot"
           git push --force alwaysdata:stagepilot.git HEAD:refs/heads/main
@@ -80,5 +95,5 @@ jobs:
           ssh alwaysdata "git --git-dir=stagepilot.git --work-tree=stagepilot checkout -f main && bash stagepilot/deploy/deploy.sh"
 
       - name: Check the site answers
-        if: env.SSH_KEY != ''
+        if: steps.key.outputs.present == 'true'
         run: curl --fail --silent --show-error --output /dev/null https://akir.alwaysdata.net/up
