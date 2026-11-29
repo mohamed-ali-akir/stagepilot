@@ -55,7 +55,7 @@ class Applications extends Component
         return Auth::user()->jobApplications()
             ->with('company')
             ->when($statuses, fn ($q) => $q->withStatus(...$statuses))
-            ->when($this->search, fn ($q) => $q->whereHas('company', fn ($c) => $c->where('name', 'like', '%'.$this->search.'%')->orWhere('city', 'like', '%'.$this->search.'%')))
+            ->when($this->search, fn ($q) => $q->companyMatching($this->search))
             ->orderByRaw('sent_at is null')
             ->orderByDesc('sent_at')
             ->orderBy('priority')

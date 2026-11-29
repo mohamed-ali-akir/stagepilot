@@ -107,6 +107,22 @@ describe('GET /api/v1/applications', function () {
     });
 });
 
+describe('search', function () {
+    it('searches % and _ as plain characters, not as wildcards', function () {
+        Sanctum::actingAs($this->student);
+        $target = JobApplication::factory()->for($this->student)->create([
+            'company_siren' => Company::factory()->create(['name' => 'Web_100%', 'city' => 'Dijon'])->siren,
+        ]);
+        JobApplication::factory()->for($this->student)->create([
+            'company_siren' => Company::factory()->create(['name' => 'WebX1000', 'city' => 'Dijon'])->siren,
+        ]);
+
+        $this->getJson('/api/v1/applications?search=%25')->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $target->id);
+        $this->getJson('/api/v1/applications?search=Web_1')->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $target->id);
+        $this->getJson('/api/v1/applications?search=dijon')->assertJsonCount(2, 'data');
+    });
+});
+
 describe('GET /api/v1/applications/{id}', function () {
     it('shows one of the student\'s applications', function () {
         Sanctum::actingAs($this->student);

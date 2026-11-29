@@ -33,9 +33,7 @@ class ApplicationController extends Controller
             ->with('company')
             ->withCount(['replies' => fn ($q) => $q->where('type', 'reply')])
             ->when($statuses, fn ($q) => $q->whereIn('status', $statuses))
-            ->when($validated['search'] ?? null, fn ($q, string $search) => $q->whereHas(
-                'company', fn ($c) => $c->where('name', 'like', "%{$search}%")->orWhere('city', 'like', "%{$search}%")
-            ))
+            ->when($validated['search'] ?? null, fn ($q, string $search) => $q->companyMatching($search))
             ->latest('updated_at')
             ->paginate($validated['per_page'] ?? 20)
             ->withQueryString();

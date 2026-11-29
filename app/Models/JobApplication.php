@@ -77,6 +77,23 @@ class JobApplication extends Model
         return $query->whereIn('status', array_map(fn ($s) => $s->value, $statuses));
     }
 
+    /**
+     * Applications whose company name or city contains $search, typed by the student.
+     * % and _ are searched as plain characters, not as LIKE wildcards ("!" is the escape character,
+     * written in the query because SQLite has no default one and MariaDB uses "\").
+     *
+     * @param  Builder<JobApplication>  $query
+     * @return Builder<JobApplication>
+     */
+    public function scopeCompanyMatching(Builder $query, string $search): Builder
+    {
+        $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search).'%';
+
+        return $query->whereHas('company', fn ($company) => $company
+            ->whereRaw("name like ? escape '!'", [$pattern])
+            ->orWhereRaw("city like ? escape '!'", [$pattern]));
+    }
+
     public function addNote(string $note): void
     {
         $line = '['.now()->format('d/m').'] '.$note;
