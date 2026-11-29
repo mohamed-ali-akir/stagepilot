@@ -124,7 +124,7 @@ Une API versionnée `/api/v1` (Laravel Sanctum : cookie de session ou jeton pers
 ## Sécurité et garde-fous
 
 - Chaque étudiant ne voit et ne modifie que ses propres candidatures (requêtes limitées à l'utilisateur connecté, testé).
-- Au maximum 2 candidatures de la plateforme par entreprise et par mois ; « Ne pas contacter » bloque l'entreprise pour tous.
+- Au maximum 2 candidatures de la plateforme par entreprise et par mois ; « Ne pas contacter » bloque l'entreprise pour tous (l'étudiant peut revenir sur ce choix depuis « Candidatures »).
 - Les envois sont **en pause** à la création du compte ; le statut « stage obtenu » arrête tout.
 - L'accroche est revérifiée juste avant chaque envoi.
 - **Texte des sites traité comme non fiable** : dans le prompt, il est balisé comme une donnée et jamais comme une consigne (injection de prompt), et toute accroche écrite par une IA attend la relecture de l'étudiant.
