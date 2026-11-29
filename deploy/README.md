@@ -28,7 +28,15 @@ Le script construit le CSS/JS, envoie le code (jamais la base locale), installe 
 Remplacer la liste complète (toujours garder sa propre adresse), depuis PowerShell :
 
 ```powershell
-'aliakir679@gmail.com,adresse.ami@gmail.com' | ssh alwaysdata "cd stagepilot && php deploy/set_env.php INVITED_EMAILS && php artisan optimize"
+'ton.adresse@gmail.com,adresse.ami@gmail.com' | ssh alwaysdata "cd stagepilot && php deploy/set_env.php INVITED_EMAILS && php artisan optimize"
+```
+
+## Adresse des visiteurs (proxy alwaysdata)
+
+alwaysdata place un proxy devant le site (en-tête `via: 1.1 alproxy`). Les limites par adresse IP (connexion, bouton démo, API) ne sont justes que si l'application voit l'adresse du visiteur. Par défaut, aucun proxy n'est cru (`TRUSTED_PROXIES` vide). Si l'application ne voit que l'adresse du proxy, déclarer ses adresses (IP ou plages, séparées par des virgules, à demander au support alwaysdata), jamais `*` :
+
+```powershell
+'<ip-ou-plage-du-proxy>' | ssh alwaysdata "cd stagepilot && php deploy/set_env.php TRUSTED_PROXIES && php artisan optimize"
 ```
 
 ## Changer une clé (Groq) sans l'afficher
