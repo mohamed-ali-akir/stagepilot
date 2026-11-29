@@ -2,9 +2,9 @@
 
 namespace App\Services\Web;
 
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Psr\Http\Message\UriInterface;
 
 /**
  * Downloads web pages like a normal browser would, without ever throwing:
@@ -34,29 +34,72 @@ class PageFetcher
         }
 
         $result = ['url' => $url, 'html' => ''];
-        foreach ([true, false] as $verifySsl) {
-            try {
-                $request = Http::withHeaders(['User-Agent' => self::USER_AGENT, 'Accept-Language' => 'fr-FR,fr;q=0.9'])
-                    ->timeout(12)
-                    ->connectTimeout(8);
-                if (! $verifySsl) {
-                    $request = $request->withoutVerifying();
-                }
-                $response = $request->get($url);
-                $finalUrl = (string) ($response->effectiveUri() ?? $url);
-                $result = ['url' => $finalUrl, 'html' => $response->successful() ? $response->body() : ''];
-                break;
-            } catch (ConnectionException $e) {
-                if ($verifySsl && str_contains(strtolower($e->getMessage()), 'ssl')) {
-                    continue;
-                }
-                break;
-            } catch (\Throwable) {
-                break;
-            }
+        // The address comes from a public directory or from a link found on a site: it must lead to a public web
+        // server, never to this server or its local network, not even after a redirect (SSRF).
+        if (! self::isPublicUrl($url)) {
+            return $this->cache[$url] = $result;
+        }
+        // The certificate is always checked: without it, anybody on the way could change the page,
+        // and with it the email address the application writes to.
+        try {
+            $response = Http::withHeaders(['User-Agent' => self::USER_AGENT, 'Accept-Language' => 'fr-FR,fr;q=0.9'])
+                ->timeout(12)
+                ->connectTimeout(8)
+                ->withOptions(['allow_redirects' => self::redirectPolicy()])
+                ->get($url);
+            $finalUrl = (string) ($response->effectiveUri() ?? $url);
+            $result = ['url' => $finalUrl, 'html' => $response->successful() ? $response->body() : ''];
+        } catch (\Throwable) {
+            // unreachable page, invalid certificate or redirect refused: an empty result
         }
 
         return $this->cache[$url] = $result;
+    }
+
+    /**
+     * Guzzle's redirect options: at most 5, http(s) only, and each new address is checked like the first one.
+     *
+     * @return array<string, mixed>
+     */
+    public static function redirectPolicy(): array
+    {
+        return [
+            'max' => 5,
+            'protocols' => ['http', 'https'],
+            'on_redirect' => function ($request, $response, UriInterface $uri): void {
+                if (! self::isPublicUrl((string) $uri)) {
+                    throw new \RuntimeException('redirection vers une adresse non publique refusée');
+                }
+            },
+        ];
+    }
+
+    /**
+     * True for an http(s) address whose host is a public IP, or a name that only resolves to public IPs.
+     * A name that does not resolve is accepted: the request will fail on its own.
+     */
+    public static function isPublicUrl(string $url): bool
+    {
+        $parts = parse_url($url);
+        if (! isset($parts['scheme'], $parts['host']) || ! in_array(strtolower($parts['scheme']), ['http', 'https'], true)) {
+            return false;
+        }
+
+        $host = trim($parts['host'], '[]');
+        $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : (gethostbynamel($host) ?: []);
+        foreach ($ips as $ip) {
+            if (! self::isPublicIp($ip)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** False for private (10/8, 192.168/16...), loopback, link-local (cloud metadata 169.254.169.254) and reserved IPs. */
+    private static function isPublicIp(string $ip): bool
+    {
+        return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
     }
 
     /** Visible text of a page (no scripts, styles or tags). */

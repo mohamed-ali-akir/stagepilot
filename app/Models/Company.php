@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property bool $email_searched
  * @property bool $blocked
  * @property CarbonImmutable|null $verified_at
+ * @property int|null $sent_this_month_count only when loaded with withCount (ApplicationSender::dueTasks)
  */
 #[Table(key: 'siren', keyType: 'string', incrementing: false)]
 #[Fillable([

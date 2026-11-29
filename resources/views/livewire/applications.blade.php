@@ -39,7 +39,7 @@
                     <flux:table.cell><flux:badge size="sm" :color="$application->status->color()">{{ $application->status->label() }}</flux:badge></flux:table.cell>
                     <flux:table.cell>{{ $application->sent_at?->format('d/m/Y') ?? '–' }}</flux:table.cell>
                     <flux:table.cell>
-                        @if (in_array($application->status, [\App\Enums\ApplicationStatus::Sent, \App\Enums\ApplicationStatus::FollowedUp, \App\Enums\ApplicationStatus::ReplyReceived, \App\Enums\ApplicationStatus::Positive, \App\Enums\ApplicationStatus::Interview], true))
+                        @if (in_array($application->status, [\App\Enums\ApplicationStatus::Sent, \App\Enums\ApplicationStatus::FollowedUp, \App\Enums\ApplicationStatus::ReplyReceived, \App\Enums\ApplicationStatus::Positive, \App\Enums\ApplicationStatus::Interview, \App\Enums\ApplicationStatus::DoNotContact], true))
                             <flux:dropdown position="bottom" align="end">
                                 <flux:button size="sm" variant="ghost" icon-trailing="chevron-down">Statut</flux:button>
                                 <flux:menu>

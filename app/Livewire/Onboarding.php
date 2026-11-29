@@ -15,6 +15,7 @@ use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
@@ -121,7 +122,7 @@ class Onboarding extends Component
         return Auth::user()->hasCompletedOnboarding();
     }
 
-    /** False with the free hook engines: the automatic mode would be ignored, so it is shown as unavailable. */
+    /** Always false for now (see ApplicationPreparer): the automatic mode would be ignored, so it is shown as unavailable. */
     #[Computed]
     public function automaticValidationAvailable(): bool
     {
@@ -216,6 +217,12 @@ class Onboarding extends Component
         $this->validate($this->rulesForStep($this->step));
 
         if ($this->step === 2) {
+            // each try calls the national address API (also from the shared demo account): 10 a minute at most
+            if (! RateLimiter::attempt('geocode:'.Auth::id(), 10, fn () => true)) {
+                $this->addError('address', 'Trop d\'essais : attends une minute avant de réessayer.');
+
+                return;
+            }
             $location = $geocoder->locate($this->address);
             if ($location === null) {
                 $this->addError('address', 'Adresse introuvable : vérifie-la (numéro, rue, ville).');
@@ -271,6 +278,12 @@ class Onboarding extends Component
             return;
         }
         $this->validateOnly('gmail_app_password', $this->rulesForStep(5));
+        // each test opens a connection to Gmail: 5 a minute at most
+        if (! RateLimiter::attempt('gmail-test:'.Auth::id(), 5, fn () => true)) {
+            $this->addError('gmail_app_password', 'Trop d\'essais : attends une minute avant de réessayer.');
+
+            return;
+        }
         $this->gmailOk = filled($this->gmail_app_password)
             && $mailbox->canConnect(Auth::user()->email, str_replace(' ', '', $this->gmail_app_password));
     }

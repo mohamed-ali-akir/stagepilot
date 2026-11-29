@@ -115,7 +115,7 @@
                 @foreach (\App\Enums\ValidationMode::cases() as $mode)
                     @php($unavailable = $mode === \App\Enums\ValidationMode::AutoWithVeto && ! $this->automaticValidationAvailable)
                     <flux:radio :value="$mode->value" :label="$mode->label()" :disabled="$unavailable"
-                        :description="$unavailable ? 'Indisponible avec le moteur d\'accroches gratuit : chaque accroche doit être relue avant l\'envoi.' : null" />
+                        :description="$unavailable ? 'Indisponible : chaque accroche doit être relue avant l\'envoi (le texte d\'un site peut tromper l\'IA qui l\'écrit).' : null" />
                 @endforeach
             </flux:radio.group>
 
