@@ -15,6 +15,8 @@ Deux façons, au choix :
    ```
 
    puis envoyer l'en-tête `Authorization: Bearer <jeton>`. Le jeton n'est affiché qu'une fois.
+   Il expire au bout de 30 jours (`--days=7` pour une autre durée, 365 au plus) et a les droits `read`
+   et `write` ; avec `--read-only`, il peut lire mais pas changer un statut (`403`).
 
 Limite : **60 requêtes par minute** et par étudiant.
 
