@@ -95,7 +95,7 @@
         @else
             <flux:heading size="lg">Contact et envois</flux:heading>
             <div class="grid gap-4 sm:grid-cols-2">
-                <flux:input wire:model="phone" label="Téléphone" placeholder="06 00 00 00 00" />
+                <flux:input wire:model="phone" label="Téléphone" placeholder="06 39 98 00 00" />
                 <flux:input wire:model="daily_quota" type="number" min="1" max="20" label="Candidatures par jour (20 max)" />
                 <flux:input wire:model="github_url" label="GitHub (facultatif)" placeholder="https://github.com/…" />
                 <flux:input wire:model="portfolio_url" label="Portfolio (facultatif)" placeholder="https://…" />

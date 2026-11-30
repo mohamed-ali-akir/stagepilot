@@ -41,7 +41,7 @@ function fillQuestionnaire($component)
         ->set('skills.0.name', 'Laravel')
         ->set('skills.0.level', 'good')
         ->call('next')
-        ->set('phone', '06 01 02 03 04')
+        ->set('phone', '06 39 98 01 02')
         ->set('cv', UploadedFile::fake()->create('cv.pdf', 100, 'application/pdf'))
         ->set('gmail_app_password', 'abcd efgh ijkl mnop');
 }
