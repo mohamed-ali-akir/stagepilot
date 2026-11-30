@@ -10,3 +10,27 @@ updates:
       github-actions:
         patterns:
           - "*"
+
+  # PHP and JavaScript packages: one grouped pull request a month for each, tested by the CI before merging
+  # (a merge to main deploys). Known vulnerabilities are also caught sooner by the « audit » CI job.
+  - package-ecosystem: "composer"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 5
+    groups:
+      composer:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 5
+    groups:
+      npm:
+        patterns:
+          - "*"
