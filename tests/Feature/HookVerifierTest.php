@@ -43,3 +43,9 @@ it('rejects a hook unrelated to its excerpt', function () {
 
     expect(implode(' ', $problems))->toContain('ne reprend rien');
 });
+
+it('rejects a proof address too long to be kept with the hook', function () {
+    $problems = app(HookVerifier::class)->check($this->company, $this->hook, 'développés en interne pour les EHPAD et les SSIAD', 'https://kiwo.test/logiciels?'.str_repeat('a', 250));
+
+    expect(implode(' ', $problems))->toContain('trop longue');
+});
