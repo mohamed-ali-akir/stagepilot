@@ -5,10 +5,13 @@ use App\Enums\ReplyType;
 use App\Enums\SentEmailType;
 use App\Models\Company;
 use App\Models\JobApplication;
+use App\Models\Reply;
 use App\Services\ApplicationSender;
 use App\Services\Mail\IncomingMessage;
 use App\Services\ReplyChecker;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
     onAWeekday();
@@ -112,4 +115,52 @@ it('stores a Message-ID longer than its column, and still recognises it the next
 
     expect($this->divioseo->replies()->count())->toBe(1)
         ->and(strlen($this->divioseo->replies()->value('message_id')))->toBe(250);
+});
+
+it('records one delivery error that lists two addresses of the student', function () {
+    $this->mailbox->inbox = [new IncomingMessage('mailer-daemon@googlemail.com', 'Undeliverable', $this->yesterday, '<b2@google.com>', failedRecipients: ['info@spmi.test', 'service.client@kiwo.test'])];
+
+    expect(app(ReplyChecker::class)->check($this->user)['bounces'])->toBe(2)
+        ->and($this->spmi->refresh()->status)->toBe(ApplicationStatus::DoNotContact)
+        ->and($this->kiwo->refresh()->status)->toBe(ApplicationStatus::DoNotContact);
+});
+
+it('records the same email for two students (a company that answers several at once)', function () {
+    $other = student();
+    $company = $this->kiwo->company;
+    $application = JobApplication::factory()->sent(3)->for($other)->create(['company_siren' => $company->siren]);
+    $application->sentEmails()->create(['type' => SentEmailType::Application, 'recipient' => $company->email, 'message_id' => '<Kiwo-2@stagepilot.test>', 'sent_at' => now()->subDays(3)]);
+    $this->mailbox->inbox = [new IncomingMessage('marie.durand@kiwo.test', 'Re: Vos candidatures', $this->yesterday, '<commune@kiwo.test>')];
+
+    app(ReplyChecker::class)->check($this->user);
+    app(ReplyChecker::class)->check($other);
+
+    expect($this->kiwo->refresh()->status)->toBe(ApplicationStatus::ReplyReceived)
+        ->and($application->refresh()->status)->toBe(ApplicationStatus::ReplyReceived)
+        ->and(Reply::where('message_id', '<commune@kiwo.test>')->count())->toBe(2);
+});
+
+it('still refuses the same email twice for one application', function () {
+    $this->kiwo->replies()->create(['type' => ReplyType::Reply, 'sender' => 'a@kiwo.test', 'message_id' => '<x@kiwo.test>', 'received_at' => now()]);
+
+    expect(fn () => $this->kiwo->replies()->create(['type' => ReplyType::Reply, 'sender' => 'a@kiwo.test', 'message_id' => '<x@kiwo.test>', 'received_at' => now()]))
+        ->toThrow(UniqueConstraintViolationException::class);
+});
+
+it('can undo the Message-ID migration while no two applications share one, and refuses otherwise', function () {
+    // DDL inside the test transaction: only SQLite rolls it back (the MariaDB CI job replays the migration itself)
+    if (DB::getDriverName() !== 'sqlite') {
+        $this->markTestSkipped('SQLite seulement');
+    }
+    $migration = require database_path('migrations/2026_11_30_100000_make_reply_message_id_unique_per_application.php');
+    $this->kiwo->replies()->create(['type' => ReplyType::Reply, 'sender' => 'a@kiwo.test', 'message_id' => '<x@kiwo.test>', 'received_at' => now()]);
+
+    $migration->down();
+    expect(fn () => $this->spmi->replies()->create(['type' => ReplyType::Reply, 'sender' => 'a@spmi.test', 'message_id' => '<x@kiwo.test>', 'received_at' => now()]))
+        ->toThrow(UniqueConstraintViolationException::class);
+
+    $migration->up();
+    $this->spmi->replies()->create(['type' => ReplyType::Reply, 'sender' => 'a@spmi.test', 'message_id' => '<x@kiwo.test>', 'received_at' => now()]);
+    expect(fn () => $migration->down())->toThrow(RuntimeException::class, 'Retour impossible')
+        ->and(Reply::count())->toBe(2);
 });
