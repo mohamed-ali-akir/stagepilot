@@ -36,8 +36,11 @@ jobs:
       - name: Setup Application
         run: composer setup
 
+      # twice: the second round starts from the state left by the first undo
       - name: Last migration can be undone and replayed
-        run: php artisan migrate:rollback --step=1 --force && php artisan migrate --force
+        run: |
+          php artisan migrate:rollback --step=1 --force && php artisan migrate --force
+          php artisan migrate:rollback --step=1 --force && php artisan migrate --force
 
       - name: Run tests
         run: php artisan test
@@ -88,8 +91,11 @@ jobs:
       - name: Setup Application
         run: composer setup
 
+      # twice: the second round starts from the state left by the first undo
       - name: Last migration can be undone and replayed
-        run: php artisan migrate:rollback --step=1 --force && php artisan migrate --force
+        run: |
+          php artisan migrate:rollback --step=1 --force && php artisan migrate --force
+          php artisan migrate:rollback --step=1 --force && php artisan migrate --force
 
       # deploy/sqlite_to_mysql.php empties each table before copying: on a real MariaDB that already holds rows,
       # it must refuse (exit code 2) before copying or deleting anything.
