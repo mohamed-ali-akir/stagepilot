@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -52,10 +53,14 @@ class Onboarding extends Component
 
     public bool $has_driving_licence = false;
 
+    // Set by the server from the address (geocoding), never by the browser: the search is centred on them.
+    #[Locked]
     public ?float $latitude = null;
 
+    #[Locked]
     public ?float $longitude = null;
 
+    #[Locked]
     public string $city = '';
 
     // Step 3 - experiences
