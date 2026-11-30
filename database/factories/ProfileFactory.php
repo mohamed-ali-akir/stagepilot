@@ -27,7 +27,7 @@ class ProfileFactory extends Factory
             'longitude' => 4.8539,
             'radius_km' => 35,
             'has_driving_licence' => true,
-            'phone' => '06 01 02 03 04',
+            'phone' => '06 39 98 01 02',
             'github_url' => 'https://github.com/exemple',
             'daily_quota' => 20,
             'validation_mode' => ValidationMode::Manual,

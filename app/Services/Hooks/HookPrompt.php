@@ -7,7 +7,7 @@ use App\Models\Company;
 use App\Models\User;
 
 /**
- * The instructions given to any AI (Claude, Mistral, Ollama): same rules for all of them.
+ * The instructions given to any AI (Claude, Groq, Mistral, Ollama): same rules for all of them.
  */
 class HookPrompt
 {
@@ -55,7 +55,7 @@ class HookPrompt
     }
 
     /**
-     * JSON schema of the expected answer (same fields as HookProposal), for Mistral and Ollama.
+     * JSON schema of the expected answer (same fields as HookProposal), for Groq, Mistral and Ollama.
      *
      * @return array<string, mixed>
      */
@@ -72,6 +72,27 @@ class HookPrompt
             ],
             'required' => ['relevant', 'reason', 'url', 'excerpt', 'hook'],
             'additionalProperties' => false,
+        ];
+    }
+
+    /**
+     * Body of a "chat/completions" request in the OpenAI format, shared by Groq and Mistral.
+     *
+     * @return array<string, mixed>
+     */
+    public static function chatCompletion(string $model, User $user, Company $company, string $siteText): array
+    {
+        return [
+            'model' => $model,
+            'temperature' => 0.3,
+            'response_format' => [
+                'type' => 'json_schema',
+                'json_schema' => ['name' => 'hook_proposal', 'schema' => self::jsonSchema(), 'strict' => true],
+            ],
+            'messages' => [
+                ['role' => 'system', 'content' => self::system($user)],
+                ['role' => 'user', 'content' => self::user($company, $siteText)],
+            ],
         ];
     }
 

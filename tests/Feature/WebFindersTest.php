@@ -14,9 +14,9 @@ describe('website finder', function () {
 
     it('keeps a site only if it shows the SIREN or the address', function (string $page, bool $kept) {
         $company = Company::factory()->create(['siren' => '434009973', 'name' => 'Kiwo', 'postal_code' => '21200', 'city' => 'Beaune']);
-        Http::fake(['kiwo.fr' => Http::response(str_repeat($page, 10)), '*' => Http::response('', 404)]);
+        Http::fake(['kiwo.test' => Http::response(str_repeat($page, 10)), '*' => Http::response('', 404)]);
 
-        expect((bool) app(WebsiteFinder::class)->verify('https://kiwo.fr', $company))->toBe($kept);
+        expect((bool) app(WebsiteFinder::class)->verify('https://kiwo.test', $company))->toBe($kept);
     })->with([
         'SIREN shown' => ['<p>Kiwo SAS, 8 rue Gambut 21200 BEAUNE, SIREN 434 009 973. Logiciels pour EHPAD.</p>', true],
         'address shown' => ['<p>Kiwo, 8 rue Gambut, 21200 Beaune. Logiciels pour les EHPAD et SSIAD.</p>', true],
@@ -25,16 +25,16 @@ describe('website finder', function () {
 
     it('rejects a parked domain', function () {
         $company = Company::factory()->create(['name' => 'Kiwo']);
-        Http::fake(['*' => Http::response('<p>kiwo.fr - This domain is for sale on HugeDomains</p>')]);
+        Http::fake(['*' => Http::response('<p>kiwo.test - This domain is for sale on HugeDomains</p>')]);
 
-        expect(app(WebsiteFinder::class)->verify('https://kiwo.fr', $company))->toBeNull();
+        expect(app(WebsiteFinder::class)->verify('https://kiwo.test', $company))->toBeNull();
     });
 });
 
 describe('email finder', function () {
     it('rejects form placeholders, DPO and no-reply addresses', function (string $email) {
         expect(app(EmailFinder::class)->isFake($email))->toBeTrue();
-    })->with(['nom.prenom@monemail.com', 'email@domaine.com', 'adresse@mail.com', 'dpo@kiwo.fr', 'rgpd@c2ip.com', 'noreply@site.fr', 'logo@2x.png']);
+    })->with(['nom.prenom@monemail.com', 'email@domaine.com', 'adresse@mail.com', 'dpo@kiwo.test', 'rgpd@c2ip.com', 'noreply@site.fr', 'logo@2x.png']);
 
     it('recognises the company domain', function () {
         $finder = app(EmailFinder::class);
@@ -45,8 +45,12 @@ describe('email finder', function () {
             ->and($finder->relatedDomain('derriennic.com', 'bee2linkgroup.com', 'Bee2Link'))->toBeFalse();
     });
 
+    it('rejects a text that is not an email address, without an error', function (string $text) {
+        expect(app(EmailFinder::class)->score($text, '', 'kiwo.test', 'Kiwo'))->toBeNull();
+    })->with(['contact', 'contact@', '@kiwo.test', '']);
+
     it('rejects the web host address', function () {
-        expect(app(EmailFinder::class)->score('support@ovh.com', 'Ce site est hébergé par OVH, contact :', 'kiwo.fr', 'Kiwo'))->toBeNull();
+        expect(app(EmailFinder::class)->score('support@ovh.com', 'Ce site est hébergé par OVH, contact :', 'kiwo.test', 'Kiwo'))->toBeNull();
     });
 
     it('prefers recruitment, then contact, then sales addresses', function () {
@@ -58,9 +62,9 @@ describe('email finder', function () {
     });
 
     it('finds real phone numbers but not SIREN fragments', function () {
-        $phones = app(EmailFinder::class)->phonesIn('<p>SIREN 530930015000</p><p>Tél : 03 85 46 01 50</p><a href="tel:+33385981919">appeler</a><p>0930015000</p>');
+        $phones = app(EmailFinder::class)->phonesIn('<p>SIREN 530930015000</p><p>Tél : 01 99 00 46 50</p><a href="tel:+33199001919">appeler</a><p>0930015000</p>');
 
-        expect($phones)->toContain('03 85 46 01 50', '03 85 98 19 19')->not->toContain('09 30 01 50 00');
+        expect($phones)->toContain('01 99 00 46 50', '01 99 00 19 19')->not->toContain('09 30 01 50 00');
     });
 
     it('decodes Cloudflare-protected and [at] emails', function () {
@@ -73,15 +77,15 @@ describe('email finder', function () {
     });
 
     it('picks the official address shown on several pages over a staff directory', function () {
-        $team = implode(' ', array_map(fn ($n) => "<span>$n@acme.fr</span>", ['anne.martin', 'paul.durand', 'marc.petit', 'lea.bernard', 'jean.roux', 'eva.moreau']));
+        $team = implode(' ', array_map(fn ($n) => "<span>$n@acme.test</span>", ['anne.martin', 'paul.durand', 'marc.petit', 'lea.bernard', 'jean.roux', 'eva.moreau']));
         Http::fake([
-            'acme.fr/qui-sommes-nous' => Http::response("<p>Notre équipe</p>$team"),
-            'acme.fr/contact*' => Http::response('<p>Écrivez-nous : commerce@acme.fr</p>'),
-            'acme.fr/mentions-legales*' => Http::response('<p>Contact : commerce@acme.fr</p>'),
-            'acme.fr' => Http::response('<p>Acme</p><a href="/qui-sommes-nous">équipe</a><a href="/contact">contact</a><footer>commerce@acme.fr</footer>'),
+            'acme.test/qui-sommes-nous' => Http::response("<p>Notre équipe</p>$team"),
+            'acme.test/contact*' => Http::response('<p>Écrivez-nous : commerce@acme.test</p>'),
+            'acme.test/mentions-legales*' => Http::response('<p>Contact : commerce@acme.test</p>'),
+            'acme.test' => Http::response('<p>Acme</p><a href="/qui-sommes-nous">équipe</a><a href="/contact">contact</a><footer>commerce@acme.test</footer>'),
             '*' => Http::response('', 404),
         ]);
 
-        expect(app(EmailFinder::class)->find('https://acme.fr', 'Acme')['email'])->toBe('commerce@acme.fr');
+        expect(app(EmailFinder::class)->find('https://acme.test', 'Acme')['email'])->toBe('commerce@acme.test');
     });
 });

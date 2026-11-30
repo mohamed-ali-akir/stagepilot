@@ -123,7 +123,7 @@ class DemoAccount
             'longitude' => 4.8539,
             'radius_km' => 35,
             'has_driving_licence' => true,
-            'phone' => '06 00 00 00 00',
+            'phone' => '06 39 98 00 00',
             'daily_quota' => 10,
             'validation_mode' => 'manual',
             'paused' => true,
@@ -165,7 +165,7 @@ class DemoAccount
                 // the Le Creusot company has no email: shown in "à appeler"
                 'email' => $siren === '000000011' ? null : 'contact@'.$domain,
                 'email_searched' => true,
-                'phone' => '03 85 00 00 '.substr($siren, -2),
+                'phone' => '01 99 00 00 '.substr($siren, -2),
                 'verified_at' => now(),
             ]);
         }

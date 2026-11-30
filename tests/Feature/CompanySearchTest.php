@@ -53,6 +53,20 @@ it('never creates the same application twice', function () {
         ->and($this->user->jobApplications()->count())->toBe(2);
 });
 
+it('keeps the data found outside within their columns', function () {
+    $company = Company::factory()->create([
+        'name' => str_repeat('Acme ', 60),
+        'address' => str_repeat('1 rue de la Paix ', 20),
+        'email' => str_repeat('a', 250).'@kiwo.test',
+        'website' => 'https://kiwo.test/'.str_repeat('a', 250),
+    ])->fresh();
+
+    expect(mb_strlen($company->name))->toBe(255)
+        ->and(mb_strlen($company->address))->toBe(255)
+        ->and($company->email)->toBeNull('an address cut in the middle would be wrong')
+        ->and($company->website)->toBeNull();
+});
+
 it('skips companies that asked not to be contacted', function () {
     Company::factory()->create(['siren' => '111111111', 'blocked' => true]);
 

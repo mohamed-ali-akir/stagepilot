@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\ApplicationStatus;
+use App\Enums\ReplyType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateApplicationStatusRequest;
 use App\Http\Resources\JobApplicationResource;
@@ -31,7 +32,7 @@ class ApplicationController extends Controller
 
         $applications = $request->user()->jobApplications()
             ->with('company')
-            ->withCount(['replies' => fn ($q) => $q->where('type', 'reply')])
+            ->withCount(self::realReplies())
             ->when($statuses, fn ($q) => $q->whereIn('status', $statuses))
             ->when($validated['search'] ?? null, fn ($q, string $search) => $q->companyMatching($search))
             ->latest('updated_at')
@@ -46,7 +47,18 @@ class ApplicationController extends Controller
     {
         Gate::authorize('view', $application);
 
-        return new JobApplicationResource($application->load('company')->loadCount('replies'));
+        return new JobApplicationResource($application->load('company')->loadCount(self::realReplies()));
+    }
+
+    /**
+     * "replies_count" counts the real replies only, in the list as in the detail (not the automatic replies
+     * nor the delivery errors).
+     *
+     * @return array<string, \Closure>
+     */
+    private static function realReplies(): array
+    {
+        return ['replies' => fn ($query) => $query->where('type', ReplyType::Reply)];
     }
 
     /** PATCH /api/v1/applications/{id}/status  {"status": "interview"} */

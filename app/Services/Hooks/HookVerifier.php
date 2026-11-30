@@ -25,6 +25,12 @@ class HookVerifier
 
             return $problems;
         }
+        // the address is written by the AI and kept with the hook (proof_url, 255 characters)
+        if (strlen($url) > 255) {
+            $problems[] = 'adresse de la preuve trop longue';
+
+            return $problems;
+        }
         if (! $company->website || ! $this->sameSite($url, $company->website)) {
             $problems[] = 'la preuve doit venir du site de l\'entreprise';
 

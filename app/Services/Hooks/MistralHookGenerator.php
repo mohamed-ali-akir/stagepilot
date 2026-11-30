@@ -24,18 +24,8 @@ class MistralHookGenerator implements HookGenerator
         }
 
         try {
-            $response = Http::withToken($this->apiKey)->timeout(120)->post('https://api.mistral.ai/v1/chat/completions', [
-                'model' => $this->model,
-                'temperature' => 0.3,
-                'response_format' => [
-                    'type' => 'json_schema',
-                    'json_schema' => ['name' => 'hook_proposal', 'schema' => HookPrompt::jsonSchema(), 'strict' => true],
-                ],
-                'messages' => [
-                    ['role' => 'system', 'content' => HookPrompt::system($user)],
-                    ['role' => 'user', 'content' => HookPrompt::user($company, $siteText)],
-                ],
-            ]);
+            $response = Http::withToken($this->apiKey)->timeout(120)
+                ->post('https://api.mistral.ai/v1/chat/completions', HookPrompt::chatCompletion($this->model, $user, $company, $siteText));
         } catch (\Throwable $e) {
             return 'API Mistral injoignable : '.mb_substr($e->getMessage(), 0, 120);
         }
