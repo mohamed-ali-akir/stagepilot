@@ -45,6 +45,10 @@ describe('email finder', function () {
             ->and($finder->relatedDomain('derriennic.com', 'bee2linkgroup.com', 'Bee2Link'))->toBeFalse();
     });
 
+    it('rejects a text that is not an email address, without an error', function (string $text) {
+        expect(app(EmailFinder::class)->score($text, '', 'kiwo.test', 'Kiwo'))->toBeNull();
+    })->with(['contact', 'contact@', '@kiwo.test', '']);
+
     it('rejects the web host address', function () {
         expect(app(EmailFinder::class)->score('support@ovh.com', 'Ce site est hébergé par OVH, contact :', 'kiwo.test', 'Kiwo'))->toBeNull();
     });
