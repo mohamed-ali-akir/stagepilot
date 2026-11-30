@@ -239,6 +239,9 @@ class EmailFinder
         foreach ($numbers as $digits) {
             if (str_starts_with($digits, '33') && strlen($digits) === 11) {
                 $digits = '0'.substr($digits, 2);
+            } elseif (str_starts_with($digits, '330') && strlen($digits) === 12) {
+                // « +33 (0)1 99 00 46 50 »: the (0) is written twice
+                $digits = substr($digits, 2);
             }
             if (strlen($digits) === 10 && $digits[0] === '0' && $digits[1] !== '0') {
                 $formatted[] = implode(' ', str_split($digits, 2));
