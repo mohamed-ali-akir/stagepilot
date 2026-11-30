@@ -67,6 +67,11 @@ describe('email finder', function () {
         expect($phones)->toContain('01 99 00 46 50', '01 99 00 19 19')->not->toContain('09 30 01 50 00');
     });
 
+    it('reads a number written « +33 (0) »', function () {
+        expect(app(EmailFinder::class)->phonesIn('<p>Tél. : +33 (0)1 99 00 46 51</p><a href="tel:+33(0)199001920">appeler</a>'))
+            ->toBe(['01 99 00 19 20', '01 99 00 46 51']);
+    });
+
     it('decodes Cloudflare-protected and [at] emails', function () {
         $key = 0x42;
         $code = sprintf('%02x', $key).implode('', array_map(fn ($c) => sprintf('%02x', ord($c) ^ $key), str_split('contact@x.fr')));

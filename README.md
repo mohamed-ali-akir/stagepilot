@@ -55,7 +55,7 @@ flowchart LR
 - **Services** : toute la logique métier est dans `app/Services`, les écrans Livewire ne font qu'appeler ces services.
 - **Interfaces** : Gmail (`Mailbox`) et l'écriture des accroches (`HookGenerator`) sont derrière des interfaces. En test, on les remplace par des faux : aucun mail n'est envoyé, aucune IA n'est appelée.
 - **Deux fronts** : Livewire pour les formulaires et les listes (rendu côté serveur), Vue 3 pour le suivi en colonnes et les statistiques (rendu côté navigateur, données via l'API).
-- **Tâches de fond** : la préparation et les envois espacés passent par la file d'attente de Laravel, déclenchée par le planificateur (une tâche cron toutes les 10 minutes en production).
+- **Tâches de fond** : la préparation et les envois espacés passent par la file d'attente de Laravel, déclenchée par le planificateur (une tâche cron toutes les 10 minutes en production). Si une longue préparation occupe la tâche à 8 h ou à 9 h, l'étape part au passage suivant, une seule fois par jour.
 
 ### Cycle de vie d'une candidature
 

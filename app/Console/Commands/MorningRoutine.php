@@ -28,13 +28,23 @@ class MorningRoutine extends Command
                 $found = $replies->check($user);
             } catch (\Throwable $e) {
                 // safety first: if replies could not be read, nobody gets a follow-up today
+                report($e);
                 $this->error("{$user->name} : réponses illisibles ({$e->getMessage()}), aucun envoi");
 
                 continue;
             }
 
-            $blocked = $sender->blockedReason($user);
-            $queued = $blocked ? 0 : $sender->scheduleToday($user);
+            try {
+                $blocked = $sender->blockedReason($user);
+                $queued = $blocked ? 0 : $sender->scheduleToday($user);
+            } catch (\Throwable $e) {
+                // one student's problem (data, database) must not stop the morning of the students after him:
+                // the error goes to the log, nothing is sent to him today, the next student is handled
+                report($e);
+                $this->error("{$user->name} : envois du jour non programmés ({$e->getMessage()})");
+
+                continue;
+            }
             $this->info("{$user->name} : {$found['replies']} réponse(s), $queued mail(s) programmé(s)".($blocked ? " ($blocked)" : ''));
 
             try {

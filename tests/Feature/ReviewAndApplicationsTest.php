@@ -58,6 +58,16 @@ it('discards an application', function () {
     expect($application->refresh()->status)->toBe(ApplicationStatus::Ignored);
 });
 
+it('never brings back an application that is no longer waiting for review', function (string $action) {
+    $sent = JobApplication::factory()->sent()->for($this->user)->create(['hook' => $this->hook]);
+
+    Livewire::actingAs($this->user)->test(Review::class)
+        ->call($action, $sent->id)
+        ->assertStatus(404);
+
+    expect($sent->refresh()->status)->toBe(ApplicationStatus::Sent);
+})->with(['approve', 'discard']);
+
 it('never shows or touches another student\'s applications', function () {
     $other = JobApplication::factory()->for(student())->create(['hook' => $this->hook]);
 

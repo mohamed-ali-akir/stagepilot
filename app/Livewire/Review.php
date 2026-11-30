@@ -92,8 +92,12 @@ class Review extends Component
         Flux::toast(text: $application->company->name.' écartée.');
     }
 
+    /**
+     * Only an application still waiting for review: a stale page (or a forged call) must not bring a sent,
+     * answered or refused application back to « ready » or « discarded ».
+     */
     private function find(int $id): JobApplication
     {
-        return Auth::user()->jobApplications()->with('company')->findOrFail($id);
+        return Auth::user()->jobApplications()->withStatus(ApplicationStatus::PendingReview)->with('company')->findOrFail($id);
     }
 }

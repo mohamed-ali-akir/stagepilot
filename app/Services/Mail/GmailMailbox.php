@@ -138,17 +138,19 @@ class GmailMailbox implements Mailbox
 
     private function toIncoming(Message $message): IncomingMessage
     {
-        $headers = iconv_mime_decode_headers($message->getHeader()->raw, ICONV_MIME_DECODE_CONTINUE_ON_ERROR, 'UTF-8') ?: [];
+        // header names are case-insensitive (« Message-Id », « In-reply-to », « REFERENCES » are all valid)
+        $headers = array_change_key_case(iconv_mime_decode_headers($message->getHeader()->raw, ICONV_MIME_DECODE_CONTINUE_ON_ERROR, 'UTF-8') ?: [], CASE_LOWER);
         $first = fn ($value) => is_array($value) ? (string) reset($value) : (string) $value;
 
-        $from = $first($headers['From'] ?? '');
+        $from = $first($headers['from'] ?? '');
         preg_match(self::EMAIL, $from, $fromEmail);
-        preg_match(self::EMAIL, $first($headers['Reply-To'] ?? ''), $replyTo);
-        preg_match_all('/<[^>]+>/', $first($headers['In-Reply-To'] ?? '').' '.$first($headers['References'] ?? ''), $refs);
+        preg_match(self::EMAIL, $first($headers['reply-to'] ?? ''), $replyTo);
+        preg_match_all('/<[^>]+>/', $first($headers['in-reply-to'] ?? '').' '.$first($headers['references'] ?? ''), $refs);
 
-        $subject = $first($headers['Subject'] ?? '');
+        $subject = $first($headers['subject'] ?? '');
         try {
-            $date = Carbon::parse($first($headers['Date'] ?? 'now'));
+            // the sender's offset is turned into the site's time zone: the date is stored without its offset
+            $date = Carbon::parse($first($headers['date'] ?? 'now'))->setTimezone(config('app.timezone'));
         } catch (\Throwable) {
             $date = Carbon::now();
         }
@@ -157,14 +159,14 @@ class GmailMailbox implements Mailbox
             from: strtolower($fromEmail[0] ?? $from),
             subject: $subject,
             date: $date,
-            messageId: $first($headers['Message-ID'] ?? ($headers['Message-Id'] ?? '')),
+            messageId: $first($headers['message-id'] ?? ''),
             references: $refs[0],
             automatic: IncomingMessage::looksAutomatic($subject, $headers),
             failedRecipients: [],
             replyTo: strtolower($replyTo[0] ?? ''),
         );
-        if (! empty($headers['X-Failed-Recipients'])) {
-            preg_match_all(self::EMAIL, $first($headers['X-Failed-Recipients']), $f);
+        if (! empty($headers['x-failed-recipients'])) {
+            preg_match_all(self::EMAIL, $first($headers['x-failed-recipients']), $f);
             $incoming->failedRecipients = array_map('strtolower', $f[0]);
         } elseif ($incoming->isBounce()) {
             // the refused address is only written in the body of this delivery error

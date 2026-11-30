@@ -132,7 +132,7 @@ erDiagram
         enum type "reply | auto_reply | bounce"
         string sender
         string subject
-        string message_id UK "nullable"
+        string message_id "nullable, unique par candidature"
         datetime received_at
         bool draft_created
     }
@@ -177,7 +177,9 @@ erDiagram
    fériés, ni dans les 15 jours avant `internship_start`.
 9. Une seule relance, 7 jours après l'envoi, si aucune réponse.
 10. Dès qu'une candidature passe en `internship_secured`, plus aucun envoi pour cet utilisateur.
-11. Chaque `message_id` est unique : registre anti-doublon, et lien entre une réponse et sa candidature.
+11. Chaque `message_id` d'un mail envoyé est unique, et une réponse n'est gardée qu'une fois par candidature
+    (`job_application_id`, `message_id`) : registre anti-doublon, et lien entre une réponse et sa candidature.
+    Le même mail peut ainsi répondre à deux étudiants.
 12. Une EXPERIENCE avec `role = team` ne peut jamais être présentée comme un travail fait seul
     (« j'ai développé seul… » est refusé par le vérificateur d'accroches).
 
@@ -194,7 +196,7 @@ erDiagram
 - companies (**siren**, name, naf_code, activity, headcount, address, postal_code, city, latitude, longitude, website, website_proof, website_searched, email, email_note, email_searched, phone, blocked, verified_at)
 - job_applications (**id**, #user_id, #company_siren, status, priority, distance_km, hook, proof_excerpt, proof_url, hook_generated, hook_error, approved_at, sent_at, followed_up_at, notes) UNIQUE(user_id, company_siren)
 - sent_emails (**id**, #job_application_id, type, recipient, message_id UNIQUE, sent_at)
-- replies (**id**, #job_application_id, type, sender, subject, message_id UNIQUE NULL, received_at, draft_created)
+- replies (**id**, #job_application_id, type, sender, subject, message_id NULL, received_at, draft_created, UNIQUE (job_application_id, message_id))
 - activity_logs (**id**, #user_id, #job_application_id NULL, action, details, created_at)
 
 Modèles Eloquent : `User`, `Profile`, `Program`, `NafCode`, `Experience`, `Skill`, `Company`,
