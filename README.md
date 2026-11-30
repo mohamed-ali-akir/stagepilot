@@ -128,7 +128,7 @@ Une API versionnée `/api/v1` (Laravel Sanctum : cookie de session ou jeton pers
 - Les envois sont **en pause** à la création du compte ; le statut « stage obtenu » arrête tout.
 - L'accroche est revérifiée juste avant chaque envoi.
 - **Texte des sites traité comme non fiable** : dans le prompt, il est balisé comme une donnée et jamais comme une consigne (injection de prompt), et toute accroche écrite par une IA attend la relecture de l'étudiant.
-- **Pages téléchargées** : certificat TLS toujours vérifié ; adresses privées ou locales refusées, redirections comprises (SSRF).
+- **Pages téléchargées** : certificat TLS toujours vérifié ; adresses privées ou locales refusées, redirections comprises (SSRF) ; curl se connecte à l'IP vérifiée, sans redemander au DNS (DNS rebinding).
 - **API** : les jetons personnels expirent (30 jours par défaut) et peuvent être limités à la lecture.
 - **Compte démo** : 4 verrous indépendants empêchent tout envoi (pas de mot de passe Gmail, `canSendEmails()`, tâches du matin qui l'ignorent, `GmailMailbox` qui le refuse) ; paramètres du compte bloqués ; remise à zéro chaque nuit.
 - Protection CSRF, mots de passe hachés, double authentification et clés d'accès (Fortify).
@@ -168,7 +168,7 @@ composer lint:check     # style de code (Laravel Pint)
 composer types:check    # analyse statique (PHPStan / Larastan, niveau 7)
 ```
 
-**GitHub Actions** lance à chaque push : les tests sur SQLite, **les mêmes tests sur MariaDB 11.8** (la base de la production), le style de code et l'analyse statique (badge en haut de page). Un workflow de déploiement (activable, voir `deploy/README.md`) peut ensuite publier sur alwaysdata quand tout est vert.
+**GitHub Actions** lance à chaque push : les tests sur SQLite, **les mêmes tests sur MariaDB 11.8** (la base de la production), le style de code, l'analyse statique et l'audit des dépendances (`composer audit`, `npm audit`) (badge en haut de page). Un workflow de déploiement (activable, voir `deploy/README.md`) peut ensuite publier sur alwaysdata quand tout est vert.
 
 ## Structure
 

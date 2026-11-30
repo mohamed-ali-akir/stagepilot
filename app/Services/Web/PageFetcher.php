@@ -4,6 +4,7 @@ namespace App\Services\Web;
 
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\UriInterface;
 
 /**
@@ -46,6 +47,7 @@ class PageFetcher
                 ->timeout(12)
                 ->connectTimeout(8)
                 ->withOptions(['allow_redirects' => self::redirectPolicy()])
+                ->withMiddleware($this->pinCheckedIp())
                 ->get($url);
             $finalUrl = (string) ($response->effectiveUri() ?? $url);
             $result = ['url' => $finalUrl, 'html' => $response->successful() ? $response->body() : ''];
@@ -72,6 +74,47 @@ class PageFetcher
                 }
             },
         ];
+    }
+
+    /**
+     * Guzzle middleware run before each request, the first one and every redirect: curl is told to connect to
+     * the IPs that were just checked (CURLOPT_RESOLVE) instead of asking the DNS again. Without it, a name could
+     * answer a public IP to the check, then 127.0.0.1 to curl a moment later (DNS rebinding).
+     */
+    private function pinCheckedIp(): callable
+    {
+        return fn (callable $handler) => function (RequestInterface $request, array $options) use ($handler) {
+            $uri = $request->getUri();
+            $host = trim($uri->getHost(), '[]');
+            if (filter_var($host, FILTER_VALIDATE_IP)) {
+                // an IP address: no DNS involved, nothing to pin
+                if (! self::isPublicIp($host)) {
+                    throw new \RuntimeException('adresse non publique refusée');
+                }
+            } else {
+                $ips = $this->publicIps($host);
+                // a name that does not resolve is refused here: letting curl resolve it would undo the pinning
+                if ($ips === []) {
+                    throw new \RuntimeException('adresse non publique ou introuvable refusée');
+                }
+                $port = $uri->getPort() ?? ($uri->getScheme() === 'https' ? 443 : 80);
+                $options['curl'][CURLOPT_RESOLVE] = [$host.':'.$port.':'.implode(',', $ips)];
+            }
+
+            return $handler($request, $options);
+        };
+    }
+
+    /**
+     * IPv4 addresses of a name: [] if it does not resolve, or if one of them is not public.
+     *
+     * @return list<string>
+     */
+    protected function publicIps(string $host): array
+    {
+        $ips = gethostbynamel($host) ?: [];
+
+        return in_array(false, array_map(self::isPublicIp(...), $ips), true) ? [] : $ips;
     }
 
     /**
