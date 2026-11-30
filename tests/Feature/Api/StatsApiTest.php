@@ -24,7 +24,7 @@ it('computes the reply rate, the average reply delay, and the numbers per week a
     $c->replies()->create(['type' => ReplyType::AutoReply, 'sender' => 'z@soft.fr', 'received_at' => $c->sent_at->addHour()]);
     JobApplication::factory()->for($student)->create(); // not sent yet: ignored by the rates
 
-    Sanctum::actingAs($student);
+    Sanctum::actingAs($student, ['read']);
     $data = $this->getJson('/api/v1/stats')->assertOk()->json('data');
 
     expect($data['sent'])->toBe(4)
@@ -40,7 +40,7 @@ it('computes the reply rate, the average reply delay, and the numbers per week a
 });
 
 it('gives empty rates rather than dividing by zero when nothing was sent', function () {
-    Sanctum::actingAs(student());
+    Sanctum::actingAs(student(), ['read']);
 
     $this->getJson('/api/v1/stats')
         ->assertOk()
