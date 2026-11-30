@@ -34,6 +34,11 @@ return new class extends Migration
 
         Schema::table('replies', function (Blueprint $table) {
             $table->unique('message_id');
+            // MariaDB dropped its own index of the foreign key once the pair index could serve it:
+            // a plain index on job_application_id must take over before the pair index goes
+            if (! Schema::hasIndex('replies', ['job_application_id'])) {
+                $table->index('job_application_id');
+            }
         });
         Schema::table('replies', function (Blueprint $table) {
             $table->dropUnique(['job_application_id', 'message_id']);
