@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\ApplicationStatus;
+use App\Enums\ReplyType;
 use App\Models\ActivityLog;
 use App\Models\Company;
 use App\Models\JobApplication;
@@ -61,6 +62,16 @@ describe('authentication', function () {
         expect($this->mine[0]->fresh()->status)->toBe(ApplicationStatus::Sent);
     });
 
+    it('refuses to read with a token that has not the "read" right', function (string $uri) {
+        $token = $this->student->createToken('sans-lecture', ['write'], now()->addDay())->plainTextToken;
+
+        $this->withToken($token)->getJson(str_replace('{id}', (string) $this->mine[0]->id, $uri))->assertForbidden();
+    })->with(['/api/v1/applications', '/api/v1/applications/{id}', '/api/v1/companies', '/api/v1/stats']);
+
+    it('still lets the Vue module read with the session cookie', function () {
+        $this->actingAs($this->student)->getJson('/api/v1/applications')->assertOk();
+    });
+
     it('still lets the Vue module change a status with the session cookie', function () {
         $this->actingAs($this->student)
             ->patchJson("/api/v1/applications/{$this->mine[0]->id}/status", ['status' => 'interview'])
@@ -70,7 +81,7 @@ describe('authentication', function () {
 
 describe('GET /api/v1/applications', function () {
     it('lists only the student\'s own applications, with their company, paginated', function () {
-        Sanctum::actingAs($this->student);
+        Sanctum::actingAs($this->student, ['read']);
 
         $this->getJson('/api/v1/applications?per_page=2')
             ->assertOk()
@@ -82,7 +93,7 @@ describe('GET /api/v1/applications', function () {
     });
 
     it('filters by status and by company name or city', function () {
-        Sanctum::actingAs($this->student);
+        Sanctum::actingAs($this->student, ['read']);
         $target = JobApplication::factory()->for($this->student)->create([
             'status' => ApplicationStatus::Interview,
             'company_siren' => Company::factory()->create(['name' => 'Vinium', 'city' => 'Beaune'])->siren,
@@ -92,14 +103,27 @@ describe('GET /api/v1/applications', function () {
         $this->getJson('/api/v1/applications?search=beaune')->assertJsonCount(1, 'data')->assertJsonPath('data.0.company.name', 'Vinium');
     });
 
+    it('counts the real replies only, in the list as in the detail', function () {
+        Sanctum::actingAs($this->student, ['read']);
+        $application = $this->mine[0];
+        foreach ([ReplyType::Reply, ReplyType::AutoReply, ReplyType::Bounce] as $type) {
+            $application->replies()->create(['type' => $type, 'sender' => 'contact@kiwo.test', 'received_at' => now()]);
+        }
+
+        $listed = collect($this->getJson('/api/v1/applications')->json('data'))->firstWhere('id', $application->id);
+
+        expect($listed['replies_count'])->toBe(1);
+        $this->getJson("/api/v1/applications/{$application->id}")->assertJsonPath('data.replies_count', 1);
+    });
+
     it('rejects an unknown status filter with HTTP 422', function () {
-        Sanctum::actingAs($this->student);
+        Sanctum::actingAs($this->student, ['read']);
 
         $this->getJson('/api/v1/applications?status=sent,nimporte')->assertUnprocessable();
     });
 
     it('never exposes the student\'s Gmail password nor internal notes', function () {
-        Sanctum::actingAs($this->student);
+        Sanctum::actingAs($this->student, ['read']);
 
         $json = $this->getJson('/api/v1/applications')->getContent();
 
@@ -109,7 +133,7 @@ describe('GET /api/v1/applications', function () {
 
 describe('search', function () {
     it('searches % and _ as plain characters, not as wildcards', function () {
-        Sanctum::actingAs($this->student);
+        Sanctum::actingAs($this->student, ['read']);
         $target = JobApplication::factory()->for($this->student)->create([
             'company_siren' => Company::factory()->create(['name' => 'Web_100%', 'city' => 'Dijon'])->siren,
         ]);
@@ -125,19 +149,19 @@ describe('search', function () {
 
 describe('GET /api/v1/applications/{id}', function () {
     it('shows one of the student\'s applications', function () {
-        Sanctum::actingAs($this->student);
+        Sanctum::actingAs($this->student, ['read']);
 
         $this->getJson('/api/v1/applications/'.$this->mine[0]->id)->assertOk()->assertJsonPath('data.id', $this->mine[0]->id);
     });
 
     it('forbids another student\'s application with HTTP 403', function () {
-        Sanctum::actingAs($this->student);
+        Sanctum::actingAs($this->student, ['read']);
 
         $this->getJson('/api/v1/applications/'.$this->other->id)->assertForbidden();
     });
 
     it('answers HTTP 404 for an application that does not exist', function () {
-        Sanctum::actingAs($this->student);
+        Sanctum::actingAs($this->student, ['read']);
 
         $this->getJson('/api/v1/applications/999999')->assertNotFound();
     });
@@ -203,7 +227,7 @@ describe('PATCH /api/v1/applications/{id}/status', function () {
 
 describe('GET /api/v1/companies', function () {
     it('lists only the companies the student applied to', function () {
-        Sanctum::actingAs($this->student);
+        Sanctum::actingAs($this->student, ['read']);
 
         $this->getJson('/api/v1/companies')
             ->assertOk()
@@ -213,7 +237,7 @@ describe('GET /api/v1/companies', function () {
 });
 
 it('limits each student to 60 requests a minute (HTTP 429)', function () {
-    Sanctum::actingAs($this->student);
+    Sanctum::actingAs($this->student, ['read']);
 
     for ($i = 0; $i < 60; $i++) {
         $this->getJson('/api/v1/companies')->assertOk();

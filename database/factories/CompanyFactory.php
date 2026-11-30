@@ -25,11 +25,11 @@ class CompanyFactory extends Factory
             'city' => 'Chalon-sur-Saône',
             'latitude' => 46.78,
             'longitude' => 4.85,
-            'website' => 'https://www.'.Str::slug($name).'.fr/',
+            'website' => 'https://www.'.Str::slug($name).'.test/',
             'website_searched' => true,
-            'email' => 'contact@'.Str::slug($name).'.fr',
+            'email' => 'contact@'.Str::slug($name).'.test',
             'email_searched' => true,
-            'phone' => '03 85 00 00 00',
+            'phone' => '01 99 00 00 00',
             'blocked' => false,
         ];
     }

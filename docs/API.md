@@ -16,7 +16,8 @@ Deux façons, au choix :
 
    puis envoyer l'en-tête `Authorization: Bearer <jeton>`. Le jeton n'est affiché qu'une fois.
    Il expire au bout de 30 jours (`--days=7` pour une autre durée, 365 au plus) et a les droits `read`
-   et `write` ; avec `--read-only`, il peut lire mais pas changer un statut (`403`).
+   et `write` ; avec `--read-only`, il peut lire mais pas changer un statut (`403`). Toute lecture
+   demande le droit `read`, tout changement de statut le droit `write`.
 
 Limite : **60 requêtes par minute** et par étudiant.
 
@@ -26,7 +27,7 @@ Limite : **60 requêtes par minute** et par étudiant.
 |---|---|
 | `200` | OK |
 | `401` | pas connecté / jeton absent ou invalide |
-| `403` | la candidature appartient à un autre étudiant (Policy `JobApplicationPolicy`) |
+| `403` | la candidature appartient à un autre étudiant (Policy `JobApplicationPolicy`), ou le jeton n'a pas le droit `read` (lecture) ou `write` (changement de statut) |
 | `404` | la candidature n'existe pas |
 | `422` | données invalides (le détail est dans `errors`) |
 | `429` | plus de 60 requêtes dans la minute |
@@ -114,6 +115,6 @@ Les entreprises auxquelles l'étudiant a candidaté (paginé, 20 par page).
 | Contrôleurs | `app/Http/Controllers/Api/V1/` |
 | Format JSON | `app/Http/Resources/JobApplicationResource.php`, `CompanyResource.php` |
 | Validation | `app/Http/Requests/UpdateApplicationStatusRequest.php` |
-| Droits | `app/Policies/JobApplicationPolicy.php` |
+| Droits | `app/Policies/JobApplicationPolicy.php`, droits du jeton dans `routes/api.php` (`abilities:read`) et `UpdateApplicationStatusRequest.php` (`write`) |
 | Statistiques | `app/Services/ApplicationStats.php` |
 | Tests | `tests/Feature/Api/` |

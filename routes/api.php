@@ -11,10 +11,15 @@ use Illuminate\Support\Facades\Route;
  * ("Authorization: Bearer ..."). Limited to 60 requests a minute (HTTP 429 beyond).
  */
 Route::prefix('v1')->name('api.v1.')->middleware(['auth:sanctum', 'throttle:api'])->group(function () {
-    Route::get('applications', [ApplicationController::class, 'index'])->name('applications.index');
-    Route::get('applications/{application}', [ApplicationController::class, 'show'])->name('applications.show');
-    Route::patch('applications/{application}/status', [ApplicationController::class, 'updateStatus'])->name('applications.status');
+    // reading needs the "read" right of the token (the session cookie of the Vue module always has it)
+    Route::middleware('abilities:read')->group(function () {
+        Route::get('applications', [ApplicationController::class, 'index'])->name('applications.index');
+        Route::get('applications/{application}', [ApplicationController::class, 'show'])->name('applications.show');
 
-    Route::get('companies', [CompanyController::class, 'index'])->name('companies.index');
-    Route::get('stats', StatsController::class)->name('stats');
+        Route::get('companies', [CompanyController::class, 'index'])->name('companies.index');
+        Route::get('stats', StatsController::class)->name('stats');
+    });
+
+    // changing a status needs the "write" right (UpdateApplicationStatusRequest)
+    Route::patch('applications/{application}/status', [ApplicationController::class, 'updateStatus'])->name('applications.status');
 });

@@ -41,14 +41,14 @@ flowchart LR
         VUE -- "fetch JSON" --> API["API REST /api/v1<br/>Sanctum · Policy · Resources"]
         API --> S
         UI --> S["Services métier<br/>CompanySearch, WebsiteFinder, EmailFinder,<br/>ApplicationPreparer, ApplicationSender, ReplyChecker"]
-        SCH["Planificateur<br/>8 h préparation · 9 h routine · 3 h démo"] --> J["File d'attente<br/>(jobs en base)"]
+        SCH["Planificateur<br/>8 h préparation · 9 h routine · 2 h 30 sauvegarde · 3 h démo"] --> J["File d'attente<br/>(jobs en base)"]
         J --> S
         S --> H["HookGenerator<br/>(patron Strategy)"]
         S --> M["Mailbox<br/>(interface)"]
         S --> DB[("MariaDB<br/>Eloquent")]
     end
     S --> GOUV["API de l'État<br/>recherche-entreprises · api-adresse"]
-    H --> IA["Modèle de phrases · Groq · Ollama · Claude"]
+    H --> IA["Modèle de phrases · Groq · Ollama · Mistral · Claude"]
     M --> G["Gmail<br/>SMTP + IMAP"]
 ```
 
@@ -128,8 +128,9 @@ Une API versionnée `/api/v1` (Laravel Sanctum : cookie de session ou jeton pers
 - Les envois sont **en pause** à la création du compte ; le statut « stage obtenu » arrête tout.
 - L'accroche est revérifiée juste avant chaque envoi.
 - **Texte des sites traité comme non fiable** : dans le prompt, il est balisé comme une donnée et jamais comme une consigne (injection de prompt), et toute accroche écrite par une IA attend la relecture de l'étudiant.
-- **Pages téléchargées** : certificat TLS toujours vérifié ; adresses privées ou locales refusées, redirections comprises (SSRF) ; curl se connecte à l'IP vérifiée, sans redemander au DNS (DNS rebinding).
-- **API** : les jetons personnels expirent (30 jours par défaut) et peuvent être limités à la lecture.
+- **Pages téléchargées** : certificat TLS toujours vérifié ; adresses privées ou locales refusées, redirections comprises (SSRF) ; curl se connecte à l'IP vérifiée, sans redemander au DNS (DNS rebinding) ; taille bornée à 2 Mo, page décompressée comprise, et cache borné.
+- **Boîte Gmail** : lecture bornée aux en-têtes des 300 messages les plus récents ; le corps n'est lu que pour une erreur de remise de moins de 1 Mo.
+- **API** : les jetons personnels expirent (30 jours par défaut) ; la lecture demande le droit `read`, le changement de statut le droit `write` (`--read-only` pour un jeton de lecture seule).
 - **Compte démo** : 4 verrous indépendants empêchent tout envoi (pas de mot de passe Gmail, `canSendEmails()`, tâches du matin qui l'ignorent, `GmailMailbox` qui le refuse) ; paramètres du compte bloqués ; remise à zéro chaque nuit.
 - Protection CSRF, mots de passe hachés, double authentification et clés d'accès (Fortify).
 
@@ -144,12 +145,12 @@ php artisan migrate --seed          # tables + formations et codes NAF
 php artisan stagepilot:demo-reset   # (facultatif) le compte démo
 ```
 
-Dans `.env` : `HOOK_PROVIDER` (et la clé du moteur choisi), `INVITED_EMAILS` (adresses autorisées à s'inscrire), `MAIL_MAILER`.
+Dans `.env` : `HOOK_PROVIDER` (et la clé du moteur choisi), `INVITED_EMAILS` (adresses autorisées à s'inscrire, séparées par des virgules ; **vide = inscription ouverte à tous**, pratique en local mais à ne jamais laisser vide en ligne), `MAIL_MAILER`.
 
 ```bash
 php artisan serve          # l'application, sur http://localhost:8000
 php artisan queue:work     # les tâches en arrière-plan (préparation, envois espacés)
-php artisan schedule:work  # le planning : 8 h préparation, 9 h routine, 3 h démo
+php artisan schedule:work  # le planning : 8 h préparation, 9 h routine, 2 h 30 sauvegarde, 3 h démo
 ```
 
 | Commande | Effet |
@@ -157,13 +158,15 @@ php artisan schedule:work  # le planning : 8 h préparation, 9 h routine, 3 h d�
 | `php artisan stagepilot:prepare --user=1 --now` | Prépare les prochaines candidatures d'un étudiant, tout de suite |
 | `php artisan stagepilot:morning --user=1` | Lit les réponses, programme les envois du jour, envoie le résumé |
 | `php artisan stagepilot:demo-reset` | Remet le compte démo à zéro |
+| `php artisan stagepilot:backup` | Sauvegarde la base (fichier `.sql.gz` daté, les 14 derniers sont gardés ; lancée chaque nuit à 2 h 30) |
+| `php artisan stagepilot:api-token etudiant@example.com --read-only` | Crée un jeton d'API personnel (affiché une seule fois, 30 jours par défaut) : voir [docs/API.md](docs/API.md) |
 
 Mise en ligne (alwaysdata) : [deploy/README.md](deploy/README.md).
 
 ## Tests et qualité
 
 ```bash
-php artisan test        # 240+ tests Pest (Gmail et les IA sont simulés)
+php artisan test        # 260+ tests Pest (Gmail, les IA et le DNS sont simulés)
 composer lint:check     # style de code (Laravel Pint)
 composer types:check    # analyse statique (PHPStan / Larastan, niveau 7)
 ```
@@ -189,6 +192,7 @@ composer types:check    # analyse statique (PHPStan / Larastan, niveau 7)
 - Pas de mode d'envoi automatique : chaque accroche est relue par l'étudiant avant l'envoi.
 - Un site dont le certificat TLS est invalide n'est pas lu : l'entreprise est écartée faute de site ou d'email.
 - L'email d'une entreprise est trouvé sur son site : il peut être absent ou ne pas être le bon service.
+- Une page de plus de 2 Mo n'est pas lue ; seuls les 300 messages les plus récents de la boîte de réception sont lus à chaque vérification des réponses.
 
 ## Licence
 

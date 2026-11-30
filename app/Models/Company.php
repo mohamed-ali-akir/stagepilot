@@ -35,6 +35,25 @@ class Company extends Model
     /** Business rule 3: at most this many applications per company per month, all students together. */
     public const MONTHLY_APPLICATION_LIMIT = 2;
 
+    /** Text columns (255 characters) filled from public directories and websites: cut if longer. */
+    private const TEXT_COLUMNS = ['name', 'activity', 'headcount', 'address', 'city', 'website_proof', 'email_note', 'phone'];
+
+    /** An address cut in the middle would be wrong: if longer than its column, it is not kept. */
+    private const ADDRESS_COLUMNS = ['website', 'email'];
+
+    protected static function booted(): void
+    {
+        // the values come from outside (directory, websites): never longer than their column, which MariaDB refuses
+        static::saving(function (Company $company): void {
+            foreach ([...self::TEXT_COLUMNS, ...self::ADDRESS_COLUMNS] as $column) {
+                $value = $company->getAttribute($column);
+                if (is_string($value) && mb_strlen($value) > 255) {
+                    $company->setAttribute($column, in_array($column, self::ADDRESS_COLUMNS, true) ? null : mb_substr($value, 0, 255));
+                }
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [

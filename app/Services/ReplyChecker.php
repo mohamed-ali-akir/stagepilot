@@ -45,7 +45,8 @@ class ReplyChecker
         $known = Reply::whereIn('job_application_id', $user->jobApplications()->select('id'))->pluck('message_id')->filter()->flip();
 
         foreach ($this->mailbox->messagesSince($user, $since) as $message) {
-            if ($message->messageId !== '' && isset($known[$message->messageId])) {
+            $messageId = self::storedId($message);
+            if ($messageId !== null && isset($known[$messageId])) {
                 continue;
             }
             if (str_contains($message->from, strtolower($user->email))) {
@@ -133,9 +134,18 @@ class ReplyChecker
             'type' => $type,
             'sender' => mb_substr($message->from, 0, 250),
             'subject' => mb_substr($message->subject, 0, 250),
-            'message_id' => $message->messageId !== '' ? $message->messageId : null,
+            'message_id' => self::storedId($message),
             'received_at' => $message->date,
         ]);
+    }
+
+    /**
+     * The Message-ID as stored: the column holds 255 characters, and a Message-ID is written by the sender.
+     * The same cut is used to recognise the message at the next check.
+     */
+    private static function storedId(IncomingMessage $message): ?string
+    {
+        return $message->messageId !== '' ? mb_substr($message->messageId, 0, 250) : null;
     }
 
     private function saveDraft(User $user, IncomingMessage $message, Reply $reply): void
