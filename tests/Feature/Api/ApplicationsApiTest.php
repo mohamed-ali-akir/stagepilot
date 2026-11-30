@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\ApplicationStatus;
+use App\Enums\ReplyType;
 use App\Models\ActivityLog;
 use App\Models\Company;
 use App\Models\JobApplication;
@@ -100,6 +101,19 @@ describe('GET /api/v1/applications', function () {
 
         $this->getJson('/api/v1/applications?status=interview,positive')->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $target->id);
         $this->getJson('/api/v1/applications?search=beaune')->assertJsonCount(1, 'data')->assertJsonPath('data.0.company.name', 'Vinium');
+    });
+
+    it('counts the real replies only, in the list as in the detail', function () {
+        Sanctum::actingAs($this->student, ['read']);
+        $application = $this->mine[0];
+        foreach ([ReplyType::Reply, ReplyType::AutoReply, ReplyType::Bounce] as $type) {
+            $application->replies()->create(['type' => $type, 'sender' => 'contact@kiwo.test', 'received_at' => now()]);
+        }
+
+        $listed = collect($this->getJson('/api/v1/applications')->json('data'))->firstWhere('id', $application->id);
+
+        expect($listed['replies_count'])->toBe(1);
+        $this->getJson("/api/v1/applications/{$application->id}")->assertJsonPath('data.replies_count', 1);
     });
 
     it('rejects an unknown status filter with HTTP 422', function () {
