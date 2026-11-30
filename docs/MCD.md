@@ -4,7 +4,8 @@ Application de recherche de stage : l'étudiant répond à un questionnaire (for
 localisation, expériences), l'application trouve les entreprises autour de lui, écrit des
 accroches vérifiées, envoie les candidatures depuis son Gmail, suit les réponses et relance.
 
-> Statut : **proposition à valider** avant d'écrire les migrations.
+> Statut : **en place** : ce document décrit le schéma créé par `database/migrations/` (hors tables
+> techniques de Laravel : sessions, cache, file d'attente, jetons d'API, clés d'accès).
 > Convention : **tout le code est en anglais** (tables, colonnes, modèles, valeurs d'enum) ;
 > les explications de ce document restent en français.
 
@@ -40,12 +41,14 @@ erDiagram
         date internship_start
         date internship_end
         string address
+        string city
         decimal latitude
         decimal longitude
         int radius_km
         bool has_driving_licence
         string phone
         string github_url
+        string portfolio_url
         string cv_path
         int daily_quota "max 20"
         enum validation_mode "manual | auto_with_veto"
@@ -80,7 +83,8 @@ erDiagram
     COMPANY {
         string siren PK
         string name
-        string naf_code FK
+        string naf_code "indexed (a code of the directory may be missing from NAF_CODE)"
+        string activity
         string headcount
         string address
         string postal_code
@@ -89,8 +93,10 @@ erDiagram
         decimal longitude
         string website
         string website_proof "SIREN or address found on the site"
+        bool website_searched
         string email
         string email_note "personal, sales..."
+        bool email_searched
         string phone
         bool blocked "do not contact (for everyone)"
         datetime verified_at
@@ -106,6 +112,7 @@ erDiagram
         text proof_excerpt "copied word for word from the site"
         string proof_url
         bool hook_generated
+        string hook_error "why the hook could not be written"
         datetime approved_at
         datetime sent_at
         datetime followed_up_at
@@ -115,6 +122,7 @@ erDiagram
         int id PK
         int job_application_id FK
         enum type "application | follow_up"
+        string recipient
         string message_id UK "Message-ID header"
         datetime sent_at
     }
@@ -124,6 +132,7 @@ erDiagram
         enum type "reply | auto_reply | bounce"
         string sender
         string subject
+        string message_id UK "nullable"
         datetime received_at
         bool draft_created
     }
@@ -146,7 +155,7 @@ erDiagram
 | PROGRAM — **TARGETS** — NAF_CODE | 0,n — 0,n | porteuse : `priority` (A/B/C). Ex. SLAM → 62.01Z en A, 95.11Z en C |
 | USER — has — EXPERIENCE | 0,n — 1,1 | |
 | USER — **MASTERS** — SKILL | 0,n — 0,n | porteuse : `level` (basic / good / very_good) |
-| COMPANY — classified by — NAF_CODE | 1,1 — 0,n | |
+| COMPANY — classified by — NAF_CODE | 0,1 — 0,n | sans clé étrangère : le code vient de l'annuaire et peut manquer dans `naf_codes` |
 | USER — **APPLIES TO** — COMPANY | 0,n — 0,n | porteuse → entité JOB_APPLICATION (statut, accroche, preuve, dates) |
 | JOB_APPLICATION — produces — SENT_EMAIL | 0,n — 1,1 | 1 candidature + 0 ou 1 relance |
 | JOB_APPLICATION — gets — REPLY | 0,n — 1,1 | |
@@ -174,18 +183,18 @@ erDiagram
 
 ## MLD (modèle logique)
 
-- users (**id**, name, email, password, gmail_app_password*) — *chiffré (cast `encrypted`)
+- users (**id**, name, email, password, gmail_app_password*, is_demo) — *chiffré (cast `encrypted`)
 - programs (**id**, name)
 - naf_codes (**code**, label)
 - naf_code_program (**#program_id, #naf_code**, priority)
-- profiles (**id**, #user_id UNIQUE, #program_id, school, internship_start, internship_end, address, latitude, longitude, radius_km, has_driving_licence, phone, github_url, cv_path, daily_quota, validation_mode, paused, internship_found_at)
+- profiles (**id**, #user_id UNIQUE, #program_id, school, internship_start, internship_end, address, city, latitude, longitude, radius_km, has_driving_licence, phone, github_url, portfolio_url, cv_path, daily_quota, validation_mode, paused, internship_found_at)
 - experiences (**id**, #user_id, title, organization, started_at, ended_at, description, role, in_production, technologies)
 - skills (**id**, name UNIQUE, category)
 - skill_user (**#user_id, #skill_id**, level)
-- companies (**siren**, name, #naf_code, headcount, address, postal_code, city, latitude, longitude, website, website_proof, email, email_note, phone, blocked, verified_at)
-- job_applications (**id**, #user_id, #company_siren, status, priority, distance_km, hook, proof_excerpt, proof_url, hook_generated, approved_at, sent_at, followed_up_at, notes) UNIQUE(user_id, company_siren)
-- sent_emails (**id**, #job_application_id, type, message_id UNIQUE, sent_at)
-- replies (**id**, #job_application_id, type, sender, subject, received_at, draft_created)
+- companies (**siren**, name, naf_code, activity, headcount, address, postal_code, city, latitude, longitude, website, website_proof, website_searched, email, email_note, email_searched, phone, blocked, verified_at)
+- job_applications (**id**, #user_id, #company_siren, status, priority, distance_km, hook, proof_excerpt, proof_url, hook_generated, hook_error, approved_at, sent_at, followed_up_at, notes) UNIQUE(user_id, company_siren)
+- sent_emails (**id**, #job_application_id, type, recipient, message_id UNIQUE, sent_at)
+- replies (**id**, #job_application_id, type, sender, subject, message_id UNIQUE NULL, received_at, draft_created)
 - activity_logs (**id**, #user_id, #job_application_id NULL, action, details, created_at)
 
 Modèles Eloquent : `User`, `Profile`, `Program`, `NafCode`, `Experience`, `Skill`, `Company`,
