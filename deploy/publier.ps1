@@ -6,13 +6,24 @@ Set-Location (Split-Path $PSScriptRoot -Parent)
 
 if (git status --porcelain) { throw "Des modifications ne sont pas enregistrées (git commit) : publication annulée." }
 
+# The site must stay the commit of origin/main, the one the "tests" workflow checked and the "deploy" workflow
+# publishes: a local branch or a commit not pushed yet would replace it without having been tested.
+git fetch --quiet origin main
+if ($LASTEXITCODE) { throw "git fetch a échoué : impossible de vérifier origin/main, publication annulée." }
+$head = git rev-parse HEAD
+$main = git rev-parse origin/main
+if ($head -ne $main) {
+    throw "Le commit courant ($($head.Substring(0, 7))) n'est pas celui de origin/main ($($main.Substring(0, 7))) : publication annulée. Seul main se publie : « git switch main ; git pull », puis relancer."
+}
+
 Write-Host ">> Construction du CSS / JS"
 npm run build
 if ($LASTEXITCODE) { throw "npm run build a échoué" }
 
 Write-Host ">> Envoi du code"
 ssh alwaysdata "test -d stagepilot.git || git init --bare -q stagepilot.git; mkdir -p stagepilot"
-git push alwaysdata main --force
+# HEAD, not the local branch "main": the code sent is the one just checked and built
+git push alwaysdata HEAD:refs/heads/main --force
 if ($LASTEXITCODE) { throw "git push a échoué" }
 
 Write-Host ">> Envoi des fichiers CSS / JS construits"
