@@ -10,6 +10,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -156,3 +157,13 @@ it('shows the automatic mode as unavailable with every hook engine (a human read
     expect($component->instance()->automaticValidationAvailable)->toBeFalse();
     $component->set('step', 5)->assertSee('chaque accroche doit être relue avant l', false);
 })->with(['template', 'groq', 'claude']);
+
+it('never takes the position from the browser, only from the address', function (string $property, mixed $value) {
+    $component = Livewire::actingAs($this->user)->test(Onboarding::class);
+
+    expect(fn () => $component->set($property, $value))->toThrow(CannotUpdateLockedPropertyException::class);
+})->with([
+    'latitude' => ['latitude', 48.8566],
+    'longitude' => ['longitude', 2.3522],
+    'city' => ['city', 'Paris'],
+]);
