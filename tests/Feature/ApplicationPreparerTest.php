@@ -2,6 +2,7 @@
 
 use App\Enums\ApplicationStatus;
 use App\Enums\ValidationMode;
+use App\Jobs\PrepareApplicationsJob;
 use App\Models\Company;
 use App\Models\JobApplication;
 use App\Services\ApplicationPreparer;
@@ -116,4 +117,10 @@ it('gives up after trying the maximum number of companies', function () {
 
     expect(app(ApplicationPreparer::class)->prepare($this->user, 5))->toMatchArray(['prepared' => 0, 'ignored' => 2])
         ->and($claude->calls)->toBe(0);
+});
+
+it('never lets a second worker start a preparation that is still running', function () {
+    $timeout = (new ReflectionClass(PrepareApplicationsJob::class))->getProperty('timeout')->getDefaultValue();
+
+    expect(config('queue.connections.database.retry_after'))->toBeGreaterThan($timeout);
 });
