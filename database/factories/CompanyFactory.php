@@ -29,7 +29,7 @@ class CompanyFactory extends Factory
             'website_searched' => true,
             'email' => 'contact@'.Str::slug($name).'.fr',
             'email_searched' => true,
-            'phone' => '03 85 00 00 00',
+            'phone' => '01 99 00 00 00',
             'blocked' => false,
         ];
     }
