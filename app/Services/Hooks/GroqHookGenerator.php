@@ -29,18 +29,7 @@ class GroqHookGenerator implements HookGenerator
             $response = Http::withToken($this->apiKey)->timeout(120)
                 ->retry(3, fn (int $attempt, \Throwable $e) => 1000 * min(65, max(1, (int) (($e instanceof RequestException ? $e->response->header('retry-after') : '') ?: 30))),
                     fn (\Throwable $e) => $e instanceof RequestException && $e->response->status() === 429, throw: false)
-                ->post('https://api.groq.com/openai/v1/chat/completions', [
-                    'model' => $this->model,
-                    'temperature' => 0.3,
-                    'response_format' => [
-                        'type' => 'json_schema',
-                        'json_schema' => ['name' => 'hook_proposal', 'schema' => HookPrompt::jsonSchema(), 'strict' => true],
-                    ],
-                    'messages' => [
-                        ['role' => 'system', 'content' => HookPrompt::system($user)],
-                        ['role' => 'user', 'content' => HookPrompt::user($company, $siteText)],
-                    ],
-                ]);
+                ->post('https://api.groq.com/openai/v1/chat/completions', HookPrompt::chatCompletion($this->model, $user, $company, $siteText));
         } catch (\Throwable $e) {
             return 'API Groq injoignable : '.mb_substr($e->getMessage(), 0, 120);
         }
