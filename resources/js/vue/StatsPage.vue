@@ -38,7 +38,8 @@ const columns = computed(() => {
 
         return {
             week,
-            label: new Date(week.week).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }),
+            // « 2026-10-12 » is read as midnight UTC: shown in UTC, or the day before west of Greenwich
+            label: new Date(week.week).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', timeZone: 'UTC' }),
             center,
             // two touching columns separated by a 2px gap: sent (slot 1) then answered (slot 2)
             bars: [
