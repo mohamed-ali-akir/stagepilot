@@ -2,9 +2,13 @@
 
 namespace App\Services\Web;
 
+use GuzzleHttp\Psr7\DroppingStream;
+use GuzzleHttp\Psr7\StreamWrapper;
+use GuzzleHttp\Psr7\Utils;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\StreamInterface;
 use Psr\Http\Message\UriInterface;
 
 /**
@@ -15,12 +19,23 @@ class PageFetcher
 {
     private const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 
+    /** A company page bigger than this is not a normal page: it is refused like an unreachable one. */
+    public const MAX_PAGE_BYTES = 2_000_000;
+
+    /** The cache lives for the whole preparation job: it keeps the most recent pages, within these limits. */
+    public const MAX_CACHE_PAGES = 30;
+
+    public const MAX_CACHE_BYTES = 10_000_000;
+
     /**
      * Pages already downloaded during this request (the same page is often needed twice).
      *
      * @var array<string, array{url: string, html: string}>
      */
     private array $cache = [];
+
+    /** Total size of the HTML kept in the cache. */
+    private int $cacheBytes = 0;
 
     /**
      * @return array{url: string, html: string} final URL after redirects, and the HTML ('' if it failed)
@@ -38,24 +53,78 @@ class PageFetcher
         // The address comes from a public directory or from a link found on a site: it must lead to a public web
         // server, never to this server or its local network, not even after a redirect (SSRF).
         if (! self::isPublicUrl($url)) {
-            return $this->cache[$url] = $result;
+            return $this->remember($url, $result);
         }
         // The certificate is always checked: without it, anybody on the way could change the page,
         // and with it the email address the application writes to.
+        // The size is bounded while downloading, so a huge page never fills the memory or the disk of the worker:
+        // curl stops as soon as the announced or received size goes over the limit ("progress"), and the body
+        // goes to a bounded temporary stream ("sink", see boundedSink()). Never "stream" here: with the "curl"
+        // option it sends the request to a handler that refuses it.
         try {
             $response = Http::withHeaders(['User-Agent' => self::USER_AGENT, 'Accept-Language' => 'fr-FR,fr;q=0.9'])
                 ->timeout(12)
                 ->connectTimeout(8)
-                ->withOptions(['allow_redirects' => self::redirectPolicy()])
+                ->withOptions([
+                    'allow_redirects' => self::redirectPolicy(),
+                    'progress' => fn (int $total, int $received) => $total > self::MAX_PAGE_BYTES || $received > self::MAX_PAGE_BYTES,
+                ])
                 ->withMiddleware($this->pinCheckedIp())
+                ->withMiddleware(self::boundedSink())
                 ->get($url);
             $finalUrl = (string) ($response->effectiveUri() ?? $url);
-            $result = ['url' => $finalUrl, 'html' => $response->successful() ? $response->body() : ''];
+            $result = ['url' => $finalUrl, 'html' => $response->successful() ? self::boundedBody($response->toPsrResponse()->getBody()) : ''];
         } catch (\Throwable) {
-            // unreachable page, invalid certificate or redirect refused: an empty result
+            // unreachable page, invalid certificate, redirect refused or page too big: an empty result
         }
 
-        return $this->cache[$url] = $result;
+        return $this->remember($url, $result);
+    }
+
+    /**
+     * Guzzle middleware run before each request, the first one and every redirect: a new temporary stream that
+     * refuses to grow past MAX_PAGE_BYTES + 1, so curl stops there. "progress" only sees the bytes on the wire:
+     * a small compressed page that inflates to gigabytes is stopped here. A new stream for each redirect, or the
+     * body of the redirect would stay mixed with the page.
+     */
+    private static function boundedSink(): callable
+    {
+        return fn (callable $handler) => function (RequestInterface $request, array $options) use ($handler) {
+            $temporary = Utils::streamFor(Utils::tryFopen('php://temp', 'w+'));
+            $options['sink'] = StreamWrapper::getResource(new DroppingStream($temporary, self::MAX_PAGE_BYTES + 1));
+
+            return $handler($request, $options);
+        };
+    }
+
+    /** At most MAX_PAGE_BYTES of the body: '' if it is bigger (a page cut in the middle could mislead). */
+    private static function boundedBody(StreamInterface $body): string
+    {
+        if ($body->isSeekable()) {
+            $body->rewind();
+        }
+        $html = Utils::copyToString($body, self::MAX_PAGE_BYTES + 1);
+
+        return strlen($html) > self::MAX_PAGE_BYTES ? '' : $html;
+    }
+
+    /**
+     * Keeps a page in the cache, then forgets the oldest ones beyond MAX_CACHE_PAGES or MAX_CACHE_BYTES.
+     *
+     * @param  array{url: string, html: string}  $result
+     * @return array{url: string, html: string}
+     */
+    private function remember(string $url, array $result): array
+    {
+        $this->cache[$url] = $result;
+        $this->cacheBytes += strlen($result['html']);
+        while (count($this->cache) > self::MAX_CACHE_PAGES || $this->cacheBytes > self::MAX_CACHE_BYTES) {
+            $oldest = (string) array_key_first($this->cache);
+            $this->cacheBytes -= strlen($this->cache[$oldest]['html']);
+            unset($this->cache[$oldest]);
+        }
+
+        return $result;
     }
 
     /**

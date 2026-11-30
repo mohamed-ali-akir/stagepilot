@@ -105,27 +105,137 @@ it('sends nothing for a name that does not resolve or that resolves to a private
         ->and($fetcher->ips('nexiste-pas.invalid'))->toBe([]);
 });
 
-it('makes curl connect to the pinned IP instead of asking the DNS again', function () {
-    $root = sys_get_temp_dir().'/stagepilot-pin-'.uniqid();
+// Real requests through curl, to a local "php -S" server (one for the whole file, started on first use).
+// "pinned.test" is a reserved name that no DNS resolves: only the pinned IP can lead to this server.
+
+/** Port of the local server; its pages are described in the router below. */
+function localServer(): int
+{
+    if (isset($GLOBALS['pageFetcherServer'])) {
+        return $GLOBALS['pageFetcherServer']['port'];
+    }
+
+    $root = sys_get_temp_dir().'/stagepilot-pages-'.uniqid();
     mkdir($root);
-    file_put_contents($root.'/index.html', '<p>served through the pinned address</p>');
+    file_put_contents($root.'/router.php', <<<'PHP'
+        <?php
+        set_time_limit(60);
+        $size = 3_000_000; // more than PageFetcher::MAX_PAGE_BYTES
+        switch (parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH)) {
+            case '/':
+                echo '<p>served through the pinned address</p>';
+                break;
+            case '/big': // size announced by Content-Length
+                header('Content-Length: '.$size);
+                echo str_repeat('a', $size);
+                break;
+            case '/endless': // no announced size, and it never ends: only the received size can stop it
+                while (true) {
+                    echo str_repeat('a', 65536);
+                    flush();
+                }
+            case '/gzip': // endless too, but compressed: about 1 kB on the wire for each MB of page
+                header('Content-Encoding: gzip');
+                $deflate = deflate_init(ZLIB_ENCODING_GZIP, ['level' => 9]);
+                $chunk = str_repeat('a', 1_000_000);
+                while (true) {
+                    echo deflate_add($deflate, $chunk, ZLIB_SYNC_FLUSH);
+                    flush();
+                }
+            case '/redirect':
+                header('Location: /', true, 302);
+                echo str_repeat('r', 1000);
+                break;
+        }
+        PHP);
+
     $socket = stream_socket_server('tcp://127.0.0.1:0');
     $port = (int) substr((string) strrchr((string) stream_socket_get_name($socket, false), ':'), 1);
     fclose($socket);
-    $server = new Process([PHP_BINARY, '-S', '127.0.0.1:'.$port, '-t', $root]);
+    $server = new Process([PHP_BINARY, '-S', '127.0.0.1:'.$port, $root.'/router.php'], $root);
     $server->start();
+    $server->waitUntil(fn (string $type, string $output) => str_contains($output, 'started'));
+    $GLOBALS['pageFetcherServer'] = ['port' => $port, 'process' => $server, 'root' => $root];
 
-    try {
-        for ($i = 0; $i < 50 && ! @fsockopen('127.0.0.1', $port); $i++) {
-            usleep(100_000);
-        }
-        // "pinned.test" is a reserved name that no DNS resolves: only the pinned IP can lead to this server
-        $page = fetcherWithDns(['pinned.test' => ['127.0.0.1']])->fetch('http://pinned.test:'.$port.'/');
-    } finally {
-        $server->stop();
-        unlink($root.'/index.html');
-        rmdir($root);
+    return $port;
+}
+
+afterAll(function () {
+    if (isset($GLOBALS['pageFetcherServer'])) {
+        $GLOBALS['pageFetcherServer']['process']->stop();
+        unlink($GLOBALS['pageFetcherServer']['root'].'/router.php');
+        rmdir($GLOBALS['pageFetcherServer']['root']);
+        unset($GLOBALS['pageFetcherServer']);
     }
+});
 
-    expect($page['html'])->toContain('served through the pinned address');
+it('makes curl connect to the pinned IP instead of asking the DNS again', function () {
+    $page = fetcherWithDns(['pinned.test' => ['127.0.0.1']])->fetch('http://pinned.test:'.localServer().'/');
+
+    expect($page['html'])->toBe('<p>served through the pinned address</p>');
+});
+
+it('keeps only the final page of a redirect', function () {
+    $page = fetcherWithDns(['pinned.test' => ['127.0.0.1']])->fetch('http://pinned.test:'.localServer().'/redirect');
+
+    expect($page['html'])->toBe('<p>served through the pinned address</p>');
+});
+
+// A huge page (or a small compressed one that inflates) must never fill the memory of the worker.
+it('stops downloading a page bigger than the limit, through curl', function (string $path) {
+    $port = localServer();
+    $memory = memory_get_usage();
+    $start = microtime(true);
+
+    $page = fetcherWithDns(['pinned.test' => ['127.0.0.1']])->fetch('http://pinned.test:'.$port.$path);
+
+    expect($page['html'])->toBe('')
+        // stopped at the limit: not by the 12 s timeout, nor after gigabytes inflated on the disk
+        ->and(microtime(true) - $start)->toBeLessThan(2.0)
+        ->and(memory_get_usage() - $memory)->toBeLessThan(PageFetcher::MAX_PAGE_BYTES);
+})->with([
+    'announced size' => ['/big'],
+    'endless page' => ['/endless'],
+    'endless compressed page' => ['/gzip'],
+]);
+
+it('refuses a page bigger than the limit', function () {
+    Http::fake(['*' => Http::response(str_repeat('a', PageFetcher::MAX_PAGE_BYTES + 1))]);
+
+    expect((new PageFetcher)->fetch('https://93.184.215.14/')['html'])->toBe('');
+});
+
+it('keeps a page right at the limit', function () {
+    Http::fake(['*' => Http::response(str_repeat('a', PageFetcher::MAX_PAGE_BYTES))]);
+
+    expect(strlen((new PageFetcher)->fetch('https://93.184.215.14/')['html']))->toBe(PageFetcher::MAX_PAGE_BYTES);
+});
+
+it('bounds the size of the cache', function () {
+    Http::fake(fn ($request) => Http::response(str_repeat('a', 1_000_000)));
+    $fetcher = new PageFetcher;
+
+    // 13 pages of 1 MB: only the last 10 stay (MAX_CACHE_BYTES)
+    for ($i = 0; $i <= 12; $i++) {
+        $fetcher->fetch('https://93.184.215.14/'.$i);
+    }
+    $fetcher->fetch('https://93.184.215.14/12');
+    Http::assertSentCount(13);
+
+    $fetcher->fetch('https://93.184.215.14/0');
+    Http::assertSentCount(14);
+});
+
+it('bounds the number of pages in the cache', function () {
+    Http::fake(fn ($request) => Http::response('<p>petite</p>'));
+    $fetcher = new PageFetcher;
+
+    for ($i = 0; $i <= PageFetcher::MAX_CACHE_PAGES; $i++) {
+        $fetcher->fetch('https://93.184.215.14/'.$i);
+    }
+    $fetcher->fetch('https://93.184.215.14/'.PageFetcher::MAX_CACHE_PAGES);
+    Http::assertSentCount(PageFetcher::MAX_CACHE_PAGES + 1);
+
+    $fetcher->fetch('https://93.184.215.14/0');
+    Http::assertSentCount(PageFetcher::MAX_CACHE_PAGES + 2);
 });
