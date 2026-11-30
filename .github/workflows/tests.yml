@@ -36,6 +36,9 @@ jobs:
       - name: Setup Application
         run: composer setup
 
+      - name: Last migration can be undone and replayed
+        run: php artisan migrate:rollback --step=1 --force && php artisan migrate --force
+
       - name: Run tests
         run: php artisan test
 
@@ -84,6 +87,9 @@ jobs:
 
       - name: Setup Application
         run: composer setup
+
+      - name: Last migration can be undone and replayed
+        run: php artisan migrate:rollback --step=1 --force && php artisan migrate --force
 
       - name: Run tests on MariaDB
         run: php artisan test
