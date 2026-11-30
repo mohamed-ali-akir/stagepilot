@@ -17,11 +17,19 @@ Adresse : https://akir.alwaysdata.net
 
 ## À chaque mise à jour
 
-```powershell
-.\deploy\publier.ps1
-```
+Deux chemins mènent au site, et ils publient le même commit : celui de `origin/main`.
 
-Le script construit le CSS/JS, envoie le code (jamais la base locale), installe les dépendances et applique les migrations.
+1. **Le chemin normal : pousser (ou fusionner une PR) sur `main`.** Le workflow `tests` tourne, puis le workflow `deploy` publie ce commit s'il est vert (voir « Déploiement automatique » plus bas). Rien à lancer à la main.
+2. **Le secours, depuis le PC : `deploy/publier.ps1`**, par exemple si GitHub Actions est en panne ou si le secret de déploiement a été retiré.
+
+   ```powershell
+   git switch main; git pull
+   .\deploy\publier.ps1
+   ```
+
+   Le script refuse de publier s'il reste des modifications non commitées, ou si le commit courant n'est pas celui de `origin/main` (branche locale, commit pas encore poussé, PR) : il ne peut donc pas remplacer le commit testé par autre chose. Il ne vérifie pas que les tests de ce commit sont verts : regarder le badge du README avant de le lancer.
+
+Les deux chemins construisent le CSS/JS, envoient le code (jamais la base locale), installent les dépendances et appliquent les migrations.
 
 ## Inviter un ami
 
