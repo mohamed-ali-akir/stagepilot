@@ -126,6 +126,16 @@ it('sends one follow-up after 7 days, then never again', function () {
     expect(SentEmail::where('job_application_id', $old->id)->count())->toBe(1, 'one follow-up only');
 });
 
+it('does not send a queued follow-up once the company is set to « do not contact »', function () {
+    $old = JobApplication::factory()->sent(7)->for($this->user)->create();
+    // queued in the morning, the company is blocked before the job runs
+    $old->company->update(['blocked' => true]);
+
+    expect(app(ApplicationSender::class)->send($old->fresh(), SentEmailType::FollowUp))->toBe('entreprise bloquée')
+        ->and($this->mailbox->sent)->toBe([])
+        ->and($old->refresh()->status)->toBe(ApplicationStatus::Sent);
+});
+
 it('keeps the application ready and notes the error when Gmail refuses', function () {
     $application = readyApplications($this->user, 1)->first();
     $this->mailbox->refused = [$application->company->email];
