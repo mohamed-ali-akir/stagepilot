@@ -3,9 +3,15 @@
 use App\Enums\ApplicationStatus;
 use App\Enums\ValidationMode;
 use App\Jobs\PrepareApplicationsJob;
+use App\Models\ActivityLog;
 use App\Models\Company;
 use App\Models\JobApplication;
+use App\Models\User;
 use App\Services\ApplicationPreparer;
+use App\Services\CompanySearch;
+use App\Services\Hooks\HookGenerator;
+use App\Services\Hooks\HookProposal;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Tests\Support\FakeHookGenerator;
 
@@ -123,4 +129,46 @@ it('never lets a second worker start a preparation that is still running', funct
     $timeout = (new ReflectionClass(PrepareApplicationsJob::class))->getProperty('timeout')->getDefaultValue();
 
     expect(config('queue.connections.database.retry_after'))->toBeGreaterThan($timeout);
+});
+
+it('sets aside a company that breaks and goes on with the next one, then writes the journal', function () {
+    Exceptions::fake();
+    $second = Company::factory()->create(['website' => 'https://kiwo.test/', 'email' => 'rh@kiwo.test', 'website_searched' => true, 'email_searched' => true]);
+    $next = JobApplication::factory()->for($this->user)->create(['company_siren' => $second->siren, 'priority' => 5]);
+    $this->application->update(['priority' => 0]);
+    // the AI engine crashes on the first company only
+    app()->instance(HookGenerator::class, new class($this->hook) implements HookGenerator
+    {
+        public int $calls = 0;
+
+        public function __construct(private string $hook) {}
+
+        public function propose(User $user, Company $company, string $siteText): HookProposal|string
+        {
+            if (++$this->calls === 1) {
+                throw new RuntimeException('réponse illisible');
+            }
+
+            return FakeHookGenerator::proposal($this->hook, 'développés en interne pour les EHPAD et les SSIAD', 'https://kiwo.test/');
+        }
+    });
+
+    $stats = app(ApplicationPreparer::class)->prepare($this->user, 2);
+
+    expect($stats)->toMatchArray(['prepared' => 1, 'failed' => 1])
+        ->and($this->application->refresh()->hook_error)->toContain('à reprendre à la main')
+        ->and($next->refresh()->hook)->toBe($this->hook)
+        ->and(ActivityLog::where('user_id', $this->user->id)->where('action', 'prepare')->value('details'))->toContain('1 à reprendre à la main');
+    Exceptions::assertReported(fn (RuntimeException $e) => $e->getMessage() === 'réponse illisible');
+});
+
+it('still writes the journal when the company search breaks', function () {
+    Exceptions::fake();
+    fakeClaude();
+    $this->company->update(['email' => null]);
+    app()->instance(CompanySearch::class, Mockery::mock(CompanySearch::class, fn ($mock) => $mock->shouldReceive('searchFor')->andThrow(new RuntimeException('API publique indisponible'))));
+
+    expect(app(ApplicationPreparer::class)->prepare($this->user, 2))->toMatchArray(['prepared' => 0, 'ignored' => 1])
+        ->and(ActivityLog::where('user_id', $this->user->id)->where('action', 'prepare')->exists())->toBeTrue();
+    Exceptions::assertReported(fn (RuntimeException $e) => $e->getMessage() === 'API publique indisponible');
 });
