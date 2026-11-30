@@ -2,10 +2,10 @@ import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
 import laravel from 'laravel-vite-plugin';
 import { bunny } from 'laravel-vite-plugin/fonts';
-import { defineConfig, lazyPlugins } from 'vite-plus';
+import { defineConfig } from 'vite';
 
 export default defineConfig({
-    plugins: lazyPlugins(() => [
+    plugins: [
         laravel({
             input: [
                 'resources/css/app.css',
@@ -22,7 +22,7 @@ export default defineConfig({
         }),
         tailwindcss(),
         vue(),
-    ]),
+    ],
     server: {
         cors: true,
         watch: {
