@@ -46,18 +46,18 @@ class IncomingMessage
      */
     public static function looksAutomatic(string $subject, array $headers): bool
     {
-        // a header sent twice comes as a list: keep the first value
-        $headers = array_map(fn ($value) => is_array($value) ? (string) reset($value) : $value, $headers);
-        $auto = strtolower(trim((string) ($headers['Auto-Submitted'] ?? '')));
+        // a header sent twice comes as a list: keep the first value; header names are case-insensitive
+        $headers = array_change_key_case(array_map(fn ($value) => is_array($value) ? (string) reset($value) : $value, $headers), CASE_LOWER);
+        $auto = strtolower(trim((string) ($headers['auto-submitted'] ?? '')));
         if ($auto !== '' && $auto !== 'no') {
             return true;
         }
-        foreach (['X-Autoreply', 'X-Autorespond', 'X-Autoresponse'] as $header) {
+        foreach (['x-autoreply', 'x-autorespond', 'x-autoresponse'] as $header) {
             if (! empty($headers[$header])) {
                 return true;
             }
         }
-        if (in_array(strtolower(trim((string) ($headers['Precedence'] ?? ''))), ['auto_reply', 'bulk', 'junk', 'list'], true)) {
+        if (in_array(strtolower(trim((string) ($headers['precedence'] ?? ''))), ['auto_reply', 'bulk', 'junk', 'list'], true)) {
             return true;
         }
 

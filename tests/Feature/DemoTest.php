@@ -4,6 +4,7 @@ use App\Enums\ApplicationStatus;
 use App\Enums\SentEmailType;
 use App\Livewire\Dashboard;
 use App\Livewire\Onboarding;
+use App\Models\Company;
 use App\Models\JobApplication;
 use App\Models\User;
 use App\Services\ApplicationSender;
@@ -67,6 +68,15 @@ describe('the demo data', function () {
         expect($demo->jobApplications()->withStatus(ApplicationStatus::PendingReview)->count())->toBe(3)
             ->and($real->fresh())->not->toBeNull()
             ->and(User::where('is_demo', true)->count())->toBe(1);
+    });
+
+    it('unblocks the demo companies a visitor set to « do not contact »', function () {
+        $sirens = $this->demo->jobApplications()->with('company')->get()->pluck('company.siren');
+        Company::whereIn('siren', $sirens)->update(['blocked' => true]);
+
+        $this->artisan('stagepilot:demo-reset')->assertSuccessful();
+
+        expect(Company::whereIn('siren', $sirens)->where('blocked', true)->count())->toBe(0);
     });
 });
 

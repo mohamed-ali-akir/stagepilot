@@ -70,22 +70,42 @@ class ApplicationPreparer
             $application = $this->candidates($user)->first();
             if (! $application) {
                 // no company left to try: one new search, then stop if it finds nothing new
-                if ($searched || ! ($stats['searched'] = $this->search->searchFor($user))) {
+                if ($searched || ! ($stats['searched'] = $this->searchFor($user))) {
                     break;
                 }
                 $searched = true;
 
                 continue;
             }
-            // each outcome takes the application out of the candidates (hook, hook_error or ignored)
-            $stats[$this->prepareOne($user, $application)]++;
             $tried++;
+            try {
+                // each outcome takes the application out of the candidates (hook, hook_error or ignored)
+                $stats[$this->prepareOne($user, $application)]++;
+            } catch (\Throwable $e) {
+                // one company that breaks (odd site, API down, unexpected data) must not stop the others:
+                // the error goes to the log, the company is set aside for the student to handle by hand
+                report($e);
+                $application->update(['hook_error' => 'erreur pendant la préparation : à reprendre à la main']);
+                $stats['failed']++;
+            }
         }
 
         $limit = self::remainingToday($user) === 0 ? ' (limite de '.config('stagepilot.prepare_daily_limit').' par jour atteinte)' : '';
         ActivityLog::record($user, 'prepare', "{$stats['prepared']} accroche(s) prête(s), {$stats['ignored']} entreprise(s) écartée(s), {$stats['failed']} à reprendre à la main{$limit}");
 
         return $stats;
+    }
+
+    /** New companies found by the public search; a search that breaks counts as « nothing new », the day's journal is still written. */
+    private function searchFor(User $user): int
+    {
+        try {
+            return $this->search->searchFor($user);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return 0;
+        }
     }
 
     /**

@@ -155,6 +155,10 @@ class ApplicationSender
             if ($application->status !== ApplicationStatus::Sent) {
                 return 'relance inutile ('.$application->status->label().')';
             }
+            // the company may have been set to « do not contact » after the follow-up was queued
+            if ($application->company->blocked) {
+                return 'entreprise bloquée';
+            }
             $email = $this->composer->followUp($user, $application);
         }
 

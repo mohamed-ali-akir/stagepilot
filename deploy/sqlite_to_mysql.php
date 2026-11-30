@@ -12,10 +12,41 @@
  *
  * Usage (MySQL settings given as environment variables, so .env still points to SQLite):
  *   DB_CONNECTION=mariadb DB_HOST=... DB_DATABASE=... DB_USERNAME=... php deploy/sqlite_to_mysql.php
+ *
+ * The copy empties each MySQL table before filling it. So it refuses to start:
+ *  - when the target is not MySQL / MariaDB (run with the .env of the server, the target would be the SQLite
+ *    source itself, emptied before being read);
+ *  - when a MySQL table already holds rows (run again after the switch, it would replace the live data by the
+ *    old SQLite copy), unless --ecraser is given on purpose.
  */
 
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
+
+/**
+ * Why the copy must not start, or null when it can.
+ *
+ * @param  callable(): array<string, int>  $targetCounts  rows already in each target table (only asked for MySQL)
+ */
+function sqliteToMysqlRefusal(string $targetDriver, callable $targetCounts, bool $overwrite): ?string
+{
+    if (! in_array($targetDriver, ['mysql', 'mariadb'], true)) {
+        return "la cible doit être MySQL ou MariaDB (ici : {$targetDriver}). Donner DB_CONNECTION=mariadb et les réglages MySQL en variables d'environnement.";
+    }
+    $filled = array_filter($targetCounts());
+    if ($filled !== [] && ! $overwrite) {
+        $list = implode(', ', array_map(fn ($table, $rows) => "{$table} ({$rows})", array_keys($filled), $filled));
+
+        return "la base cible n'est pas vide : {$list}. Relancer avec --ecraser pour la remplacer par la copie SQLite.";
+    }
+
+    return null;
+}
+
+// loaded by the tests for the function above only: nothing below runs
+if (get_included_files()[0] !== __FILE__) {
+    return;
+}
 
 require __DIR__.'/../vendor/autoload.php';
 $app = require __DIR__.'/../bootstrap/app.php';
@@ -31,10 +62,24 @@ $target = DB::connection(); // the MySQL / MariaDB connection from the environme
 
 // temporary data that is not worth moving (sessions are logged out, the cache rebuilds itself)
 $skip = ['migrations', 'sessions', 'cache', 'cache_locks', 'sqlite_sequence'];
-$tables = collect($source->select("select name from sqlite_master where type = 'table' order by name"))
+$sourceTables = fn () => collect($source->select("select name from sqlite_master where type = 'table' order by name"))
     ->pluck('name')
     ->reject(fn ($t) => in_array($t, $skip, true))
     ->values();
+
+// the target is checked before anything is read or written
+$refusal = sqliteToMysqlRefusal(
+    $target->getDriverName(),
+    fn () => $sourceTables()->filter(fn ($t) => $target->getSchemaBuilder()->hasTable($t))
+        ->mapWithKeys(fn ($t) => [$t => $target->table($t)->count()])
+        ->all(),
+    in_array('--ecraser', $argv, true),
+);
+if ($refusal !== null) {
+    echo "Rien n'a été copié ni effacé : {$refusal}\n";
+    exit(2);
+}
+$tables = $sourceTables();
 
 $target->statement('SET FOREIGN_KEY_CHECKS=0'); // rows are inserted table by table, in any order
 $errors = 0;

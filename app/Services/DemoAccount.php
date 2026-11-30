@@ -167,6 +167,8 @@ class DemoAccount
                 'email_searched' => true,
                 'phone' => '01 99 00 00 '.substr($siren, -2),
                 'verified_at' => now(),
+                // a visitor may have set it to « do not contact »: the demo starts again from scratch
+                'blocked' => false,
             ]);
         }
 
@@ -212,7 +214,7 @@ class DemoAccount
                 'name' => $name, 'naf_code' => $naf, 'activity' => $activity, 'headcount' => '10-19',
                 'address' => ((int) substr($siren, -2) * 3).' rue de la Démo, '.$city, 'city' => $city, 'postal_code' => '71100',
                 'website' => 'https://www.'.$domain.'/', 'website_searched' => true,
-                'email' => 'contact@'.$domain, 'email_searched' => true, 'verified_at' => now(),
+                'email' => 'contact@'.$domain, 'email_searched' => true, 'verified_at' => now(), 'blocked' => false,
             ]);
             $sentAt = now()->subDays($daysAgo)->setTime(9, 6);
             $realReply = in_array($outcome, ['reply', 'refusal'], true);
