@@ -181,10 +181,10 @@ class EmailFinder
      */
     public function score(string $email, string $context, string $siteHost, string $companyName): ?array
     {
-        if ($this->isFake($email)) {
+        [$local, $domain] = array_pad(explode('@', $email, 2), 2, '');
+        if ($local === '' || $domain === '' || $this->isFake($email)) {
             return null;
         }
-        [$local, $domain] = explode('@', $email, 2);
         $related = $this->relatedDomain($domain, $siteHost, $companyName);
         if (! $related && preg_match(self::HOST_CONTEXT, $context)) {
             return null; // address of the web host or of the agency that built the site
