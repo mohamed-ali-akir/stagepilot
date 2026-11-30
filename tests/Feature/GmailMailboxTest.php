@@ -133,3 +133,25 @@ it('gives the messages from the oldest, as they were read from the most recent',
 
     expect(array_map(fn ($m) => $m->subject, $messages))->toBe(['Re: Candidature', 'Re: Relance']);
 });
+
+it('reads the headers whatever their case', function () {
+    $message = imapMessage(['FROM' => 'Marie <marie.durand@kiwo.test>', 'subject' => 'Absente', 'Date' => 'Tue, 13 Oct 2026 10:00:00 +0200',
+        'Message-Id' => '<r9@kiwo.test>', 'In-reply-to' => '<Kiwo@stagepilot.test>', 'auto-submitted' => 'auto-replied']);
+
+    $read = readMailbox(mailboxWithImap([$message]))[0];
+
+    expect($read->from)->toBe('marie.durand@kiwo.test')
+        ->and($read->messageId)->toBe('<r9@kiwo.test>')
+        ->and($read->references)->toBe(['<Kiwo@stagepilot.test>'])
+        ->and($read->automatic)->toBeTrue();
+});
+
+it('gives the date of a reply in the time zone of the site, whatever the sender\'s', function () use ($reply) {
+    // 10:00 in New York (UTC-4) is 16:00 in Paris; the date is stored without its offset
+    $message = imapMessage(['Date' => 'Tue, 13 Oct 2026 10:00:00 -0400'] + $reply);
+
+    $date = readMailbox(mailboxWithImap([$message]))[0]->date;
+
+    expect($date->format('Y-m-d H:i'))->toBe('2026-10-13 16:00')
+        ->and($date->getTimezone()->getName())->toBe('Europe/Paris');
+});
