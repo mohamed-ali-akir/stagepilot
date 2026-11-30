@@ -150,7 +150,8 @@ class Onboarding extends Component
                 'has_driving_licence' => ['boolean'],
             ],
             3 => [
-                'experiences' => ['required', 'array', 'min:1'],
+                // bounded lists: everything here goes into each request to the AI
+                'experiences' => ['required', 'array', 'min:1', 'max:10'],
                 'experiences.*.title' => ['required', 'string', 'max:150'],
                 'experiences.*.organization' => ['nullable', 'string', 'max:150'],
                 'experiences.*.description' => ['required', 'string', 'min:20', 'max:1000'],
@@ -159,14 +160,15 @@ class Onboarding extends Component
                 'experiences.*.technologies' => ['nullable', 'string', 'max:200'],
             ],
             4 => [
-                'skills' => ['required', 'array', 'min:1'],
+                'skills' => ['required', 'array', 'min:1', 'max:30'],
                 'skills.*.name' => ['required', 'string', 'max:60', 'distinct:ignore_case'],
                 'skills.*.level' => ['required', Rule::enum(SkillLevel::class)],
             ],
             5 => [
                 'phone' => ['required', 'string', 'max:20'],
-                'github_url' => ['nullable', 'url', 'max:200'],
-                'portfolio_url' => ['nullable', 'url', 'max:200'],
+                // written in the emails to companies: web links only (no ftp:, file:...)
+                'github_url' => ['nullable', 'url:http,https', 'max:200'],
+                'portfolio_url' => ['nullable', 'url:http,https', 'max:200'],
                 'cv' => [$this->isEditing() && Auth::user()->profile?->cv_path ? 'nullable' : 'required', 'file', 'mimes:pdf', 'max:5120'],
                 'daily_quota' => ['required', 'integer', 'min:1', 'max:'.config('stagepilot.max_daily_quota')],
                 'validation_mode' => ['required', Rule::enum(ValidationMode::class)],
@@ -241,6 +243,17 @@ class Onboarding extends Component
         }
 
         $this->step = min(5, $this->step + 1);
+    }
+
+    /**
+     * A new address must be located again (button « Suivant ») before saving: the old coordinates and city
+     * no longer match it, and the search would stay centred on the old place.
+     */
+    public function updatedAddress(): void
+    {
+        $this->latitude = null;
+        $this->longitude = null;
+        $this->city = '';
     }
 
     public function previous(): void

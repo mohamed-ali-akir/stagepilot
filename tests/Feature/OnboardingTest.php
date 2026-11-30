@@ -167,3 +167,33 @@ it('never takes the position from the browser, only from the address', function 
     'longitude' => ['longitude', 2.3522],
     'city' => ['city', 'Paris'],
 ]);
+
+it('asks to locate a changed address again before saving, instead of keeping the old position', function () {
+    $user = student(['cv_path' => 'cvs/cv-1.pdf']);
+    $before = $user->profile->only(['address', 'latitude', 'longitude', 'city']);
+
+    Livewire::actingAs($user)->test(Onboarding::class)
+        ->call('goTo', 2)
+        ->set('address', '1 place de l\'Hôtel de Ville, Chalon')
+        ->call('goTo', 5)
+        ->call('save')
+        ->assertHasErrors('address')
+        ->assertSet('step', 2);
+
+    expect($user->profile->refresh()->only(['address', 'latitude', 'longitude', 'city']))->toBe($before);
+});
+
+it('bounds the lists sent to the AI and keeps the links to the web', function (string $property, mixed $value) {
+    $user = student(['cv_path' => 'cvs/cv-1.pdf']);
+    $component = Livewire::actingAs($user)->test(Onboarding::class);
+    if ($property === 'experiences') {
+        $value = array_fill(0, 11, $component->get('experiences.0'));
+    }
+
+    $component->set($property, $value)->call('save')->assertHasErrors($property);
+})->with([
+    'eleven experiences' => ['experiences', null],
+    'thirty-one skills' => ['skills', array_map(fn ($i) => ['name' => "Outil $i", 'level' => 'good'], range(1, 31))],
+    'ftp link' => ['github_url', 'ftp://github.com/moi'],
+    'file link' => ['portfolio_url', 'file://serveur/partage'],
+]);
