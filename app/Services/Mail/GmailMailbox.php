@@ -18,6 +18,14 @@ use Webklex\PHPIMAP\Message;
  */
 class GmailMailbox implements Mailbox
 {
+    /** The mailbox is read from the most recent message: beyond this number, older messages are not read. */
+    public const MAX_MESSAGES = 300;
+
+    /** A delivery error bigger than this (original email and CV attached...) is not downloaded. */
+    public const MAX_BOUNCE_BYTES = 1_000_000;
+
+    private const EMAIL = '/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/';
+
     public function send(User $user, string $to, string $subject, string $body, ?string $attachmentPath, string $messageId): void
     {
         $this->refuseDemo($user);
@@ -41,7 +49,11 @@ class GmailMailbox implements Mailbox
         $messages = [];
         try {
             $inbox = $client->getFolderByPath('INBOX');
-            $found = $inbox->query()->whereSince($since->copy()->subDay())->leaveUnread()->setFetchBody(true)->get();
+            // Headers only, for the MAX_MESSAGES most recent messages: the body is downloaded later, and only for
+            // a delivery error that needs it (see toIncoming()). Without these limits, a full mailbox could fill
+            // the memory of the worker.
+            $found = $inbox->query()->whereSince($since->copy()->subDay())->leaveUnread()->setFetchBody(false)
+                ->setFetchOrderDesc()->limit(self::MAX_MESSAGES)->get();
             foreach ($found as $message) {
                 $messages[] = $this->toIncoming($message);
             }
@@ -49,7 +61,8 @@ class GmailMailbox implements Mailbox
             $client->disconnect();
         }
 
-        return $messages;
+        // read from the most recent, handled from the oldest, like the mailbox
+        return array_reverse($messages);
     }
 
     public function saveDraft(User $user, string $to, string $subject, string $body, string $inReplyTo): void
@@ -107,7 +120,8 @@ class GmailMailbox implements Mailbox
         return new Mailer($transport);
     }
 
-    private function imap(string $email, string $appPassword): Client
+    /** Replaced by a fake client in tests. */
+    protected function imap(string $email, string $appPassword): Client
     {
         $client = (new ClientManager)->make([
             'host' => 'imap.gmail.com',
@@ -128,18 +142,9 @@ class GmailMailbox implements Mailbox
         $first = fn ($value) => is_array($value) ? (string) reset($value) : (string) $value;
 
         $from = $first($headers['From'] ?? '');
-        preg_match('/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/', $from, $fromEmail);
-        preg_match('/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/', $first($headers['Reply-To'] ?? ''), $replyTo);
+        preg_match(self::EMAIL, $from, $fromEmail);
+        preg_match(self::EMAIL, $first($headers['Reply-To'] ?? ''), $replyTo);
         preg_match_all('/<[^>]+>/', $first($headers['In-Reply-To'] ?? '').' '.$first($headers['References'] ?? ''), $refs);
-
-        $failed = [];
-        if (! empty($headers['X-Failed-Recipients'])) {
-            preg_match_all('/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/', $first($headers['X-Failed-Recipients']), $f);
-            $failed = array_map('strtolower', $f[0]);
-        } elseif (preg_match('/mailer-daemon|postmaster/i', $from)) {
-            preg_match_all('/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/', mb_substr($message->getTextBody(), 0, 5000), $f);
-            $failed = array_values(array_unique(array_map('strtolower', $f[0])));
-        }
 
         $subject = $first($headers['Subject'] ?? '');
         try {
@@ -158,8 +163,29 @@ class GmailMailbox implements Mailbox
             failedRecipients: [],
             replyTo: strtolower($replyTo[0] ?? ''),
         );
-        $incoming->failedRecipients = $incoming->isBounce() || ! empty($headers['X-Failed-Recipients']) ? $failed : [];
+        if (! empty($headers['X-Failed-Recipients'])) {
+            preg_match_all(self::EMAIL, $first($headers['X-Failed-Recipients']), $f);
+            $incoming->failedRecipients = array_map('strtolower', $f[0]);
+        } elseif ($incoming->isBounce()) {
+            // the refused address is only written in the body of this delivery error
+            preg_match_all(self::EMAIL, mb_substr($this->bounceText($message), 0, 5000), $f);
+            $incoming->failedRecipients = array_values(array_unique(array_map('strtolower', $f[0])));
+        }
 
         return $incoming;
+    }
+
+    /** Text of a delivery error, downloaded only now and only if it is small enough ('' otherwise). */
+    private function bounceText(Message $message): string
+    {
+        try {
+            if ((int) $message->get('size') > self::MAX_BOUNCE_BYTES) {
+                return '';
+            }
+
+            return $message->parseBody()->getTextBody();
+        } catch (\Throwable) {
+            return '';
+        }
     }
 }
