@@ -11,6 +11,13 @@ if [ ! -f .env ]; then
 fi
 mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache
 
+# Company pages are downloaded with curl (checked IP, size limit): without the extension, every page stays empty
+# and no website or email is found any more. A warning only: the site itself still works.
+if ! php -r 'exit(extension_loaded("curl") ? 0 : 1);'; then
+    echo ">> ATTENTION : extension PHP curl absente : les sites et les emails des entreprises ne seront plus trouvés."
+    echo ">>             Activer l'extension curl de PHP sur le serveur, puis redéployer."
+fi
+
 composer install --no-dev --optimize-autoloader --no-interaction --no-progress
 # after composer (artisan needs vendor/), and only once: a new key would make the stored Gmail passwords unreadable
 grep -q '^APP_KEY=base64:' .env || php artisan key:generate --force
