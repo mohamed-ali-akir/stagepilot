@@ -91,6 +91,19 @@ jobs:
       - name: Last migration can be undone and replayed
         run: php artisan migrate:rollback --step=1 --force && php artisan migrate --force
 
+      # deploy/sqlite_to_mysql.php empties each table before copying: on a real MariaDB that already holds rows,
+      # it must refuse (exit code 2) before copying or deleting anything.
+      - name: The SQLite to MariaDB copy refuses a database that holds rows
+        run: |
+          php artisan db:seed --class=ReferenceDataSeeder --force
+          touch database/database.sqlite
+          DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/database.sqlite" php artisan migrate --force
+          set +e
+          php deploy/sqlite_to_mysql.php
+          code=$?
+          set -e
+          test "$code" -eq 2
+
       - name: Run tests on MariaDB
         run: php artisan test
 
