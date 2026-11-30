@@ -102,3 +102,14 @@ it('records the reply type', function () {
 
     expect($this->spmi->replies()->first()->type)->toBe(ReplyType::Bounce);
 });
+
+it('stores a Message-ID longer than its column, and still recognises it the next time', function () {
+    $longId = '<'.str_repeat('a', 400).'@kiwo.test>';
+    $this->mailbox->inbox = [new IncomingMessage('info@divioseo.test', 'Out of office', $this->yesterday, $longId, automatic: true)];
+
+    app(ReplyChecker::class)->check($this->user);
+    app(ReplyChecker::class)->check($this->user);
+
+    expect($this->divioseo->replies()->count())->toBe(1)
+        ->and(strlen($this->divioseo->replies()->value('message_id')))->toBe(250);
+});
