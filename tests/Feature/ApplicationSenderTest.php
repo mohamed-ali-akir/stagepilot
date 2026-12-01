@@ -85,6 +85,17 @@ it('sends nothing when paused, on weekends, on holidays or once the internship i
     'too close to the internship' => [fn ($u) => $u->profile->update(['internship_start' => now()->addDays(10)])],
 ]);
 
+it('knows the holidays of the years after the old hand-written list', function () {
+    $this->user->profile->update(['internship_start' => '2029-01-15']);
+    $sender = app(ApplicationSender::class);
+
+    $this->travelTo(Carbon::parse('2028-04-17 09:00')); // Easter Monday 2028
+    expect($sender->blockedReason($this->user->fresh('profile')))->toBe('jour férié');
+
+    $this->travelTo(Carbon::parse('2028-04-18 09:00'));
+    expect($sender->blockedReason($this->user->fresh('profile')))->toBeNull();
+});
+
 it('re-checks the hook right before sending', function () {
     readyApplications($this->user, 1, ['hook' => 'Vous êtes le leader incontournable du secteur et je rêve d\'y travailler un jour.']);
 

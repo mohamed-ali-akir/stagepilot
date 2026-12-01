@@ -32,12 +32,6 @@ return [
     // A preparation stops after trying this many companies, even if it has not reached the number asked.
     'prepare_max_companies' => 60,
 
-    // No sending on these days (French public holidays) nor on weekends.
-    'holidays' => [
-        '2026-11-01', '2026-11-11', '2026-12-25', '2027-01-01', '2027-04-05', '2027-05-01', '2027-05-08',
-        '2027-05-13', '2027-05-24', '2027-07-14', '2027-08-15', '2027-11-01', '2027-11-11', '2027-12-25',
-    ],
-
     /*
      * Who writes the hooks. Every hook is checked the same way afterwards (rules + proof on the site).
      *  - template : free, no AI, sentences built from the site and the student's profile (default)
