@@ -50,10 +50,12 @@ function thrownBy(callable $callback): string
     return '';
 }
 
-$tlsServer = null;
-$tlsPort = 0;
+/** @var array<string, Process> one local TLS server per protocol */
+$tlsServers = [];
+/** @var array<string, int> */
+$tlsPorts = [];
 
-beforeAll(function () use (&$tlsServer, &$tlsPort) {
+beforeAll(function () use (&$tlsServers, &$tlsPorts) {
     // a self-signed certificate made for this test only (a minimal openssl.cnf: Windows has none by default)
     $dir = sys_get_temp_dir().'/stagepilot-tls-'.bin2hex(random_bytes(4));
     mkdir($dir);
@@ -64,62 +66,99 @@ beforeAll(function () use (&$tlsServer, &$tlsPort) {
     openssl_x509_export_to_file($certificate, "$dir/cert.pem");
     openssl_pkey_export_to_file($key, "$dir/key.pem", null, $options);
 
-    // the server greets like IMAP and SMTP at once ("* OK" and "220"): each client only reads the line it expects
+    // The server sends the greeting of its protocol, then refuses every command, and keeps each
+    // connection open until the client closes it: a client that writes to a closed connection (IMAP logs out
+    // when it is destroyed) would end the test with a "broken pipe" warning.
     file_put_contents("$dir/server.php", <<<'PHP'
         <?php
         $context = stream_context_create(['ssl' => ['local_cert' => $argv[1], 'local_pk' => $argv[2]]]);
         $server = stream_socket_server('ssl://127.0.0.1:0', $errno, $errstr, STREAM_SERVER_BIND | STREAM_SERVER_LISTEN, $context);
         echo 'listening on ', stream_socket_get_name($server, false), "\n";
+        $clients = [];
         while (true) {
-            $client = @stream_socket_accept($server, 60);
-            if ($client) {
-                @fwrite($client, "* OK 220 ready\r\n");
-                @fclose($client);
+            $read = [$server, ...array_values($clients)];
+            $write = $except = null;
+            if (! @stream_select($read, $write, $except, 60)) {
+                continue;
+            }
+            foreach ($read as $stream) {
+                if ($stream === $server) {
+                    // a client that refuses the certificate fails here, during the TLS handshake
+                    if ($client = @stream_socket_accept($server, 5)) {
+                        @fwrite($client, $argv[3]."\r\n");
+                        $clients[(int) $client] = $client;
+                    }
+                } elseif (($line = @fgets($stream)) === false) {
+                    @fclose($stream);
+                    unset($clients[(int) $stream]);
+                } else {
+                    // SMTP answers with a code ("554 NO refused"), IMAP with the tag of the command ("A1 NO refused")
+                    @fwrite($stream, ($argv[4] ?? strtok($line, ' '))." NO refused\r\n");
+                }
             }
         }
         PHP);
 
-    $tlsServer = new Process([PHP_BINARY, "$dir/server.php", "$dir/cert.pem", "$dir/key.pem"]);
-    $tlsServer->start();
-    $tlsServer->waitUntil(fn (string $type, string $output) => str_contains($output, 'listening on'));
-    preg_match('/:(\d+)/', $tlsServer->getOutput(), $match);
-    $tlsPort = (int) $match[1];
+    foreach (['smtp' => ['220 ready', '554'], 'imap' => ['* OK ready']] as $protocol => $answers) {
+        $server = new Process([PHP_BINARY, "$dir/server.php", "$dir/cert.pem", "$dir/key.pem", ...$answers]);
+        $server->start();
+        $server->waitUntil(fn (string $type, string $output) => str_contains($output, 'listening on'));
+        preg_match('/:(\d+)/', $server->getOutput(), $match);
+        $tlsServers[$protocol] = $server;
+        $tlsPorts[$protocol] = (int) $match[1];
+    }
 });
 
-afterAll(function () use (&$tlsServer) {
-    $tlsServer?->stop(0);
+afterAll(function () use (&$tlsServers) {
+    foreach ($tlsServers as $server) {
+        $server->stop(0);
+    }
 });
 
-it('refuses an SMTP server whose certificate is not trusted', function () use (&$tlsPort) {
+/** The SMTP transport of GmailMailbox, sent to the local server. */
+function localSmtp(int $port): EsmtpTransport
+{
     $transport = tlsMailbox()->smtp();
     $stream = $transport->getStream();
     assert($stream instanceof SocketStream);
-    $stream->setHost('127.0.0.1')->setPort($tlsPort);
+    $stream->setHost('127.0.0.1')->setPort($port);
+
+    return $transport;
+}
+
+/** The IMAP client of GmailMailbox, sent to the local server. */
+function localImap(int $port): Client
+{
+    $client = tlsMailbox()->imapUnconnected();
+    $client->host = '127.0.0.1';
+    $client->port = $port;
+
+    return $client;
+}
+
+it('refuses an SMTP server whose certificate is not trusted', function () use (&$tlsPorts) {
+    $transport = localSmtp($tlsPorts['smtp']);
 
     expect(thrownBy(fn () => $transport->start()))->toContain('certificate verify failed');
 });
 
-it('refuses an IMAP server whose certificate is not trusted', function () use (&$tlsPort) {
-    $client = tlsMailbox()->imapUnconnected();
-    $client->host = '127.0.0.1';
-    $client->port = $tlsPort;
+it('refuses an IMAP server whose certificate is not trusted', function () use (&$tlsPorts) {
+    $client = localImap($tlsPorts['imap']);
 
     expect(thrownBy(fn () => $client->connect()))->toContain('certificate verify failed');
 });
 
 // Control: the same connections with the check turned off get past TLS, so the refusals above come from the
 // certificate check and not from a test server that does not work.
-it('reaches the test server when the certificate check is turned off', function () use (&$tlsPort) {
-    $transport = tlsMailbox()->smtp();
+it('reaches the test servers when the certificate check is turned off', function () use (&$tlsPorts) {
+    $transport = localSmtp($tlsPorts['smtp']);
     $stream = $transport->getStream();
     assert($stream instanceof SocketStream);
-    $stream->setHost('127.0.0.1')->setPort($tlsPort)->setStreamOptions(['ssl' => ['verify_peer' => false, 'verify_peer_name' => false]]);
-    $client = tlsMailbox()->imapUnconnected();
-    $client->host = '127.0.0.1';
-    $client->port = $tlsPort;
+    $stream->setStreamOptions(['ssl' => ['verify_peer' => false, 'verify_peer_name' => false]]);
+    $client = localImap($tlsPorts['imap']);
     $client->validate_cert = false;
 
-    // SMTP reads the greeting (then refuses it: it is not a real server); IMAP reads it and tries to log in
-    expect(thrownBy(fn () => $transport->start()))->toContain('220 ready')->not->toContain('certificate')
-        ->and(thrownBy(fn () => $client->connect()))->toContain('failed to authenticate')->not->toContain('certificate');
+    // both read the greeting, then the server refuses their first command (EHLO / LOGIN)
+    expect(thrownBy(fn () => $transport->start()))->toContain('NO refused')->not->toContain('certificate')
+        ->and(thrownBy(fn () => $client->connect()))->toContain('NO refused')->not->toContain('certificate');
 });
