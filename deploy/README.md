@@ -67,6 +67,8 @@ Le workflow `.github/workflows/deploy.yml` publie le site après chaque série d
 
 2. Sur GitHub : **Settings > Secrets and variables > Actions > New repository secret**, nom `ALWAYSDATA_SSH_KEY`, valeur = le contenu du fichier `stagepilot_github_deploy` (la clé privée, sans `.pub`).
 
+Le CSS/JS est construit dans un job à part, qui ne reçoit pas la clé : le code des paquets npm et Composer (Vite et ses greffons) ne tourne jamais sur la même machine que la clé. Le job de déploiement ne fait que récupérer ce build, envoyer le code et lancer `deploy/deploy.sh` sur le serveur.
+
 La clé publique du serveur est écrite dans le workflow (empreinte `SHA256:5i/vJYokzNsnXAeHkwzEm+3kxPQWwsRzwXFPQ7oOvNI`, la même que dans `~/.ssh/known_hosts` du PC). Si alwaysdata la change, le déploiement s'arrête avant d'envoyer quoi que ce soit : vérifier la nouvelle empreinte, puis remplacer la ligne `known_hosts` du workflow.
 
 Pour couper le déploiement automatique : supprimer le secret (et la ligne `github-deploy` de `~/.ssh/authorized_keys` sur le serveur).
