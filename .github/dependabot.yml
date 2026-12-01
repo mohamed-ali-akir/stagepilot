@@ -34,3 +34,14 @@ updates:
       npm:
         patterns:
           - "*"
+
+  # The MariaDB image of the CI (.github/mariadb/Dockerfile): new builds of 11.8 only, the version used in production.
+  - package-ecosystem: "docker"
+    directory: "/.github/mariadb"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 5
+    ignore:
+      - dependency-name: "mariadb"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]

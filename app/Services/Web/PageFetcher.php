@@ -208,10 +208,31 @@ class PageFetcher
         return true;
     }
 
-    /** False for private (10/8, 192.168/16...), loopback, link-local (cloud metadata 169.254.169.254) and reserved IPs. */
+    /**
+     * False for private (10/8, 192.168/16...), loopback, link-local (cloud metadata 169.254.169.254), shared
+     * (100.64/10) and reserved IPs. An IPv6 address that carries an IPv4 one (NAT64 64:ff9b::/96, ::/96,
+     * ::ffff:0:0/96) is judged on that IPv4: PHP sees 64:ff9b::7f00:1 as public, but a NAT64 gateway on the way
+     * sends it to 127.0.0.1. The local NAT64 range 64:ff9b:1::/48 is refused whole.
+     */
     private static function isPublicIp(string $ip): bool
     {
-        return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
+        // the filter gives the address back only when it passes (false otherwise)
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE | FILTER_FLAG_GLOBAL_RANGE) !== $ip) {
+            return false;
+        }
+        $bytes = (string) inet_pton($ip);
+        if (strlen($bytes) !== 16) {
+            return true;
+        }
+        if (str_starts_with($bytes, "\x00\x64\xff\x9b\x00\x01")) {
+            return false;
+        }
+        $prefix = substr($bytes, 0, 12);
+        if (in_array($prefix, ["\x00\x64\xff\x9b".str_repeat("\x00", 8), str_repeat("\x00", 12), str_repeat("\x00", 8)."\xff\xff\x00\x00"], true)) {
+            return self::isPublicIp((string) inet_ntop(substr($bytes, 12)));
+        }
+
+        return true;
     }
 
     /** Visible text of a page (no scripts, styles or tags). */

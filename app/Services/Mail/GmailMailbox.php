@@ -91,9 +91,7 @@ class GmailMailbox implements Mailbox
     public function canConnect(string $email, string $appPassword): bool
     {
         try {
-            $transport = new EsmtpTransport('smtp.gmail.com', 465, true);
-            $transport->setUsername($email);
-            $transport->setPassword($appPassword);
+            $transport = $this->smtpTransport($email, $appPassword);
             $transport->start();
             $transport->stop();
 
@@ -113,17 +111,32 @@ class GmailMailbox implements Mailbox
 
     private function mailer(string $email, string $appPassword): Mailer
     {
+        return new Mailer($this->smtpTransport($email, $appPassword));
+    }
+
+    /**
+     * SMTP over TLS from the first byte (port 465). The certificate of smtp.gmail.com is checked (PHP's default,
+     * never turned off here): without it, anybody on the way could read the app password.
+     */
+    protected function smtpTransport(string $email, string $appPassword): EsmtpTransport
+    {
         $transport = new EsmtpTransport('smtp.gmail.com', 465, true);
         $transport->setUsername($email);
         $transport->setPassword(str_replace(' ', '', $appPassword));
 
-        return new Mailer($transport);
+        return $transport;
     }
 
     /** Replaced by a fake client in tests. */
     protected function imap(string $email, string $appPassword): Client
     {
-        $client = (new ClientManager)->make([
+        return $this->imapClient($email, $appPassword)->connect();
+    }
+
+    /** IMAP over TLS (port 993), certificate checked ("validate_cert"), for the same reason as SMTP. */
+    protected function imapClient(string $email, string $appPassword): Client
+    {
+        return (new ClientManager)->make([
             'host' => 'imap.gmail.com',
             'port' => 993,
             'encryption' => 'ssl',
@@ -132,8 +145,6 @@ class GmailMailbox implements Mailbox
             'password' => str_replace(' ', '', $appPassword),
             'protocol' => 'imap',
         ]);
-
-        return $client->connect();
     }
 
     private function toIncoming(Message $message): IncomingMessage
