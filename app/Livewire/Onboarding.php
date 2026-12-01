@@ -357,10 +357,13 @@ class Onboarding extends Component
 
             $user->experiences()->delete();
             foreach ($this->experiences as $experience) {
+                // only the validated fields: the browser can add other keys to the array (started_at...)
                 $user->experiences()->create([
-                    ...$experience,
-                    'organization' => $experience['organization'] ?: null,
-                    'technologies' => $experience['technologies'] ?: null,
+                    'title' => $experience['title'],
+                    'description' => $experience['description'],
+                    'role' => $experience['role'],
+                    'organization' => ($experience['organization'] ?? null) ?: null,
+                    'technologies' => ($experience['technologies'] ?? null) ?: null,
                     'in_production' => (bool) ($experience['in_production'] ?? false),
                 ]);
             }
