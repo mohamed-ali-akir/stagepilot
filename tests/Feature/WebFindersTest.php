@@ -81,6 +81,18 @@ describe('email finder', function () {
         expect(array_keys($found))->toContain('contact@x.fr', 'info@y.fr');
     });
 
+    it('drops a Cloudflare-hidden text that is not a valid address (any character can be hidden there)', function () {
+        $key = 0x42;
+        $encode = fn (string $text) => sprintf('%02x', $key).implode('', array_map(fn ($c) => sprintf('%02x', ord($c) ^ $key), str_split($text)));
+
+        $found = app(EmailFinder::class)->emailsIn(
+            '<a data-cfemail="'.$encode("contact@x.fr\r\nBcc: tous@y.fr").'">a</a><a data-cfemail="'.$encode('rh <x>@x.fr').'">b</a>'
+            .'<a data-cfemail="'.$encode('emploi@x.fr').'">c</a>'
+        );
+
+        expect(array_keys($found))->toBe(['emploi@x.fr']);
+    });
+
     it('picks the official address shown on several pages over a staff directory', function () {
         $team = implode(' ', array_map(fn ($n) => "<span>$n@acme.test</span>", ['anne.martin', 'paul.durand', 'marc.petit', 'lea.bernard', 'jean.roux', 'eva.moreau']));
         Http::fake([
