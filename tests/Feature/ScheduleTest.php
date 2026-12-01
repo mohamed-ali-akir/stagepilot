@@ -83,3 +83,32 @@ it('never blocks the next morning for 24 hours after a run killed halfway', func
     expect(scheduledTask('stagepilot:morning')->expiresAt)->toBeLessThanOrEqual(60)
         ->and(scheduledTask('stagepilot:prepare')->expiresAt)->toBeLessThanOrEqual(60);
 });
+
+it('backs up the database from 02:30, or at the first cron run after it, once a day', function () {
+    expect(startsAt('stagepilot:backup', '2026-10-13 02:20'))->toBeFalse()
+        // the cron did not run at 02:30 exactly (busy, or another minute): the backup still starts
+        ->and(startsAt('stagepilot:backup', '2026-10-13 02:40'))->toBeTrue();
+
+    finishes('stagepilot:backup');
+
+    expect(startsAt('stagepilot:backup', '2026-10-13 02:50'))->toBeFalse()
+        ->and(startsAt('stagepilot:backup', '2026-10-14 02:30'))->toBeTrue();
+});
+
+it('rebuilds the demo account from 03:00, or at the first cron run after it, once a day', function () {
+    config(['stagepilot.demo_enabled' => true]);
+
+    expect(startsAt('stagepilot:demo-reset', '2026-10-13 02:50'))->toBeFalse()
+        ->and(startsAt('stagepilot:demo-reset', '2026-10-13 03:10'))->toBeTrue();
+
+    finishes('stagepilot:demo-reset');
+
+    expect(startsAt('stagepilot:demo-reset', '2026-10-13 03:20'))->toBeFalse()
+        ->and(startsAt('stagepilot:demo-reset', '2026-10-14 03:00'))->toBeTrue();
+});
+
+it('never rebuilds the demo account when the demo is turned off', function () {
+    config(['stagepilot.demo_enabled' => false]);
+
+    expect(startsAt('stagepilot:demo-reset', '2026-10-13 03:00'))->toBeFalse();
+});

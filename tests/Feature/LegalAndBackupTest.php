@@ -122,5 +122,5 @@ it('keeps only the 14 most recent backups', function () {
 it('is scheduled every night', function () {
     $events = collect(app(Schedule::class)->events());
 
-    expect($events->first(fn ($e) => str_contains($e->command, 'stagepilot:backup'))?->expression)->toBe('30 2 * * *');
+    expect($events->first(fn ($e) => str_contains($e->command, 'stagepilot:backup'))?->expression)->toBe('30-59 2 * * *');
 });
