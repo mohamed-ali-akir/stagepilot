@@ -26,7 +26,8 @@ $oncePerDay = function (string $command, string $window): Event {
 };
 $oncePerDay('stagepilot:prepare', '* 8 * * *');     // any minute from 08:00 to 08:59
 $oncePerDay('stagepilot:morning', '* 9-11 * * *');  // any minute from 09:00 to 11:59
-// 02:30 database backup, the last 14 days are kept
-Schedule::command('stagepilot:backup')->dailyAt('02:30');
+// 02:30 database backup, the last 14 days are kept (same rule: tied to 02:30 only, a busy cron lost it for the day)
+$oncePerDay('stagepilot:backup', '30-59 2 * * *');  // any minute from 02:30 to 02:59
 // 03:00 the public demo account is rebuilt, whatever visitors did with it
-Schedule::command('stagepilot:demo-reset')->dailyAt('03:00')->when(fn () => config('stagepilot.demo_enabled'));
+$oncePerDay('stagepilot:demo-reset', '* 3 * * *')    // any minute from 03:00 to 03:59
+    ->when(fn () => config('stagepilot.demo_enabled'));

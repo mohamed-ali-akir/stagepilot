@@ -112,12 +112,6 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->hasMany(JobApplication::class);
     }
 
-    /** @return HasMany<ActivityLog, $this> */
-    public function activityLogs(): HasMany
-    {
-        return $this->hasMany(ActivityLog::class);
-    }
-
     public function hasCompletedOnboarding(): bool
     {
         return $this->profile()->exists();

@@ -46,17 +46,40 @@ jobs:
       - name: Run tests
         run: php artisan test
 
+  # The MariaDB image, read from .github/mariadb/Dockerfile: Dependabot does not follow the images of a workflow's
+  # services, but it follows a Dockerfile. Pinned by digest there.
+  mariadb-image:
+    name: MariaDB image
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.read.outputs.image }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/mariadb
+
+      - name: Read the image
+        id: read
+        run: |
+          image=$(sed -n 's/^FROM //p' .github/mariadb/Dockerfile)
+          [[ "$image" =~ ^mariadb:[0-9.]+@sha256:[0-9a-f]{64}$ ]]
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+
   # The same tests on MariaDB 11.8, the database used in production (alwaysdata).
   # The password below only exists inside this throwaway CI container.
   tests-mariadb:
     name: Tests (Pest, MariaDB 11.8)
+    needs: mariadb-image
     timeout-minutes: 20
     runs-on: ubuntu-latest
 
     services:
       mariadb:
-        # pinned by digest (11.8.10): Dependabot does not follow service images, update it by hand
-        image: mariadb:11.8@sha256:73c35e8483b56390cc98f8d6d9840244bd03c929aea7109490641b9389a18088
+        image: ${{ needs.mariadb-image.outputs.image }}
         env:
           MARIADB_DATABASE: stagepilot_test
           MARIADB_ROOT_PASSWORD: ci-only

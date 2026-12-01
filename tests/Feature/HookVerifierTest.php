@@ -2,6 +2,7 @@
 
 use App\Models\Company;
 use App\Services\Hooks\HookVerifier;
+use App\Services\Web\PageFetcher;
 use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
@@ -49,3 +50,23 @@ it('rejects a proof address too long to be kept with the hook', function () {
 
     expect(implode(' ', $problems))->toContain('trop longue');
 });
+
+// The proof address is shown as a link on the review page: whatever the page says, a "javascript:" address
+// (whose host can look like the company's site) must never be kept.
+it('rejects a proof address that is not a web address', function (string $url) {
+    // a fetcher that finds the excerpt whatever the address: only the address itself can be refused
+    app()->instance(PageFetcher::class, new class extends PageFetcher
+    {
+        public function fetch(string $url): array
+        {
+            return ['url' => $url, 'html' => '<p>Nos logiciels sont développés en interne pour les EHPAD et les SSIAD.</p>'];
+        }
+    });
+
+    $problems = app(HookVerifier::class)->check($this->company, $this->hook, 'développés en interne pour les EHPAD et les SSIAD', $url);
+
+    expect(implode(' ', $problems))->toContain('http ou https');
+})->with([
+    'javascript' => ['javascript://kiwo.test/%0aalert(document.cookie)'],
+    'no scheme' => ['kiwo.test/logiciels'],
+]);
