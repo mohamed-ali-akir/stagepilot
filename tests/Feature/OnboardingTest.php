@@ -64,6 +64,19 @@ it('creates the profile with sending paused', function () {
     Storage::disk('local')->assertExists($user->profile->cv_path);
 });
 
+it('saves only the experience fields of the form, never extra keys sent by the browser', function () {
+    fillQuestionnaire(Livewire::actingAs($this->user)->test(Onboarding::class))
+        ->set('experiences.0.started_at', 'pas une date')
+        ->set('experiences.0.ended_at', '1900-01-01')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $experience = DB::table('experiences')->where('user_id', $this->user->id)->sole();
+    expect($experience->started_at)->toBeNull()
+        ->and($experience->ended_at)->toBeNull()
+        ->and($experience->title)->toBe('Stage développeur web');
+});
+
 it('stores the Gmail app password encrypted', function () {
     fillQuestionnaire(Livewire::actingAs($this->user)->test(Onboarding::class))->call('save');
 
