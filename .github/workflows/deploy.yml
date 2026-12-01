@@ -2,6 +2,10 @@ name: deploy
 
 # Publishes to alwaysdata after every successful "tests" run on main (same steps as deploy/publier.ps1).
 # Inactive until the repository secret ALWAYSDATA_SSH_KEY exists (see deploy/README.md).
+#
+# Three jobs, each on its own runner: "check" only knows whether the key exists, "build" runs the PHP and npm packages'
+# code (Vite and its plugins) without any secret, and "deploy" receives the built files and the key but runs no package
+# code at all. A compromised package can therefore never read the deploy key.
 on:
   workflow_run:
     workflows: [tests]
@@ -16,8 +20,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: Deploy to alwaysdata
+  check:
+    name: Check that a deploy key is configured
     # Only a push to main of this repository deploys. A pull request (even from a fork whose branch is
     # named main) also ends a "tests" run, and its code must never run next to the deploy key.
     if: >-
@@ -26,13 +30,12 @@ jobs:
       github.event.workflow_run.head_branch == 'main' &&
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      HOST: ssh-akir.alwaysdata.net
-      USER: akir
+    timeout-minutes: 5
+    outputs:
+      present: ${{ steps.key.outputs.present }}
 
     steps:
-      # The key is read here only to know whether it exists: the build steps below never see it.
+      # The key is read here only to know whether it exists: this job checks out nothing and runs no package code.
       - name: Check that a deploy key is configured
         id: key
         env:
@@ -44,23 +47,27 @@ jobs:
             echo "::notice::ALWAYSDATA_SSH_KEY is not set, automatic deployment is off."
           fi
 
+  build:
+    name: Build CSS / JS (no secret)
+    needs: check
+    if: needs.check.outputs.present == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
       - name: Checkout the tested commit
-        if: steps.key.outputs.present == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
-          fetch-depth: 0
           persist-credentials: false
 
       - name: Setup Node
-        if: steps.key.outputs.present == 'true'
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: '22'
 
       # the CSS imports Flux's styles from vendor/, so the PHP packages are needed to build it
       - name: Setup PHP
-        if: steps.key.outputs.present == 'true'
         uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
         with:
           php-version: '8.4'
@@ -68,15 +75,44 @@ jobs:
           coverage: none
 
       - name: Install PHP packages (for the CSS build only)
-        if: steps.key.outputs.present == 'true'
         run: composer install --no-dev --no-scripts --no-interaction --no-progress
 
       - name: Build CSS / JS
-        if: steps.key.outputs.present == 'true'
         run: npm ci && npm run build
 
+      - name: Keep the build for the deploy job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build
+          path: public/build
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    name: Deploy to alwaysdata
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HOST: ssh-akir.alwaysdata.net
+      USER: akir
+
+    steps:
+      # the full history: the commit is pushed to the server's bare repository
+      - name: Checkout the tested commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Get the build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build
+          path: public/build
+
       - name: Configure SSH
-        if: steps.key.outputs.present == 'true'
         env:
           SSH_KEY: ${{ secrets.ALWAYSDATA_SSH_KEY }}
         run: |
@@ -88,7 +124,6 @@ jobs:
           printf 'Host alwaysdata\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/deploy_key\n  IdentitiesOnly yes\n' "$HOST" "$USER" > ~/.ssh/config
 
       - name: Send the code, the build and install
-        if: steps.key.outputs.present == 'true'
         run: |
           ssh alwaysdata "test -d stagepilot.git || git init --bare -q stagepilot.git; mkdir -p stagepilot"
           git push --force alwaysdata:stagepilot.git HEAD:refs/heads/main
@@ -97,5 +132,4 @@ jobs:
           ssh alwaysdata "git --git-dir=stagepilot.git --work-tree=stagepilot checkout -f main && bash stagepilot/deploy/deploy.sh"
 
       - name: Check the site answers
-        if: steps.key.outputs.present == 'true'
         run: curl --fail --silent --show-error --output /dev/null https://akir.alwaysdata.net/up
