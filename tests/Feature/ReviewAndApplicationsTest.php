@@ -4,6 +4,7 @@ use App\Enums\ApplicationStatus;
 use App\Livewire\Applications;
 use App\Livewire\Review;
 use App\Models\JobApplication;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -90,6 +91,26 @@ it('filters applications and sets a status after a reply', function () {
         ->call('setStatus', $sent->id, 'interview');
 
     expect($sent->refresh()->status)->toBe(ApplicationStatus::Interview);
+});
+
+it('searches with at most the first 100 characters, like the API', function () {
+    $acme = JobApplication::factory()->sent()->for($this->user)->create();
+    $acme->company->update(['name' => 'Acme '.str_repeat('a', 95)]);
+    $patterns = [];
+    DB::listen(function ($query) use (&$patterns) {
+        foreach ($query->bindings as $binding) {
+            if (is_string($binding) && str_starts_with($binding, '%')) {
+                $patterns[] = $binding;
+            }
+        }
+    });
+
+    Livewire::actingAs($this->user)->test(Applications::class)
+        ->set('search', 'Acme '.str_repeat('a', 5000))
+        ->assertSee('Acme');
+
+    expect($patterns)->not->toBeEmpty()
+        ->and(max(array_map('mb_strlen', $patterns)))->toBe(102);
 });
 
 it('blocks the company for everyone on "do not contact"', function () {
