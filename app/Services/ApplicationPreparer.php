@@ -163,7 +163,8 @@ class ApplicationPreparer
             return 'failed';
         }
         if (! $proposal->relevant) {
-            return $this->ignore($application, 'hors sujet : '.$proposal->reason);
+            // written by the AI from the site's text: bounded like hook_error (the notes are shown and kept)
+            return $this->ignore($application, 'hors sujet : '.mb_substr($proposal->reason, 0, 200));
         }
 
         $problems = $this->verifier->check($company, $proposal->hook, $proposal->excerpt, $proposal->url);
