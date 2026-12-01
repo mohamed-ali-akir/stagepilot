@@ -55,7 +55,8 @@ class Applications extends Component
         return Auth::user()->jobApplications()
             ->with('company')
             ->when($statuses, fn ($q) => $q->withStatus(...$statuses))
-            ->when($this->search, fn ($q) => $q->companyMatching($this->search))
+            // same limit as the API (100 characters): the text comes from the URL and goes into two LIKE
+            ->when($this->search, fn ($q) => $q->companyMatching(mb_substr($this->search, 0, 100)))
             ->orderByRaw('sent_at is null')
             ->orderByDesc('sent_at')
             ->orderBy('priority')

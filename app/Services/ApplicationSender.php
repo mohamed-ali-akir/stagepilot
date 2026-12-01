@@ -39,7 +39,7 @@ class ApplicationSender
             $profile->paused => 'envois en pause',
             ! $user->canSendEmails() => 'mot de passe d\'application Gmail manquant',
             $today->isWeekend() => 'pas d\'envoi le week-end',
-            in_array($today->toDateString(), config('stagepilot.holidays'), true) => 'jour férié',
+            FrenchHolidays::includes($today) => 'jour férié',
             $today->greaterThan($profile->lastSendingDay()) => 'trop près du début du stage',
             default => null,
         };

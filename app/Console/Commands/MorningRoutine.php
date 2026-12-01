@@ -16,8 +16,9 @@ class MorningRoutine extends Command
 {
     public function handle(ReplyChecker $replies, ApplicationSender $sender, DailyDigest $digest): int
     {
+        // a student who found the internship is left alone: no reading of the mailbox, no daily summary in it
         $users = User::where('is_demo', false)
-            ->whereHas('profile')
+            ->whereHas('profile', fn ($q) => $q->whereNull('internship_found_at'))
             ->whereNotNull('gmail_app_password')
             ->when($this->option('user'), fn ($q, $id) => $q->whereKey($id))
             ->with('profile.program')

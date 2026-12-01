@@ -5,7 +5,7 @@
             <flux:text class="mt-1">Quand une entreprise te répond, lis sa réponse dans Gmail puis choisis le bon statut ici.</flux:text>
         </div>
         <div class="flex gap-2">
-            <flux:input wire:model.live.debounce.400ms="search" icon="magnifying-glass" placeholder="Entreprise ou ville" />
+            <flux:input wire:model.live.debounce.400ms="search" maxlength="100" icon="magnifying-glass" placeholder="Entreprise ou ville" />
             <flux:select wire:model.live="status" class="max-w-52">
                 <flux:select.option value="">Tous les statuts</flux:select.option>
                 <flux:select.option value="ready">Prêtes à partir</flux:select.option>

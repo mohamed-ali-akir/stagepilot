@@ -213,6 +213,6 @@ Noms évités volontairement : `Application` et `Message` (déjà utilisés par 
 | `journal.txt` | `activity_logs` |
 | `config.py` (infos perso, quotas) | `profiles` |
 | profil « ne jamais exagérer » | `experiences.role` + `in_production` |
-| `prospects.py`, `sites.py`, `emails.py` | jobs `SearchCompanies`, `FindWebsite`, `FindEmail` |
-| `regles_accroches.py` + tâche Claude | job `GenerateHook` (API Claude) + service `HookVerifier` |
-| `envoi.py`, `reponses.py`, `matin.py` | jobs `SendJobApplication`, `CheckReplies`, `SendDailyDigest` + planificateur |
+| `prospects.py`, `sites.py`, `emails.py` | services `CompanySearch`, `WebsiteFinder`, `EmailFinder`, lancés par le job `PrepareApplicationsJob` |
+| `regles_accroches.py` + tâche Claude | `HookRules` + un moteur `HookGenerator` (modèle sans IA, Ollama, Groq, Mistral ou Claude) + `HookVerifier` |
+| `envoi.py`, `reponses.py`, `matin.py` | job `SendApplicationJob` (service `ApplicationSender`), services `ReplyChecker` et `DailyDigest`, commande `stagepilot:morning` + planificateur |

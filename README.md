@@ -25,7 +25,7 @@ L'étudiant remplit un questionnaire (formation, dates de stage, adresse, expér
 1. **8 h – préparation** : recherche des entreprises du secteur dans son rayon (API publique `recherche-entreprises.api.gouv.fr`, filtrée sur les codes NAF de sa formation), de leur site web (gardé seulement s'il affiche le SIREN ou l'adresse) et de leur email ;
 2. **accroche vérifiée** : une phrase personnalisée par entreprise, accompagnée d'un **extrait copié du site** que l'application retrouve elle-même sur la page, plus des règles d'honnêteté (pas de « seul », « expert », « j'ai développé »…) ;
 3. **validation** : l'étudiant relit, corrige ou écarte chaque accroche (aucune accroche ne part sans cette relecture) ;
-4. **9 h – envoi** depuis son Gmail : 20 par jour au maximum, 1 à 3 minutes d'écart, jamais le week-end, une seule relance à 7 jours ;
+4. **9 h – envoi** depuis son Gmail : 20 par jour au maximum, 1 à 3 minutes d'écart, jamais le week-end ni les jours fériés (calculés pour chaque année), une seule relance à 7 jours ;
 5. **réponses** : lecture IMAP (en lecture seule), tri des réponses automatiques et des adresses invalides, **brouillon de réponse** préparé dans Gmail (jamais envoyé) ;
 6. un **résumé** par mail chaque matin.
 
@@ -166,12 +166,12 @@ Mise en ligne (alwaysdata) : [deploy/README.md](deploy/README.md).
 ## Tests et qualité
 
 ```bash
-php artisan test        # 260+ tests Pest (Gmail, les IA et le DNS sont simulés)
+php artisan test        # 330+ tests Pest (Gmail, les IA et le DNS sont simulés)
 composer lint:check     # style de code (Laravel Pint)
 composer types:check    # analyse statique (PHPStan / Larastan, niveau 7)
 ```
 
-**GitHub Actions** lance à chaque push : les tests sur SQLite, **les mêmes tests sur MariaDB 11.8** (la base de la production), le style de code, l'analyse statique et l'audit des dépendances (`composer audit`, `npm audit`) (badge en haut de page). Un workflow de déploiement (activable, voir `deploy/README.md`) peut ensuite publier sur alwaysdata quand tout est vert.
+**GitHub Actions** lance à chaque push sur `main` et sur chaque pull request : les tests sur SQLite, **les mêmes tests sur MariaDB 11.8** (la base de la production), le style de code, l'analyse statique et l'audit des dépendances (`composer audit`, `npm audit`) (badge en haut de page). Quand tout est vert sur `main`, un second workflow publie le site sur alwaysdata (le front est construit dans un job sans secret, voir `deploy/README.md`).
 
 ## Structure
 

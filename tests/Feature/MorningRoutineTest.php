@@ -7,6 +7,17 @@ use App\Services\Hooks\HookRules;
 use App\Services\Mail\Mailbox;
 use Illuminate\Support\Facades\Exceptions;
 
+it('no longer emails a summary every morning once the internship is found', function () {
+    onAWeekday();
+    $mailbox = fakeMailbox();
+    $done = student(['internship_found_at' => now()->subWeek(), 'paused' => true]);
+    $searching = student();
+
+    $this->artisan('stagepilot:morning')->assertSuccessful();
+
+    expect(collect($mailbox->sent)->pluck('to'))->toContain($searching->email)->not->toContain($done->email);
+});
+
 it('keeps going with the next students when one of them breaks the routine', function () {
     onAWeekday();
     $mailbox = fakeMailbox();

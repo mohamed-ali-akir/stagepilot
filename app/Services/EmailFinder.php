@@ -122,6 +122,11 @@ class EmailFinder
         $result = [];
         foreach ($emails as $email) {
             $email = strtolower(trim($email, '.'));
+            // the address becomes the recipient of the application: a decoded Cloudflare text can hold anything
+            // (spaces, line breaks, < >), so only a valid address is kept
+            if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+                continue;
+            }
             $position = stripos($text, $email);
             $result[$email] = $position === false ? '' : substr($text, max(0, $position - 200), min(200, $position));
         }

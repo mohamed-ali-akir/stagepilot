@@ -67,6 +67,15 @@ it('discards companies Claude finds unrelated', function () {
         ->and($this->application->notes)->toContain('imprimerie');
 });
 
+it('keeps only the start of a very long reason given by the AI (the site can steer it)', function () {
+    fakeClaude(FakeHookGenerator::proposal('', '', '', relevant: false, reason: 'hors numérique '.str_repeat('x', 100_000)));
+
+    app(ApplicationPreparer::class)->prepareOne($this->user, $this->application);
+
+    expect($this->application->refresh()->notes)->toContain('hors sujet : hors numérique')
+        ->and(mb_strlen($this->application->notes))->toBeLessThan(300);
+});
+
 it('discards companies without email and does not call Claude', function () {
     $this->company->update(['email' => null]);
     $claude = fakeClaude();
