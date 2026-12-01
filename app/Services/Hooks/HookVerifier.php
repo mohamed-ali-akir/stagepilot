@@ -31,6 +31,12 @@ class HookVerifier
 
             return $problems;
         }
+        // the address becomes a link on the review page: a web address only, never "javascript:" or "data:"
+        if (! preg_match('#^https?://#i', $url)) {
+            $problems[] = 'adresse de la preuve invalide (http ou https)';
+
+            return $problems;
+        }
         if (! $company->website || ! $this->sameSite($url, $company->website)) {
             $problems[] = 'la preuve doit venir du site de l\'entreprise';
 
