@@ -560,11 +560,11 @@ def anonymize_rows(rows: Iterable[Row], entities: KnownEntities, use_ner: bool =
     for row in rows:
         out.append(
             {
-                "id": row["id"],
+                "id": str(row["id"]),  # StagePilot exports numbers, the Gmail import strings
                 "subject": anonymize_text(str(row.get("subject", "")), entities, use_ner),
                 "text": anonymize_text(str(row.get("body", "")), entities, use_ner),
                 "date": str(row.get("date", ""))[:7],  # month only: the exact day helps re-identification
-                "origin": row.get("origin", "inconnue"),
+                "origin": row.get("origin", "stagepilot" if "rule_type" in row else "inconnue"),
                 "source": "real",
             }
         )

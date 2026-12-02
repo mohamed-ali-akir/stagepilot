@@ -140,3 +140,25 @@ def test_entities_from_the_sheet(tmp_path: Path, monkeypatch: "pytest.MonkeyPatc
     assert {"Gaëlle Tartempion", "Tartempion"} <= known.persons
     dropped = entities_module.drop_common_words(known, {"courant"})
     assert dropped == 2 and "Courant" not in known.companies  # "Courant" and the domain "courant"
+
+
+def test_corrections_from_stagepilot_become_human_labels(tmp_path: Path, monkeypatch: "pytest.MonkeyPatch") -> None:
+    from stagepilot_ml import label as label_module
+    from stagepilot_ml.io import write_jsonl
+
+    export = tmp_path / "replies.jsonl"
+    write_jsonl(
+        export,
+        [
+            {"id": 12, "subject": "Re", "body": "texte", "corrected_label": "entretien", "predicted_label": "autre"},
+            {"id": 13, "subject": "Re", "body": "texte", "corrected_label": None, "predicted_label": "refus"},
+            {"id": 14, "subject": "Re", "body": "texte", "corrected_label": "inconnue"},
+        ],
+    )
+    monkeypatch.setattr(label_module, "LABELS_FILE", tmp_path / "labels.jsonl")
+
+    label_module.import_corrections(export)
+    label_module.import_corrections(export)  # importing twice adds nothing
+
+    human = [e for e in read_jsonl(tmp_path / "labels.jsonl") if e["annotator"] == "humain"]
+    assert [(e["id"], e["label"]) for e in human] == [("12", "entretien")]

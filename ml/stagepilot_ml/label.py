@@ -9,6 +9,7 @@ Agreement between annotators is measured with Cohen's kappa (`--stats`).
     python -m stagepilot_ml.label --review    # go through every reply again
     python -m stagepilot_ml.label --stats     # counts and agreement
     python -m stagepilot_ml.label prelabel --sheet ../stage-bts/prospects_chalon.xlsx
+    python -m stagepilot_ml.label import-corrections   # corrections made in StagePilot (ml:export-replies)
 """
 
 import argparse
@@ -154,6 +155,22 @@ def prelabel_from_sheet(sheet: Path) -> int:
     return 0
 
 
+def import_corrections(export: Path) -> int:
+    """The categories the students corrected in StagePilot become labels of the "humain" annotator (the most
+    trusted). The export comes from `php artisan ml:export-replies` (raw/replies.jsonl, never versioned)."""
+    entries = read_jsonl(LABELS_FILE)
+    known = {(e["id"], e["label"]) for e in entries if e["annotator"] == "humain"}
+    added = 0
+    for row in read_jsonl(export):
+        label = row.get("corrected_label")
+        if label in LABELS and (str(row["id"]), label) not in known:
+            entries.append(entry(str(row["id"]), str(label), "humain"))
+            added += 1
+    write_jsonl(LABELS_FILE, entries)
+    print(f"{added} correction(s) importée(s) depuis {export.name}")
+    return 0
+
+
 def stats() -> int:
     entries = read_jsonl(LABELS_FILE)
     for annotator in ANNOTATORS:
@@ -171,11 +188,19 @@ def stats() -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Étiquetage des vraies réponses.")
-    parser.add_argument("command", nargs="?", choices=["prelabel"], help="prelabel : étiquettes faibles du tableau")
+    parser.add_argument(
+        "command",
+        nargs="?",
+        choices=["prelabel", "import-corrections"],
+        help="prelabel : étiquettes faibles du tableau ; import-corrections : corrections faites dans StagePilot",
+    )
+    parser.add_argument("--export", type=Path, default=RAW_DIR / "replies.jsonl", help="export de ml:export-replies")
     parser.add_argument("--sheet", type=Path, help="tableau de suivi .xlsx (pour prelabel)")
     parser.add_argument("--review", action="store_true", help="revoir toutes les réponses")
     parser.add_argument("--stats", action="store_true", help="comptes et accord entre annotateurs")
     args = parser.parse_args(argv)
+    if args.command == "import-corrections":
+        return import_corrections(args.export)
     if args.command == "prelabel":
         if not args.sheet:
             parser.error("--sheet est obligatoire pour prelabel")

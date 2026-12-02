@@ -94,6 +94,13 @@ erDiagram
 
 Détail des attributs, cardinalités, règles de gestion et MLD : [docs/MCD.md](docs/MCD.md).
 
+## Classement automatique des réponses (machine learning)
+
+Un module de machine learning classe chaque réponse d'entreprise (entretien, intérêt, refus, réponse automatique,
+autre) : badge dans « Candidatures », « à vérifier » quand le modèle hésite, correction en un clic. Modèle TF-IDF +
+régression logistique servi par un microservice FastAPI ; macro-F1 de 0,61 sur 87 vraies réponses, contre 0,27 pour
+les règles écrites à la main. Données, méthode, résultats et limites : **[ml/README.md](ml/README.md)**.
+
 ## API REST
 
 Une API versionnée `/api/v1` (Laravel Sanctum : cookie de session ou jeton personnel) expose les candidatures, les entreprises et les statistiques, avec pagination, validation, droits par Policy et limite de 60 requêtes par minute. Documentation : [docs/API.md](docs/API.md).
@@ -159,6 +166,7 @@ php artisan schedule:work  # le planning : 8 h préparation, 9 h routine, 2 h 30
 | `php artisan stagepilot:morning --user=1` | Lit les réponses, programme les envois du jour, envoie le résumé |
 | `php artisan stagepilot:demo-reset` | Remet le compte démo à zéro |
 | `php artisan stagepilot:backup` | Sauvegarde la base (fichier `.sql.gz` daté, les 14 derniers sont gardés ; lancée chaque nuit à 2 h 30) |
+| `php artisan ml:classify-replies` | Envoie au service de classement les réponses pas encore classées (`--force` : toutes, sauf les corrigées) |
 | `php artisan stagepilot:api-token etudiant@example.com --read-only` | Crée un jeton d'API personnel (affiché une seule fois, 30 jours par défaut) : voir [docs/API.md](docs/API.md) |
 | `php artisan ml:export-replies --user=1` | Exporte le texte des réponses (hors adresses invalides) en JSON Lines dans `ml/data/raw/replies.jsonl`, ignoré par Git (`--output=` pour un autre fichier) |
 
