@@ -16,7 +16,9 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
+use Laravel\Fortify\Contracts\FailedPasswordResetResponse as FailedPasswordResetResponseContract;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\Http\Responses\FailedPasswordResetResponse;
 use Laravel\Fortify\Http\Responses\SuccessfulPasswordResetLinkRequestResponse;
 
 class FortifyServiceProvider extends ServiceProvider
@@ -31,6 +33,12 @@ class FortifyServiceProvider extends ServiceProvider
         $this->app->bind(
             FailedPasswordResetLinkRequestResponse::class,
             fn () => new SuccessfulPasswordResetLinkRequestResponse(Password::RESET_LINK_SENT),
+        );
+        // Same reason on the new password form: « aucun utilisateur » and « jeton invalide » were two different
+        // answers. A refused reset is always answered « jeton invalide ».
+        $this->app->bind(
+            FailedPasswordResetResponseContract::class,
+            fn () => new FailedPasswordResetResponse(Password::INVALID_TOKEN),
         );
     }
 

@@ -51,3 +51,18 @@ it('does not reveal an account by the « wait before retrying » message either'
 it('still refuses a badly written address with a validation error', function () {
     $this->post(route('password.email'), ['email' => 'pas-une-adresse'])->assertSessionHasErrors('email');
 });
+
+it('does not reveal an account through the new password form either', function () {
+    $user = User::factory()->create();
+    $form = ['token' => 'faux-jeton', 'password' => 'un-nouveau-mot-de-passe', 'password_confirmation' => 'un-nouveau-mot-de-passe'];
+
+    $message = 'Ce jeton de réinitialisation du mot de passe n\'est pas valide.';
+    foreach ([$user->email, 'inconnu@example.com'] as $email) {
+        $this->from('/reset-password/faux-jeton')->post(route('password.update'), [...$form, 'email' => $email])
+            ->assertRedirect('/reset-password/faux-jeton')
+            ->assertSessionHasErrors(['email' => $message]);
+    }
+
+    expect($this->postJson(route('password.update'), [...$form, 'email' => 'inconnu@example.com'])->json())
+        ->toBe($this->postJson(route('password.update'), [...$form, 'email' => $user->email])->json());
+});
