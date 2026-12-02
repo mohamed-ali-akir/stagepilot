@@ -24,7 +24,7 @@ from functools import cache
 from pathlib import Path
 from typing import Final
 
-from stagepilot_ml.config import ANONYMIZED_DIR, RAW_DIR
+from stagepilot_ml.config import ANONYMIZED_DIR, ML_DIR, RAW_DIR, SYNTHETIC_DIR
 from stagepilot_ml.io import Row, read_jsonl, write_jsonl
 
 PLACEHOLDERS: Final = (
@@ -472,6 +472,58 @@ def find_leaks(rows: Iterable[Row], entities: KnownEntities) -> list[Leak]:
     return leaks
 
 
+PUBLISHED: Final = ("notebooks/*.ipynb", "notebooks/*.py", "reports/*.json", "docs/*.md", "*.md", "data/splits.json")
+
+
+def _published_text(path: Path) -> str:
+    """The text a reader sees: for a notebook, every cell source and text output joined (JSON lines and escapes
+    undone, HTML entities decoded), so that a sentence cut over two lines is still found."""
+    import html
+    import json
+
+    raw = path.read_text(encoding="utf-8", errors="replace")
+    if path.suffix == ".ipynb":
+        parts: list[str] = []
+        for cell in json.loads(raw).get("cells", []):
+            parts.append("".join(cell.get("source", [])))
+            for output in cell.get("outputs", []):
+                parts.append("".join(output.get("text", [])))
+                for value in output.get("data", {}).values():
+                    if isinstance(value, list | str):
+                        parts.append("".join(value) if isinstance(value, list) else value)
+        raw = html.unescape("\n".join(parts))
+    elif path.suffix == ".py":
+        raw = re.sub(r"^#\s?", "", raw, flags=re.MULTILINE)  # markdown cells of a jupytext notebook
+    return " ".join(raw.split())
+
+
+def _shingles(texts: Iterable[str], size: int) -> set[str]:
+    found: set[str] = set()
+    for text in texts:
+        flat = " ".join(text.split())
+        found.update(flat[i : i + size] for i in range(0, len(flat) - size + 1, 5) if "<" not in flat[i : i + size])
+    return found
+
+
+def published_leaks(
+    texts: Iterable[str], root: Path, size: int = 50, boilerplate: Iterable[str] = ()
+) -> list[tuple[str, int]]:
+    """Files meant for Git (notebooks with their outputs, reports, docs) that contain a piece of a real reply:
+    any run of `size` characters (spaces normalised) taken from the real texts, raw or anonymized. Pieces that also
+    appear in `boilerplate` (the synthetic texts) are set phrases ("nous avons bien reçu votre candidature"), not
+    leaks."""
+    common = {" ".join(t.split()) for t in boilerplate}
+    shingles = {s for s in _shingles(texts, size) if not any(s in c for c in common)}
+    found: list[tuple[str, int]] = []
+    for pattern in PUBLISHED:
+        for path in sorted(root.glob(pattern)):
+            content = _published_text(path)
+            hits = sum(1 for s in shingles if s in content)
+            if hits:
+                found.append((str(path.relative_to(root)), hits))
+    return found
+
+
 ENTITIES_FILE: Final = RAW_DIR / "known_entities.json"
 ALLOWLIST_FILE: Final = RAW_DIR / "allowlist.txt"
 
@@ -539,9 +591,15 @@ def main(argv: list[str] | None = None) -> int:
     leaks = find_leaks(anonymized, entities)
     if not args.no_ner:
         leaks += [Leak(row_id, "nom_suspect") for row_id, _ in suspects(anonymized, load_allowlist())]
+    raw_texts = [str(r.get("body", "")) for path in sorted(RAW_DIR.glob("*.jsonl")) for r in read_jsonl(path)]
+    synthetic = [str(r["text"]) for r in read_jsonl(SYNTHETIC_DIR / "replies.jsonl")]
+    for path, hits in published_leaks(raw_texts + [str(r["text"]) for r in anonymized], ML_DIR, boilerplate=synthetic):
+        leaks.append(Leak(path, f"texte_reel_publie ({hits} extraits)"))
     by_kind = Counter(leak.kind for leak in leaks)
     if leaks:
-        print(f"FUITES : {dict(by_kind)} dans {len({leak.row_id for leak in leaks})} réponses")
+        files = {leak.row_id for leak in leaks if leak.kind.startswith("texte_reel_publie")}
+        replies = {leak.row_id for leak in leaks} - files
+        print(f"FUITES : {dict(by_kind)} dans {len(replies)} réponses et {len(files)} fichiers publiés")
         for leak in leaks:
             print(f"  {leak.row_id}: {leak.kind}")
         if args.show_suspects:
