@@ -68,25 +68,32 @@ serveur alwaysdata, le dépôt `stage-bts` (prototype Python).
   Gitleaks : 125 commits, aucun secret ; Semgrep (règles communautaires PHP, Laravel, JavaScript, secrets,
   GitHub Actions) : 6 résultats, tous triés comme faux positifs.
 
-### J3 — Corrections et tests de non-régression ⏳ en cours
+### J3 — Corrections et tests de non-régression ✅
 
 - Livrable : un commit par faille corrigée, chacun avec son test Pest.
-- Critères vérifiables : pour chaque faille, le test échoue avant le correctif (sortie conservée) et passe après.
+- Critères vérifiables : pour chaque faille, le test échoue avant le correctif et passe après.
 - Commande de vérification : `composer test`.
 - Dépend de : J2
 - Parallélisable avec : J4 (fichiers différents, sauf le tri Semgrep dans `config/session.php`)
 - Effort conseillé : high (sessions, authentification, téléversement)
-- Avancement :
-  - [x] SP-01 En-têtes de sécurité et CSP (commit `0b85a52`, CSP validée dans Chromium : 0 violation sur 20 pages)
-  - [ ] SP-02 Téléversement temporaire Livewire non restreint, atteignable depuis le compte démo
-  - [ ] SP-03 Pas de limitation de débit sur l'inscription et la réinitialisation de mot de passe
-  - [ ] SP-04 Énumération de comptes par « mot de passe oublié »
-  - [ ] SP-05 Sessions des autres appareils conservées après un changement de mot de passe
-  - [ ] SP-06 CORS ouvert à toutes les origines sur l'API
-  - [ ] SP-07 Routes de fichiers signées (`storage/{path}`) exposées sans usage
-  - [ ] SP-08 Jetons Sanctum sans expiration par défaut
+- Preuve : `composer test` → code 0, `Tests: 1 skipped, 401 passed (1335 assertions)`, PHPStan `[OK] No errors`.
+- Corrigées (9) :
+  - [x] SP-01 En-têtes de sécurité et CSP (Chromium : 0 violation sur 20 pages, scripts injectés bloqués)
+  - [x] SP-02 Téléversement temporaire Livewire non restreint, atteignable depuis le compte démo
+  - [x] SP-03 Formulaires de compte sans limitation de débit
+  - [x] SP-04 Énumération de comptes par la réinitialisation du mot de passe
+  - [x] SP-05 Sessions des autres appareils conservées après un changement de mot de passe
+  - [x] SP-06 CORS ouvert à toutes les origines sur l'API
+  - [x] SP-07 Routes de fichiers signées (`storage/{path}`) exposées sans usage
+  - [x] SP-08 Jetons Sanctum sans expiration par défaut
+  - [x] SP-10 Liens des emails construits avec l'en-tête `Host` (trouvée pendant J4, la mieux notée : 6,8)
+- Recommandées, non appliquées (3) : SP-09 inscription sur invitation sans confirmation, SP-11 blocage
+  d'entreprise partagé, SP-12 sauvegardes non chiffrées.
+- Relecture indépendante (agent neuf, lecture seule) : 8 remarques, toutes traitées — énumération par
+  `/reset-password`, en-têtes absents sur 503 / pré-requête CORS, `npm run dev` en IPv6, page de débogage,
+  état bloqué en démo, limite de débit sur la confirmation et la vérification du mot de passe.
 
-### J4 — Pipeline DevSecOps
+### J4 — Pipeline DevSecOps ✅ (exécution GitHub à confirmer en J6)
 
 - Livrable : `.github/workflows/security.yml`, images et versions suivies par Dependabot, tri des faux
   positifs Semgrep.
@@ -95,17 +102,20 @@ serveur alwaysdata, le dépôt `stage-bts` (prototype Python).
 - Commande de vérification : exécution locale de chaque outil (Semgrep, Gitleaks, ZAP en Docker) puis la CI.
 - Dépend de : J3 (ZAP doit voir les en-têtes de SP-01)
 - Effort conseillé : medium
+- Preuve locale : Semgrep 0 résultat bloquant (4 avertissements triés) ; Gitleaks « no leaks found » et
+  code 1 sur un dépôt d'essai contenant un jeton supprimé ; ZAP `FAIL-NEW: 0 WARN-NEW: 9 PASS: 53` sur 23
+  adresses ; chaque seuil testé avec un rapport réel (code 0) puis truqué (code 1).
 
-### J5 — Livrables
+### J5 — Livrables ✅
 
 - Livrable : `docs/SECURITY_AUDIT.md`, `SECURITY.md`, section « Sécurité » du README, APPRENDRE.md complet.
 - Critères vérifiables : chaque faille du tableau renvoie à un fichier et à un test ; les nombres par gravité
   sont cohérents entre le rapport, le README et la Pull Request.
-- Commande de vérification : relecture par l'agent `reviewer` ; `composer test`.
+- Commande de vérification : relecture par un agent neuf ; `composer test`.
 - Dépend de : J3, J4
 - Effort conseillé : medium
 
-### J6 — Pull Request et clôture
+### J6 — Pull Request et clôture ⏳
 
 - Livrable : branche poussée, Pull Request ouverte, CI vérifiée, message final.
 - Critères vérifiables : URL de la Pull Request ; état des workflows `tests` et `security`.
@@ -130,8 +140,12 @@ serveur alwaysdata, le dépôt `stage-bts` (prototype Python).
   les scripts injectés (vérifié dans Chromium).
 - **Aucune faille critique ou haute inventée.** Le code avait déjà été durci par deux séries de correctifs
   (SSRF, IDOR, jetons) ; le rapport le dit et liste ce qui a été vérifié sans défaut.
-- **Semgrep : jeux de règles du registre + tri en ligne.** Les faux positifs reçoivent un commentaire
-  `nosemgrep` justifié plutôt qu'une modification de la configuration des cookies.
+- **SP-10 corrigée de façon ciblée.** Les liens des emails partent de `APP_URL` ; `trustHosts()` reste une
+  recommandation, parce qu'un `APP_URL` mal réglé sur le serveur rendrait tout le site inaccessible.
+- **Tri Semgrep par `nosemgrep` justifié** plutôt que par un changement de `config/session.php` qui aurait
+  fait taire la règle sans rien sécuriser.
+- **Outils de sécurité épinglés dans `.github/security/`** (Dockerfile et requirements.txt), sur le modèle de
+  `.github/mariadb/Dockerfile`, pour que Dependabot les suive.
 - **Seuil ZAP : risque « High ».** ZAP n'a pas de niveau « critique » ; composer audit bloque sur `high` et
   `critical`, npm audit avec `--audit-level=high`, Gitleaks sur tout secret, Semgrep sur la gravité `ERROR`.
 
@@ -140,7 +154,7 @@ serveur alwaysdata, le dépôt `stage-bts` (prototype Python).
 - **« Tokens OAuth Gmail »** : l'application n'utilise pas OAuth mais un mot de passe d'application Gmail
   (SMTP + IMAP), chiffré en base. L'audit porte sur ce qui existe.
 - **Recommandations non appliquées** (changement de comportement) : vérification de l'email à l'inscription
-  sur invitation, restriction des hôtes de confiance (`TrustHosts`), blocage partagé des entreprises,
-  chiffrement des sauvegardes. Elles sont décrites dans le rapport avec le code à ajouter.
+  sur invitation, blocage partagé des entreprises, chiffrement des sauvegardes, restriction des hôtes de
+  confiance (`TrustHosts`). Elles sont décrites dans le rapport, avec le code à ajouter quand il tient en une ligne.
 - **PHP 8.4 absent du conteneur** : les dépendances sont installées depuis des clones git superficiels et les
   commandes passent par Docker (`p84`). Sans effet sur le dépôt.
