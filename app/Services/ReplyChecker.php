@@ -20,6 +20,7 @@ use Illuminate\Support\Collection;
  * - an automatic one  -> only a note (out of office...), the follow-up still happens
  * - a delivery error  -> status "do_not_contact" (the address does not exist)
  * Statuses the student set by hand are never changed.
+ * The text of a (real or automatic) reply is kept, quoted part removed; other emails are never downloaded.
  */
 class ReplyChecker
 {
@@ -71,9 +72,10 @@ class ReplyChecker
             }
 
             if ($message->automatic) {
-                $this->record($application, $message, ReplyType::AutoReply);
+                $reply = $this->record($application, $message, ReplyType::AutoReply);
                 $application->addNote('réponse automatique : '.mb_substr($message->subject, 0, 80));
                 $application->save();
+                $this->storeBody($user, $message, $reply);
                 $stats['automatic']++;
 
                 continue;
@@ -84,6 +86,7 @@ class ReplyChecker
             $application->addNote('réponse de '.$message->from.' : '.mb_substr($message->subject, 0, 80));
             $application->save();
             ActivityLog::record($user, 'reply_received', $message->from.' : '.$message->subject, $application);
+            $this->storeBody($user, $message, $reply);
             $this->saveDraft($user, $message, $reply);
             $stats['replies']++;
         }
@@ -146,6 +149,19 @@ class ReplyChecker
     private static function storedId(IncomingMessage $message): ?string
     {
         return $message->messageId !== '' ? mb_substr($message->messageId, 0, 250) : null;
+    }
+
+    /**
+     * Keeps the text of a reply linked to an application (to classify replies). Downloaded once, when the reply
+     * is recorded; if Gmail fails, the reply stays recorded without its text (body null).
+     */
+    private function storeBody(User $user, IncomingMessage $message, Reply $reply): void
+    {
+        try {
+            $reply->update(['body' => $this->mailbox->fetchBody($user, $message)]);
+        } catch (\Throwable $e) {
+            ActivityLog::record($user, 'body_failed', $e->getMessage(), $reply->jobApplication);
+        }
     }
 
     private function saveDraft(User $user, IncomingMessage $message, Reply $reply): void

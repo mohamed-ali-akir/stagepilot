@@ -24,6 +24,15 @@ class FakeMailbox implements Mailbox
     /** Addresses Gmail refuses. */
     public array $refused = [];
 
+    /** @var array<string, string> text of each message, by Message-ID ('' when not set) */
+    public array $bodies = [];
+
+    /** @var list<string> Message-IDs whose text was downloaded */
+    public array $bodyRequests = [];
+
+    /** When set, downloading a text fails with this error. */
+    public ?\Throwable $bodyFailure = null;
+
     public function send(User $user, string $to, string $subject, string $body, ?string $attachmentPath, string $messageId): void
     {
         if (in_array($to, $this->refused, true)) {
@@ -35,6 +44,16 @@ class FakeMailbox implements Mailbox
     public function messagesSince(User $user, CarbonInterface $since): array
     {
         return $this->inbox;
+    }
+
+    public function fetchBody(User $user, IncomingMessage $message): string
+    {
+        $this->bodyRequests[] = $message->messageId;
+        if ($this->bodyFailure !== null) {
+            throw $this->bodyFailure;
+        }
+
+        return $this->bodies[$message->messageId] ?? '';
     }
 
     public function saveDraft(User $user, string $to, string $subject, string $body, string $inReplyTo): void

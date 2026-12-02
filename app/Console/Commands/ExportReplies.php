@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Enums\ReplyType;
+use App\Models\JobApplication;
+use App\Models\Reply;
+use App\Models\User;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\File;
+
+#[Signature('ml:export-replies {--output= : JSON Lines file to write (default: ml/data/raw/replies.jsonl)} {--user= : id of one student only}')]
+#[Description('Exporte le texte des réponses (hors adresses invalides) en JSON Lines pour le module ML')]
+class ExportReplies extends Command
+{
+    public function handle(): int
+    {
+        $userId = $this->option('user');
+        if ($userId !== null) {
+            $userId = filter_var($userId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($userId === false || ! User::whereKey($userId)->exists()) {
+                $this->error('Aucun étudiant avec cet id.');
+
+                return self::FAILURE;
+            }
+        }
+
+        $output = $this->option('output');
+        $path = is_string($output) && $output !== '' ? $output : base_path('ml/data/raw/replies.jsonl');
+        File::ensureDirectoryExists(dirname($path));
+
+        // written next to the target, then renamed: a failed export never leaves half a file behind;
+        // the texts are personal data, readable by the owner only
+        $temporary = $path.'.tmp';
+        $file = fopen($temporary, 'wb');
+        if ($file === false) {
+            $this->error("Impossible d'écrire $path");
+
+            return self::FAILURE;
+        }
+        chmod($temporary, 0600);
+
+        $count = 0;
+        try {
+            $replies = Reply::query()
+                ->whereIn('type', [ReplyType::Reply->value, ReplyType::AutoReply->value])
+                ->whereNotNull('body')
+                ->when($userId, fn ($q, $id) => $q->whereIn('job_application_id', JobApplication::where('user_id', $id)->select('id')))
+                ->with('jobApplication:id,status')
+                ->lazyById(500);
+            foreach ($replies as $reply) {
+                fwrite($file, json_encode([
+                    'id' => $reply->id,
+                    'subject' => $reply->subject,
+                    'body' => $reply->body,
+                    'date' => $reply->received_at?->toIso8601String(),
+                    'rule_type' => $reply->type->value,
+                    // the status the student gave the application: a weak label
+                    'application_status' => $reply->jobApplication->status->value,
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR)."\n");
+                $count++;
+            }
+        } catch (\Throwable $e) {
+            fclose($file);
+            File::delete($temporary);
+            throw $e;
+        }
+        fclose($file);
+        rename($temporary, $path);
+
+        $this->info("$count réponse(s) exportée(s) dans $path");
+
+        return self::SUCCESS;
+    }
+}

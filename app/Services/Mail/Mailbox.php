@@ -21,6 +21,13 @@ interface Mailbox
      */
     public function messagesSince(User $user, CarbonInterface $since): array;
 
+    /**
+     * Text of one reply linked to an application, quoted part removed and bounded (ReplyText::clean);
+     * '' when the email is too big to be downloaded. Only called for a reply or an automatic reply that was
+     * just recorded: never for the other emails of the mailbox, nor for delivery errors.
+     */
+    public function fetchBody(User $user, IncomingMessage $message): string;
+
     /** Saves a reply draft in Gmail > Drafts. It is NEVER sent. */
     public function saveDraft(User $user, string $to, string $subject, string $body, string $inReplyTo): void;
 

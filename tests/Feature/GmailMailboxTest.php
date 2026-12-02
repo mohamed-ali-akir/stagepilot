@@ -2,10 +2,12 @@
 
 use App\Models\User;
 use App\Services\Mail\GmailMailbox;
+use App\Services\Mail\IncomingMessage;
 use Illuminate\Support\Carbon;
 use Webklex\PHPIMAP\Client;
 use Webklex\PHPIMAP\Folder;
 use Webklex\PHPIMAP\Header;
+use Webklex\PHPIMAP\IMAP;
 use Webklex\PHPIMAP\Message;
 use Webklex\PHPIMAP\Query\WhereQuery;
 use Webklex\PHPIMAP\Support\MessageCollection;
@@ -17,10 +19,13 @@ use Webklex\PHPIMAP\Support\MessageCollection;
 function mailboxWithImap(array $messages, ?WhereQuery &$query = null): GmailMailbox
 {
     $query = Mockery::mock(WhereQuery::class);
-    foreach (['whereSince', 'leaveUnread', 'setFetchBody', 'setFetchOrderDesc', 'limit'] as $method) {
+    foreach (['setSequence', 'whereSince', 'leaveUnread', 'setFetchBody', 'setFetchOrderDesc', 'limit'] as $method) {
         $query->shouldReceive($method)->andReturnSelf();
     }
     $query->shouldReceive('get')->andReturn(new MessageCollection($messages));
+    $query->shouldReceive('getMessageByUid')->andReturnUsing(
+        fn (int $uid) => collect($messages)->first(fn ($m) => $m->getSequenceId() === $uid) ?? throw new RuntimeException('UID inconnu'),
+    );
     $folder = Mockery::mock(Folder::class);
     $folder->shouldReceive('query')->andReturn($query);
     $client = Mockery::mock(Client::class);
@@ -39,7 +44,7 @@ function mailboxWithImap(array $messages, ?WhereQuery &$query = null): GmailMail
 }
 
 /** A message whose headers only were downloaded: its size and its body can be asked for later. */
-function imapMessage(array $headers, int $size = 5_000, string $body = ''): Message
+function imapMessage(array $headers, int $size = 5_000, string $body = '', int $uid = 1, string $html = ''): Message
 {
     $raw = '';
     foreach ($headers as $name => $value) {
@@ -52,6 +57,8 @@ function imapMessage(array $headers, int $size = 5_000, string $body = ''): Mess
     $message->shouldReceive('get')->with('size')->andReturn($size);
     $message->shouldReceive('parseBody')->andReturnSelf();
     $message->shouldReceive('getTextBody')->andReturn($body);
+    $message->shouldReceive('getHTMLBody')->andReturn($html);
+    $message->shouldReceive('getSequenceId')->andReturn($uid);
 
     return $message;
 }
@@ -59,6 +66,12 @@ function imapMessage(array $headers, int $size = 5_000, string $body = ''): Mess
 function readMailbox(GmailMailbox $mailbox): array
 {
     return $mailbox->messagesSince(User::factory()->create(), Carbon::parse('2026-10-01'));
+}
+
+/** The reply below ($reply) as read from the mailbox, with its UID. */
+function incomingReply(int $uid): IncomingMessage
+{
+    return new IncomingMessage('marie.durand@kiwo.test', 'Re: Candidature stage', Carbon::parse('2026-10-13 10:00'), '<r1@kiwo.test>', uid: $uid);
 }
 
 function bounceHeaders(array $extra = []): array
@@ -74,6 +87,7 @@ it('asks IMAP for the headers of the most recent messages only', function () {
     readMailbox(mailboxWithImap([], $query));
 
     $query->shouldHaveReceived('setFetchBody')->once()->with(false);
+    $query->shouldHaveReceived('setSequence')->once()->with(IMAP::ST_UID);
     $query->shouldHaveReceived('setFetchOrderDesc')->once();
     $query->shouldHaveReceived('limit')->once()->with(GmailMailbox::MAX_MESSAGES);
 });
@@ -154,4 +168,53 @@ it('gives the date of a reply in the time zone of the site, whatever the sender\
 
     expect($date->format('Y-m-d H:i'))->toBe('2026-10-13 16:00')
         ->and($date->getTimezone()->getName())->toBe('Europe/Paris');
+});
+
+it('gives each message its IMAP UID, to download its text later', function () use ($reply) {
+    $messages = readMailbox(mailboxWithImap([imapMessage($reply, uid: 4242)]));
+
+    expect($messages[0]->uid)->toBe(4242);
+});
+
+it('downloads the text of a reply by its UID, quoted part removed', function () use ($reply) {
+    $message = imapMessage($reply, uid: 7, body: "Pouvez-vous venir mardi ?\r\n\r\nLe lun. 12 oct. 2026, Léo Martin <leo.martin@exemple.test> a écrit :\r\n> Madame, Monsieur,");
+    $mailbox = mailboxWithImap([$message], $query);
+
+    $text = $mailbox->fetchBody(User::factory()->create(), incomingReply(7));
+
+    expect($text)->toBe('Pouvez-vous venir mardi ?');
+    $query->shouldHaveReceived('setSequence')->once()->with(IMAP::ST_UID);
+    $query->shouldHaveReceived('getMessageByUid')->once()->with(7);
+    $message->shouldHaveReceived('parseBody')->once();
+});
+
+it('reads the HTML text when a reply has no plain text', function () use ($reply) {
+    $message = imapMessage($reply, html: '<div>Le poste est pourvu,&nbsp;d&eacute;sol&eacute;s.</div><blockquote>Madame, Monsieur,</blockquote>');
+
+    $text = mailboxWithImap([$message])->fetchBody(User::factory()->create(), incomingReply(1));
+
+    expect($text)->toBe('Le poste est pourvu, désolés.');
+});
+
+it('does not download a reply that is too big', function () use ($reply) {
+    $message = imapMessage($reply, size: GmailMailbox::MAX_BODY_BYTES + 1, body: 'Merci pour votre candidature.');
+
+    $text = mailboxWithImap([$message])->fetchBody(User::factory()->create(), incomingReply(1));
+
+    expect($text)->toBe('');
+    $message->shouldNotHaveReceived('parseBody');
+});
+
+it('never gives the text of another email when the UID changed', function () use ($reply) {
+    $other = imapMessage(['Message-ID' => '<autre@ailleurs.test>'] + $reply, body: 'Un autre mail, personnel.');
+
+    expect(fn () => mailboxWithImap([$other])->fetchBody(User::factory()->create(), incomingReply(1)))
+        ->toThrow(RuntimeException::class, 'le message a changé');
+    $other->shouldNotHaveReceived('parseBody');
+});
+
+it('never downloads a text for the demo account', function () {
+    $demo = User::factory()->create(['is_demo' => true]);
+
+    expect(fn () => (new GmailMailbox)->fetchBody($demo, incomingReply(1)))->toThrow(LogicException::class);
 });

@@ -132,6 +132,7 @@ erDiagram
         enum type "reply | auto_reply | bounce"
         string sender
         string subject
+        text body "nullable, texte sans la citation, 10 000 caractères max"
         string message_id "nullable, unique par candidature"
         datetime received_at
         bool draft_created
@@ -196,7 +197,7 @@ erDiagram
 - companies (**siren**, name, naf_code, activity, headcount, address, postal_code, city, latitude, longitude, website, website_proof, website_searched, email, email_note, email_searched, phone, blocked, verified_at)
 - job_applications (**id**, #user_id, #company_siren, status, priority, distance_km, hook, proof_excerpt, proof_url, hook_generated, hook_error, approved_at, sent_at, followed_up_at, notes) UNIQUE(user_id, company_siren)
 - sent_emails (**id**, #job_application_id, type, recipient, message_id UNIQUE, sent_at)
-- replies (**id**, #job_application_id, type, sender, subject, message_id NULL, received_at, draft_created, UNIQUE (job_application_id, message_id))
+- replies (**id**, #job_application_id, type, sender, subject, body NULL, message_id NULL, received_at, draft_created, UNIQUE (job_application_id, message_id))
 - activity_logs (**id**, #user_id, #job_application_id NULL, action, details, created_at)
 
 Modèles Eloquent : `User`, `Profile`, `Program`, `NafCode`, `Experience`, `Skill`, `Company`,

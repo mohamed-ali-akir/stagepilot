@@ -42,6 +42,7 @@ class ActivityLog extends Model
             'reply_received' => 'Réponse reçue',
             'bounce' => 'Adresse invalide',
             'draft_failed' => 'Brouillon de réponse impossible',
+            'body_failed' => 'Texte de la réponse illisible',
             'status_changed' => 'Statut modifié',
             'internship_found' => 'Stage trouvé',
             default => $this->action,
