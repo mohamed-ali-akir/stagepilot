@@ -120,18 +120,22 @@ Statut : `[x]` terminé et vérifié, `[ ]` à faire. Contrat d'API figé dès m
 - Parallélisable avec : J6, J7
 - Effort conseillé : medium
 
-### [ ] J6 — Service FastAPI
+### [x] J6 — Service FastAPI
 - Livrable : `ml/service/` (`/predict`, `/health`), modèle exporté en JSON et prédit en Python pur, métadonnées de version, Dockerfile, CI qui entraîne un modèle sur le synthétique puis vérifie qu'il se charge et prédit.
 - Critères vérifiables : tests pytest du service ; même prédiction que scikit-learn (test) ; `docker build` dans la CI.
 - Commande de vérification : `make -C ml check`
+- Résultat : modèle de 3,9 Mo, 0,2 ms par réponse, 40 Mo de mémoire ; prédiction identique à scikit-learn (10⁻⁹) ;
+  jeton obligatoire ; pire texte piège traité en 0,06 s ; écart entraînement/service mesuré (87/87 même classe).
 - Dépend de : J4
 - Parallélisable avec : J5, J7
 - Effort conseillé : medium
 
-### [ ] J7 — Intégration Laravel
+### [x] J7 — Intégration Laravel
 - Livrable : interface `ReplyClassifier` (HTTP + faux pour les tests), job `ClassifyReplyJob`, colonnes de prédiction et de correction, badge + « à vérifier » + correction dans « Candidatures », config `ML_SERVICE_URL` / `ML_REVIEW_THRESHOLD`, export des corrections.
 - Critères vérifiables : tests Pest (job, seuil, correction, service absent ou en panne sans casser la lecture des réponses, droits par utilisateur).
 - Commande de vérification : `composer check`
+- Résultat : 413 tests Pest verts ; migration annulée puis rejouée ; correction vérifiée côté service
+  (`ReplyCorrector`) et pas seulement à l'écran ; démo avec badges, un « à vérifier » et une réponse corrigée.
 - Dépend de : J2 (et le contrat d'API ci-dessus)
 - Parallélisable avec : J5, J6
 - Effort conseillé : high (schéma, file d'attente, droits)
@@ -170,6 +174,12 @@ Statut : `[x]` terminé et vérifié, `[ ]` à faire. Contrat d'API figé dès m
   sur entraînement + validation), **ensemble de 3 graines** pour le score et le test de McNemar, **règle de décision
   fixée à l'avance** (`evaluate.choose_production_model` : gain > 0,05 et p < 0,05). Boucle PyTorch plutôt que le
   Trainer de Transformers : chaque étape est explicable, et l'API du Trainer change entre versions.
+- **J6 : modèle exporté en JSON, prédiction en Python pur**, aucune donnée réelle dans l'image Docker (modèle monté
+  en lecture seule). Jeton obligatoire : sans `ML_API_TOKEN`, `/predict` répond 503 (sauf `ML_ALLOW_NO_TOKEN=1` en
+  local). Le service masque emails, URL et téléphones avant de prédire, comme à l'entraînement.
+- **J7 : la prédiction ne change jamais le statut** de la candidature ; la correction ne remplace pas la prédiction
+  (les deux sont gardées et exportées pour réentraîner) ; job en file d'attente avec 3 essais, une panne du service
+  ne bloque ni la lecture des réponses ni l'écran.
 - **PHP 8.4 en local par Docker** (image officielle `php:8.4-cli`) : le conteneur de développement n'a que PHP 8.3 et ne peut pas télécharger les extensions `intl`, `gmp`, `zip`. Les tests locaux tournent sans elles ; la CI (PHP 8.4 complet, SQLite + MariaDB) reste la référence.
 
 ## Écarts avec le prompt d'origine (et pourquoi)

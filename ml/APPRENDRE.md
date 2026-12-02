@@ -180,3 +180,38 @@ def test_relative_cost() -> None:
 - *CamemBERT fait mieux de 0,03 : pourquoi ne pas le mettre en production ?* Parce que l'écart n'est pas démontré
   (McNemar), que l'intervalle de confiance est large, et qu'il coûte des centaines de fois plus cher en mémoire et
   en temps. Notions : **significativité, compromis performance / coût, règle de décision fixée à l'avance**.
+
+## J6 — Service de prédiction (FastAPI)
+
+### Choix importants
+
+1. **Pas de scikit-learn en production.** Le modèle est exporté en JSON et la prédiction refaite en Python pur
+   (TF-IDF, normalisation, softmax), avec un test qui compare à scikit-learn à 10⁻⁹ près. Résultat : 3,9 Mo,
+   0,2 ms par réponse, 40 Mo de mémoire, de quoi tenir dans un hébergement gratuit. Écarté : `joblib` + scikit-learn
+   (dépendances lourdes, et un fichier pickle qui peut exécuter du code au chargement).
+2. **Sécurité d'un service exposé** : jeton obligatoire (comparé en temps constant), taille des textes bornée,
+   expressions régulières sans retour arrière quadratique (une relecture a trouvé qu'un texte piège de 12 000
+   caractères bloquait le service 7 secondes : c'est un **déni de service par expression régulière**, ReDoS).
+3. **Même préparation du texte qu'à l'entraînement** : le service masque emails, URL et téléphones comme
+   l'anonymiseur. L'écart restant (noms en clair) a été **mesuré** : 87 réponses sur 87 gardent la même classe.
+   Notion : *training-serving skew*.
+
+### À toi de coder
+
+Ajoute à `service/app.py` un endpoint `GET /version` qui renvoie le contenu de `models/model.meta.json` (date,
+données, métriques), et 404 s'il n'existe pas. Test à ajouter dans `service/tests/test_service.py` :
+
+```python
+def test_version(client: TestClient) -> None:
+    assert client.get("/version").status_code in (200, 404)
+```
+
+(Puis rends le test plus précis en écrivant un faux `model.meta.json` dans un dossier temporaire.)
+
+### Questions possibles
+
+- *Pourquoi ne pas avoir mis le modèle dans Git ?* Son vocabulaire vient des vrais mails (données personnelles) et le
+  dépôt est public ; seules ses métadonnées (version, date, empreinte SHA-256, métriques) sont versionnées. Notion :
+  **versionnement de modèle**, traçabilité.
+- *Comment savez-vous que votre réécriture en Python donne le même résultat que scikit-learn ?* Un test compare les
+  probabilités sur une centaine de textes, cas limites compris (texte vide, accents, ligatures, émojis).
