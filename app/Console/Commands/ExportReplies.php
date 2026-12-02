@@ -12,7 +12,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 
 #[Signature('ml:export-replies {--output= : JSON Lines file to write (default: ml/data/raw/replies.jsonl)} {--user= : id of one student only}')]
-#[Description('Exporte le texte des réponses (hors adresses invalides) en JSON Lines pour le module ML')]
+#[Description('Exporte le texte des réponses (hors adresses invalides), avec leur prédiction et leur correction, en JSON Lines pour le module ML')]
 class ExportReplies extends Command
 {
     public function handle(): int
@@ -60,6 +60,11 @@ class ExportReplies extends Command
                     'rule_type' => $reply->type->value,
                     // the status the student gave the application: a weak label
                     'application_status' => $reply->jobApplication->status->value,
+                    // what the model said, and the student's correction: a strong label to retrain the model
+                    'predicted_label' => $reply->predicted_label?->value,
+                    'predicted_probability' => $reply->predicted_probability,
+                    'model_version' => $reply->model_version,
+                    'corrected_label' => $reply->corrected_label?->value,
                 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR)."\n";
                 if (fwrite($file, $line) !== strlen($line)) {
                     throw new \RuntimeException("écriture incomplète de $temporary (disque plein ?)");
