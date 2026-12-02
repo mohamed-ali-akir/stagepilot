@@ -47,11 +47,12 @@ class ExportReplies extends Command
             $replies = Reply::query()
                 ->whereIn('type', [ReplyType::Reply->value, ReplyType::AutoReply->value])
                 ->whereNotNull('body')
+                ->where('body', '!=', '') // too big, or entirely quoted: nothing to learn from
                 ->when($userId, fn ($q, $id) => $q->whereIn('job_application_id', JobApplication::where('user_id', $id)->select('id')))
                 ->with('jobApplication:id,status')
                 ->lazyById(500);
             foreach ($replies as $reply) {
-                fwrite($file, json_encode([
+                $line = json_encode([
                     'id' => $reply->id,
                     'subject' => $reply->subject,
                     'body' => $reply->body,
@@ -59,16 +60,24 @@ class ExportReplies extends Command
                     'rule_type' => $reply->type->value,
                     // the status the student gave the application: a weak label
                     'application_status' => $reply->jobApplication->status->value,
-                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR)."\n");
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR)."\n";
+                if (fwrite($file, $line) !== strlen($line)) {
+                    throw new \RuntimeException("écriture incomplète de $temporary (disque plein ?)");
+                }
                 $count++;
             }
+            if (! fclose($file) || ! rename($temporary, $path)) {
+                throw new \RuntimeException("impossible de remplacer $path");
+            }
         } catch (\Throwable $e) {
-            fclose($file);
+            if (is_resource($file)) {
+                fclose($file);
+            }
             File::delete($temporary);
-            throw $e;
+            $this->error('Export interrompu : '.$e->getMessage());
+
+            return self::FAILURE;
         }
-        fclose($file);
-        rename($temporary, $path);
 
         $this->info("$count réponse(s) exportée(s) dans $path");
 

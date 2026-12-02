@@ -82,3 +82,9 @@ it('turns an HTML email into lines of text, quoted blocks marked', function () {
     expect($text)->toContain("Seriez-vous disponible mardi ?\nMarie")->not->toContain('color')
         ->and(ReplyText::clean($text))->toBe("Bonjour Léo,\nSeriez-vous disponible mardi ?\nMarie");
 });
+
+it('still reads an HTML email that holds invalid UTF-8', function () {
+    $html = "<div>Merci pour votre candidature, nous revenons vers vous.</div><p>Caf\xE9 offert</p>";
+
+    expect(ReplyText::fromHtml($html))->toContain('Merci pour votre candidature, nous revenons vers vous.');
+});

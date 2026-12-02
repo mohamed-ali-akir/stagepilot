@@ -44,11 +44,15 @@ it('exports one line per reply that has a text, bounces excluded', function () {
     $this->application->replies()->create(['type' => ReplyType::Reply, 'sender' => 'rh@fictive-sarl.test', 'subject' => 'Ancienne réponse',
         'message_id' => '<d@fictive-sarl.test>', 'received_at' => now()]);
 
+    $this->application->replies()->create(['type' => ReplyType::AutoReply, 'sender' => 'rh@fictive-sarl.test', 'subject' => 'Bien reçu',
+        'body' => 'Nous avons bien reçu votre candidature.', 'message_id' => '<e@fictive-sarl.test>', 'received_at' => Carbon::parse('2026-10-14 08:00')]);
+
     $this->artisan('ml:export-replies', ['--output' => $this->output])
         ->expectsOutputToContain('2 réponse(s) exportée(s)')
         ->assertSuccessful();
 
     $lines = exportedLines($this->output);
+    // the empty text (too big or entirely quoted) is left out: there is nothing to learn from it
     expect($lines)->toHaveCount(2)
         ->and($lines[0])->toBe([
             'id' => $lines[0]['id'],
@@ -59,7 +63,20 @@ it('exports one line per reply that has a text, bounces excluded', function () {
             'application_status' => 'interview',
         ])
         ->and($lines[1]['rule_type'])->toBe('auto_reply')
-        ->and($lines[1]['body'])->toBe('');
+        ->and($lines[1]['body'])->toBe('Nous avons bien reçu votre candidature.')
+        ->and(array_column($lines, 'body'))->not->toContain('');
+});
+
+it('fails without leaving a file when the target cannot be replaced', function () {
+    $this->application->replies()->create(['type' => ReplyType::Reply, 'sender' => 'rh@fictive-sarl.test', 'subject' => 'Re: Candidature',
+        'body' => 'Merci, nous revenons vers vous.', 'message_id' => '<f@fictive-sarl.test>', 'received_at' => now()]);
+    File::ensureDirectoryExists($this->output); // a folder where the file should go: rename() cannot replace it
+
+    $this->artisan('ml:export-replies', ['--output' => $this->output])
+        ->expectsOutputToContain('Export interrompu')
+        ->assertFailed();
+
+    expect(File::exists($this->output.'.tmp'))->toBeFalse();
 });
 
 it('writes accents as they are, in UTF-8', function () {

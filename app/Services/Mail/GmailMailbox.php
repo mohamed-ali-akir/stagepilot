@@ -76,6 +76,10 @@ class GmailMailbox implements Mailbox
         if ($message->uid === null) {
             throw new \RuntimeException('message sans identifiant IMAP');
         }
+        if ($message->messageId === '') {
+            // without a Message-ID, nothing proves that the UID still points to this reply
+            throw new \RuntimeException('message sans Message-ID');
+        }
 
         $client = $this->imap($user->email, (string) $user->gmail_app_password);
         try {
