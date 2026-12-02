@@ -11,13 +11,15 @@ use Symfony\Component\HttpFoundation\Response;
  * HTTP security headers on every response (pages, API, errors).
  *
  * The Content-Security-Policy tells the browser which scripts may run: the site's own files, and the inline
- * scripts that carry the random nonce of this response. A script injected into a page (XSS) has neither, so
- * the browser refuses it. Vite, Livewire and @fonts read the nonce from Vite::cspNonce(); Flux gets it in the
- * layouts (@fluxAppearance / @fluxScripts).
+ * scripts that carry the random nonce of this response. An injected <script>, an inline handler (onerror=...)
+ * or a script from another site has neither, so the browser refuses it. Vite, Livewire and @fonts read the
+ * nonce from Vite::cspNonce(); Flux gets it in the layouts (@fluxAppearance / @fluxScripts).
  *
  * Two concessions, both needed by the libraries:
  *  - 'unsafe-eval' in script-src: Alpine (inside Livewire and Flux) turns the x-data / x-on attributes into
  *    functions. Its strict build (livewire.csp_safe) does not accept the expressions written in the views.
+ *    Consequence: injected HTML that carries Alpine attributes (<div x-data x-init="...">) would still run.
+ *    The policy is a second line of defence; the first one stays the escaping of every output ({{ }}).
  *  - 'unsafe-inline' in style-src: Flux and Alpine write style="" attributes. Styles cannot run code.
  */
 class SecurityHeaders
@@ -30,10 +32,14 @@ class SecurityHeaders
         $response = $next($request);
 
         $headers = $response->headers;
-        $headers->set(
-            config('stagepilot.security_headers.csp_report_only') ? 'Content-Security-Policy-Report-Only' : 'Content-Security-Policy',
-            self::contentSecurityPolicy($nonce, $request->isSecure(), self::devServerSources(Vite::hotFile())),
-        );
+        // Laravel's debug page (error 500 with APP_DEBUG=true, local only) brings its own inline scripts, without the nonce:
+        // the policy would leave it unusable, and it is never shown online.
+        if (! (config('app.debug') && $response->getStatusCode() === 500)) {
+            $headers->set(
+                config('stagepilot.security_headers.csp_report_only') ? 'Content-Security-Policy-Report-Only' : 'Content-Security-Policy',
+                self::contentSecurityPolicy($nonce, $request->isSecure(), self::devServerSources(Vite::hotFile())),
+            );
+        }
         // no other site may show this one inside a frame (clickjacking); old browsers only read the first header
         $headers->set('X-Frame-Options', 'DENY');
         // a file is used as the type the server announces, never as what its content looks like
@@ -98,8 +104,14 @@ class SecurityHeaders
         if (! isset($parts['scheme'], $parts['host']) || ! in_array($parts['scheme'], ['http', 'https'], true)) {
             return [];
         }
+        $websocket = $parts['scheme'] === 'https' ? 'wss' : 'ws';
+        // Vite often listens on the IPv6 address of localhost (http://[::1]:5173). A policy cannot name an IPv6
+        // address: the whole scheme is allowed instead. Only while the hot file exists, so never online.
+        if (str_contains($parts['host'], ':')) {
+            return [$parts['scheme'].':', $websocket.':'];
+        }
         $host = $parts['host'].(isset($parts['port']) ? ':'.$parts['port'] : '');
 
-        return [$parts['scheme'].'://'.$host, ($parts['scheme'] === 'https' ? 'wss' : 'ws').'://'.$host];
+        return [$parts['scheme'].'://'.$host, $websocket.'://'.$host];
     }
 }

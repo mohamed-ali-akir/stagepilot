@@ -24,8 +24,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // remembers a fingerprint of the password it was opened with, checked at every request.
         $middleware->authenticateSessions();
 
-        // CSP, HSTS, X-Frame-Options... on every response, API and error pages included
-        $middleware->append(SecurityHeaders::class);
+        // CSP, HSTS, X-Frame-Options... on every response, API and error pages included. First of the list: the
+        // answers given by the middlewares after it (maintenance page, CORS preflight, request too big) get them too.
+        $middleware->prepend(SecurityHeaders::class);
 
         $middleware->alias([
             'onboarded' => EnsureOnboarded::class,

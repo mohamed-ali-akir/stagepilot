@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\SecurityHeaders;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 
@@ -38,8 +39,45 @@ it('sends the security headers on every kind of response', function (string $met
     'login form' => ['GET', '/login', 200],
     'API refusal' => ['GET', '/api/v1/stats', 401],
     'error page' => ['GET', '/page-qui-n-existe-pas', 404],
-    'redirect to the login' => ['GET', '/dashboard', 401],
+    'JSON refusal of a page' => ['GET', '/dashboard', 401],
 ]);
+
+it('sends them on a redirect', function () {
+    $this->get('/dashboard')
+        ->assertRedirect(route('login'))
+        ->assertHeader('X-Frame-Options', 'DENY')
+        ->assertHeader('Content-Security-Policy');
+});
+
+it('sends them on the answers given before the request reaches the application', function () {
+    // the CORS preflight is answered by a middleware, the maintenance page by another: both run before the routes
+    $this->call('OPTIONS', '/api/v1/stats', server: ['HTTP_ORIGIN' => 'https://autre-site.example', 'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'GET'])
+        ->assertHeader('X-Content-Type-Options', 'nosniff')
+        ->assertHeader('Content-Security-Policy');
+
+    $this->artisan('down');
+    try {
+        $this->get('/')
+            ->assertStatus(503)
+            ->assertHeader('X-Frame-Options', 'DENY')
+            ->assertHeader('Content-Security-Policy');
+    } finally {
+        $this->artisan('up');
+    }
+});
+
+it('leaves Laravel\'s own error page readable while debugging (APP_DEBUG, never online)', function () {
+    Route::get('/_test/boom', fn () => throw new RuntimeException('boom'));
+
+    config(['app.debug' => true]);
+    $this->get('/_test/boom')
+        ->assertStatus(500)
+        ->assertHeaderMissing('Content-Security-Policy')
+        ->assertHeader('X-Frame-Options', 'DENY');
+
+    config(['app.debug' => false]);
+    $this->get('/_test/boom')->assertStatus(500)->assertHeader('Content-Security-Policy');
+});
 
 it('forbids framing, plugins, foreign form targets and inline scripts without the nonce of the request', function () {
     $csp = cspOf($this->get('/login'));
@@ -105,6 +143,11 @@ it('lets the Vite development server in while « npm run dev » is running, and 
     try {
         expect(SecurityHeaders::devServerSources($hot))->toBe(['http://localhost:5173', 'ws://localhost:5173'])
             ->and(SecurityHeaders::devServerSources($hot.'-missing'))->toBe([]);
+
+        // Node often makes Vite listen on the IPv6 address of localhost, which a policy cannot name:
+        // the whole scheme is then allowed, during development only
+        file_put_contents($hot, "http://[::1]:5173\n");
+        expect(SecurityHeaders::devServerSources($hot))->toBe(['http:', 'ws:']);
     } finally {
         unlink($hot);
     }
