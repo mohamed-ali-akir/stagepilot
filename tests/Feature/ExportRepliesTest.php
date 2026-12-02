@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\ApplicationStatus;
+use App\Enums\ReplyCategory;
 use App\Enums\ReplyType;
 use App\Models\Company;
 use App\Models\JobApplication;
@@ -61,6 +62,10 @@ it('exports one line per reply that has a text, bounces excluded', function () {
             'date' => '2026-10-13T10:00:00+02:00',
             'rule_type' => 'reply',
             'application_status' => 'interview',
+            'predicted_label' => null,
+            'predicted_probability' => null,
+            'model_version' => null,
+            'corrected_label' => null,
         ])
         ->and($lines[1]['rule_type'])->toBe('auto_reply')
         ->and($lines[1]['body'])->toBe('Nous avons bien reçu votre candidature.')
@@ -114,4 +119,20 @@ it('creates the folder and writes an empty file when there is nothing to export'
 
     expect(File::get($this->output))->toBe('')
         ->and(File::exists($this->output.'.tmp'))->toBeFalse();
+});
+
+it('exports the prediction and the student\'s correction, to retrain the model', function () {
+    $this->application->replies()->create(['type' => ReplyType::Reply, 'sender' => 'rh@fictive-sarl.test', 'subject' => 'Re: Candidature',
+        'body' => 'Nous avons bien reçu votre candidature, mais le poste est pourvu.', 'received_at' => now(),
+        'predicted_label' => ReplyCategory::AutoReply, 'predicted_probability' => 0.41, 'model_version' => 'tfidf-test-1', 'predicted_at' => now(),
+        'corrected_label' => ReplyCategory::Refusal, 'corrected_at' => now()]);
+
+    $this->artisan('ml:export-replies', ['--output' => $this->output])->assertSuccessful();
+
+    expect(exportedLines($this->output)[0])->toMatchArray([
+        'predicted_label' => 'auto_reply',
+        'predicted_probability' => 0.41,
+        'model_version' => 'tfidf-test-1',
+        'corrected_label' => 'refus',
+    ]);
 });

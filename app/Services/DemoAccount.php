@@ -239,16 +239,47 @@ class DemoAccount
                 'message_id' => '<demo-'.$siren.'@stagepilot.test>', 'sent_at' => $sentAt,
             ]);
             if ($replyAfter !== null) {
+                $receivedAt = $sentAt->addDays($replyAfter)->setTime(14, 30);
                 $application->replies()->create([
                     'type' => $realReply ? ReplyType::Reply : ReplyType::AutoReply,
                     'sender' => $company->email,
                     'subject' => $realReply ? 'Re: Candidature spontanée - stage développeur web' : 'Réponse automatique : absent du bureau',
                     'message_id' => '<demo-reponse-'.$siren.'@stagepilot.test>',
-                    'received_at' => $sentAt->addDays($replyAfter)->setTime(14, 30),
+                    'received_at' => $receivedAt,
                     'draft_created' => $realReply,
+                    // one refusal the model took for an automatic reply, corrected by the student
+                    ...$this->demoText($siren === '000000018' ? 'corrected' : $outcome, $receivedAt),
                 ]);
             }
         }
+    }
+
+    /**
+     * A made-up reply text and a plausible prediction of the ML service, so that the demo shows the badges
+     * (including one « À vérifier » and one corrected reply) without any service running.
+     *
+     * @return array<string, mixed>
+     */
+    private function demoText(string $kind, \DateTimeInterface $receivedAt): array
+    {
+        [$body, $label, $probability, $corrected] = match ($kind) {
+            'interview' => ['Bonjour, votre profil nous intéresse. Seriez-vous disponible jeudi à 14 h pour un entretien dans nos locaux ?', 'entretien', 0.88, null],
+            'refusal' => ['Bonjour, merci pour votre candidature. Malheureusement, nous ne prenons pas de stagiaire cette année. Bonne continuation.', 'refus', 0.93, null],
+            'reply' => ['Bonjour, merci pour votre message. Pourriez-vous nous préciser vos dates de stage et nous envoyer un exemple de projet ?', 'positive', 0.74, null],
+            'auto' => ['Bonjour, je suis absent du bureau jusqu\'au lundi 9 et je lirai votre message à mon retour.', 'auto_reply', 0.96, null],
+            'corrected' => ['Nous avons bien reçu votre candidature. Après étude, nous ne pouvons pas y donner une suite favorable.', 'auto_reply', 0.41, 'refus'],
+            default => ['Bonjour, merci pour votre candidature. Je la transmets à notre responsable technique, qui reviendra vers vous si besoin.', 'positive', 0.31, null],
+        };
+
+        return [
+            'body' => $body,
+            'predicted_label' => $label,
+            'predicted_probability' => $probability,
+            'model_version' => 'démo',
+            'predicted_at' => $receivedAt,
+            'corrected_label' => $corrected,
+            'corrected_at' => $corrected ? $receivedAt : null,
+        ];
     }
 
     /** Sent emails, replies and activity lines matching the status, so the whole story is visible. */
@@ -276,16 +307,22 @@ class DemoAccount
             $log('follow_up_sent', 'Relance envoyée (simulation de démo)', 3);
         }
         if (in_array($application->status, [ApplicationStatus::ReplyReceived, ApplicationStatus::Interview, ApplicationStatus::Negative], true)) {
+            $receivedAt = (match ($application->status) {
+                ApplicationStatus::Interview => $application->sent_at->addDays(3),
+                ApplicationStatus::Negative => $application->sent_at->addDays(4),
+                default => now()->subDays(1),
+            })->setTime(16, 20);
             $application->replies()->create([
                 'type' => ReplyType::Reply, 'sender' => $company->email,
                 'subject' => 'Re: Candidature spontanée - stage développeur web',
                 'message_id' => '<demo-reponse-'.$company->siren.'@stagepilot.test>',
-                'received_at' => (match ($application->status) {
-                    ApplicationStatus::Interview => $application->sent_at->addDays(3),
-                    ApplicationStatus::Negative => $application->sent_at->addDays(4),
-                    default => now()->subDays(1),
-                })->setTime(16, 20),
+                'received_at' => $receivedAt,
                 'draft_created' => true,
+                ...$this->demoText(match ($application->status) {
+                    ApplicationStatus::Interview => 'interview',
+                    ApplicationStatus::Negative => 'refusal',
+                    default => 'unsure',
+                }, $receivedAt),
             ]);
             $log('reply_received', 'Réponse de '.$company->name.' : brouillon de réponse préparé dans Gmail (simulation de démo)', 1);
         }

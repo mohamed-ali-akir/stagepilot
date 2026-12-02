@@ -1,18 +1,23 @@
 <?php
 
 use App\Enums\ApplicationStatus;
+use App\Enums\ReplyCategory;
 use App\Enums\ReplyType;
 use App\Enums\SentEmailType;
+use App\Jobs\ClassifyReplyJob;
 use App\Models\ActivityLog;
 use App\Models\Company;
 use App\Models\JobApplication;
 use App\Models\Reply;
 use App\Services\ApplicationSender;
 use App\Services\Mail\IncomingMessage;
+use App\Services\Ml\ClassifierException;
+use App\Services\Ml\Prediction;
 use App\Services\ReplyChecker;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 
 beforeEach(function () {
@@ -228,4 +233,55 @@ it('can undo and replay the migration of the reply text', function () {
 
     $migration->up();
     expect(Schema::hasColumn('replies', 'body'))->toBeTrue();
+});
+
+it('queues the classification of a reply and of an automatic reply, never of a bounce', function () {
+    Queue::fake();
+    $this->mailbox->inbox = [
+        new IncomingMessage('marie.durand@kiwo.test', 'Re: Candidature stage', $this->yesterday, '<r1@kiwo.test>'),
+        new IncomingMessage('info@divioseo.test', 'Réponse automatique : absent', $this->yesterday, '<r2@divioseo.test>', automatic: true),
+        new IncomingMessage('mailer-daemon@googlemail.com', 'Delivery Status Notification (Failure)', $this->yesterday, '<r3@google.com>', failedRecipients: ['info@spmi.test']),
+        new IncomingMessage('prenom.nom@haby.test', 'Re: Candidature stage', $this->yesterday, '<r4@haby.test>'),
+    ];
+    $this->mailbox->bodies = ['<r1@kiwo.test>' => 'Seriez-vous disponible mardi ?', '<r2@divioseo.test>' => 'Absente jusqu\'au 20.', '<r3@google.com>' => 'Adresse introuvable'];
+
+    app(ReplyChecker::class)->check($this->user);
+
+    $queued = Queue::pushed(ClassifyReplyJob::class)->pluck('replyId')->sort()->values()->all();
+    // Haby's reply has no text (empty): nothing to classify
+    expect($queued)->toBe([$this->kiwo->replies()->value('id'), $this->divioseo->replies()->value('id')]);
+});
+
+it('stores the prediction of a new reply, without touching its status', function () {
+    $classifier = fakeClassifier(new Prediction(ReplyCategory::Interview, 0.87, 'v-test'));
+    $this->mailbox->inbox = [new IncomingMessage('marie.durand@kiwo.test', 'Re: Candidature stage', $this->yesterday, '<r1@kiwo.test>')];
+    $this->mailbox->bodies = ['<r1@kiwo.test>' => 'Seriez-vous disponible mardi ?'];
+
+    app(ReplyChecker::class)->check($this->user);
+
+    expect($classifier->texts)->toBe(["Re: Candidature stage\nSeriez-vous disponible mardi ?"])
+        ->and($this->kiwo->replies()->sole()->predicted_label)->toBe(ReplyCategory::Interview)
+        ->and($this->kiwo->refresh()->status)->toBe(ApplicationStatus::ReplyReceived);
+});
+
+it('keeps reading replies when the classification service is down', function () {
+    fakeClassifier(failure: new ClassifierException('service de classement injoignable ou trop lent (5 s)'));
+    $this->mailbox->inbox = [
+        new IncomingMessage('marie.durand@kiwo.test', 'Re: Candidature stage', $this->yesterday, '<r1@kiwo.test>'),
+        new IncomingMessage('info@divioseo.test', 'Réponse automatique : absent', $this->yesterday, '<r2@divioseo.test>', automatic: true),
+        new IncomingMessage('mailer-daemon@googlemail.com', 'Delivery Status Notification (Failure)', $this->yesterday, '<r3@google.com>', failedRecipients: ['info@spmi.test']),
+    ];
+    $this->mailbox->bodies = ['<r1@kiwo.test>' => 'Seriez-vous disponible mardi ?', '<r2@divioseo.test>' => 'Absente jusqu\'au 20.'];
+
+    // the "sync" queue of the tests runs the job right away: its failure must not stop the check
+    $stats = app(ReplyChecker::class)->check($this->user);
+
+    expect($stats)->toBe(['replies' => 1, 'automatic' => 1, 'bounces' => 1])
+        ->and($this->kiwo->refresh()->status)->toBe(ApplicationStatus::ReplyReceived)
+        ->and($this->spmi->refresh()->status)->toBe(ApplicationStatus::DoNotContact)
+        ->and($this->kiwo->replies()->sole()->body)->toBe('Seriez-vous disponible mardi ?')
+        ->and($this->kiwo->replies()->sole()->predicted_label)->toBeNull()
+        ->and($this->mailbox->drafts)->toHaveCount(1)
+        ->and(ActivityLog::where('action', 'classification_failed')->pluck('job_application_id')->sort()->values()->all())
+        ->toBe(collect([$this->kiwo->id, $this->divioseo->id])->sort()->values()->all());
 });

@@ -133,6 +133,12 @@ erDiagram
         string sender
         string subject
         text body "nullable, texte sans la citation, 10 000 caractères max"
+        string predicted_label "nullable, entretien | positive | refus | auto_reply | autre"
+        float predicted_probability "nullable, entre 0 et 1"
+        string model_version "nullable"
+        datetime predicted_at "nullable"
+        string corrected_label "nullable, même liste, choisie par l'étudiant"
+        datetime corrected_at "nullable"
         string message_id "nullable, unique par candidature"
         datetime received_at
         bool draft_created
@@ -183,6 +189,9 @@ erDiagram
     Le même mail peut ainsi répondre à deux étudiants.
 12. Une EXPERIENCE avec `role = team` ne peut jamais être présentée comme un travail fait seul
     (« j'ai développé seul… » est refusé par le vérificateur d'accroches).
+13. Une REPLY (sauf `bounce`) peut recevoir une catégorie prédite par le service ML (`predicted_label`) : c'est
+    une aide, jamais un changement de statut. La catégorie choisie par l'étudiant (`corrected_label`) l'emporte
+    et n'est jamais redemandée au modèle ; sous `ML_REVIEW_THRESHOLD`, une prédiction non corrigée est « à vérifier ».
 
 ## MLD (modèle logique)
 
@@ -197,7 +206,7 @@ erDiagram
 - companies (**siren**, name, naf_code, activity, headcount, address, postal_code, city, latitude, longitude, website, website_proof, website_searched, email, email_note, email_searched, phone, blocked, verified_at)
 - job_applications (**id**, #user_id, #company_siren, status, priority, distance_km, hook, proof_excerpt, proof_url, hook_generated, hook_error, approved_at, sent_at, followed_up_at, notes) UNIQUE(user_id, company_siren)
 - sent_emails (**id**, #job_application_id, type, recipient, message_id UNIQUE, sent_at)
-- replies (**id**, #job_application_id, type, sender, subject, body NULL, message_id NULL, received_at, draft_created, UNIQUE (job_application_id, message_id))
+- replies (**id**, #job_application_id, type, sender, subject, body NULL, predicted_label NULL, predicted_probability NULL, model_version NULL, predicted_at NULL, corrected_label NULL, corrected_at NULL, message_id NULL, received_at, draft_created, UNIQUE (job_application_id, message_id))
 - activity_logs (**id**, #user_id, #job_application_id NULL, action, details, created_at)
 
 Modèles Eloquent : `User`, `Profile`, `Program`, `NafCode`, `Experience`, `Skill`, `Company`,
