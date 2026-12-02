@@ -16,6 +16,8 @@ use App\Services\Ml\HttpReplyClassifier;
 use App\Services\Ml\NullReplyClassifier;
 use App\Services\Ml\Prediction;
 use App\Services\Ml\ReplyClassifier;
+use App\Services\ReplyCorrector;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -382,3 +384,33 @@ it('can undo and replay the migration of the prediction columns', function () {
     $migration->up();
     expect(Schema::hasColumns('replies', $columns))->toBeTrue();
 });
+
+it('refuses, in the service itself, to correct the reply of another student', function () {
+    $owner = User::factory()->create();
+    $other = User::factory()->create();
+    $company = Company::factory()->create();
+    $application = JobApplication::factory()->sent(3)->for($owner)->create(['company_siren' => $company->siren]);
+    $reply = $application->replies()->create(['type' => ReplyType::Reply, 'sender' => 'rh@fictive.test',
+        'subject' => 'Re: Candidature', 'body' => 'Merci, nous revenons vers vous.', 'message_id' => '<z@fictive.test>',
+        'received_at' => now()]);
+
+    expect(fn () => app(ReplyCorrector::class)->correct($other, $reply, ReplyCategory::Positive))
+        ->toThrow(AuthorizationException::class);
+    expect($reply->fresh()->corrected_label)->toBeNull();
+});
+
+it('falls back to the default threshold for an empty or out-of-range value', function (?string $value, float $expected) {
+    putenv($value === null ? 'ML_REVIEW_THRESHOLD' : "ML_REVIEW_THRESHOLD=$value");
+    $_ENV['ML_REVIEW_THRESHOLD'] = $_SERVER['ML_REVIEW_THRESHOLD'] = $value;
+    $config = require base_path('config/services.php');
+
+    expect($config['ml']['review_threshold'])->toBe($expected);
+    putenv('ML_REVIEW_THRESHOLD');
+    unset($_ENV['ML_REVIEW_THRESHOLD'], $_SERVER['ML_REVIEW_THRESHOLD']);
+})->with([
+    'vide' => ['', 0.35],
+    'zéro' => ['0', 0.35],
+    'au-dessus de 1' => ['1.5', 0.35],
+    'pas un nombre' => ['beaucoup', 0.35],
+    'valide' => ['0.5', 0.5],
+]);

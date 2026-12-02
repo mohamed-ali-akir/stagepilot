@@ -25,7 +25,12 @@ return [
         // sent as "Authorization: Bearer ..." when the service asks for one
         'token' => env('ML_SERVICE_TOKEN'),
         // under this probability, the badge says « À vérifier »
-        'review_threshold' => (float) env('ML_REVIEW_THRESHOLD', 0.35),
+        // an empty or out-of-range value falls back to 0.35 (0 would hide every doubt, above 1 flag every reply)
+        'review_threshold' => (static function (mixed $value): float {
+            $threshold = is_numeric($value) ? (float) $value : 0.35;
+
+            return $threshold > 0 && $threshold <= 1 ? $threshold : 0.35;
+        })(env('ML_REVIEW_THRESHOLD')),
         // seconds: a slow service must not hold the queue (the job tries again later)
         'timeout' => (float) env('ML_SERVICE_TIMEOUT', 5),
     ],
