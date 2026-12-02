@@ -108,10 +108,14 @@ Statut : `[x]` terminé et vérifié, `[ ]` à faire. Contrat d'API figé dès m
 - Dépend de : J3
 - Effort conseillé : medium
 
-### [ ] J5 — CamemBERT (Colab)
+### [~] J5 — CamemBERT (Colab) — livré, exécution Colab à faire par l'utilisateur
 - Livrable : `02_camembert.ipynb` (même découpage, early stopping, gel des couches basses, plusieurs graines) ; l'utilisateur l'exécute sur Colab ; `ml/reports/camembert.json` et tableau comparatif intégrés.
 - Critères vérifiables : notebook valide (`nbformat`), cellules de chargement identiques à la baseline (même `splits.json`).
 - Commande de vérification : `make -C ml check` (test de validité du notebook)
+- Résultat : `stagepilot_ml/finetune.py` (boucle PyTorch explicite) testée de bout en bout sur un BERT minuscule
+  (CPU, sans téléchargement) avec transformers 5.25 ; notebook prêt pour Colab ; fichier privé `colab_bundle.jsonl`
+  produit. **Reste** : l'exécuter sur Colab (Hugging Face est inaccessible ici) et placer `camembert.json` dans
+  `ml/reports/`.
 - Dépend de : J4
 - Parallélisable avec : J6, J7
 - Effort conseillé : medium
@@ -162,6 +166,10 @@ Statut : `[x]` terminé et vérifié, `[ ]` à faire. Contrat d'API figé dès m
 - **J4 : bootstrap stratifié** pour l'intervalle de confiance (chaque classe garde son effectif ; sinon l'unique
   entretien manque dans un tiers des tirages).
 - **J4 : règles copiées telles quelles**, défauts compris (la référence est ce qui tournait vraiment).
+- **J5 : même protocole que la baseline** (le pli de validation choisit le nombre d'époques, puis réentraînement
+  sur entraînement + validation), **ensemble de 3 graines** pour le score et le test de McNemar, **règle de décision
+  fixée à l'avance** (`evaluate.choose_production_model` : gain > 0,05 et p < 0,05). Boucle PyTorch plutôt que le
+  Trainer de Transformers : chaque étape est explicable, et l'API du Trainer change entre versions.
 - **PHP 8.4 en local par Docker** (image officielle `php:8.4-cli`) : le conteneur de développement n'a que PHP 8.3 et ne peut pas télécharger les extensions `intl`, `gmp`, `zip`. Les tests locaux tournent sans elles ; la CI (PHP 8.4 complet, SQLite + MariaDB) reste la référence.
 
 ## Écarts avec le prompt d'origine (et pourquoi)

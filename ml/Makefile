@@ -21,3 +21,4 @@ leak-check:
 # Executes the notebooks (needs the real data, see docs/donnees.md). The .py file is the source, the .ipynb the result.
 notebooks:
 	cd notebooks && ../$(PY) -m jupytext --to ipynb --execute 01_baseline.py
+	cd notebooks && ../$(PY) -m jupytext --to ipynb 02_camembert.py  # not executed here: Colab (GPU)

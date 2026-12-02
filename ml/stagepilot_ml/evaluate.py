@@ -97,3 +97,16 @@ def mcnemar(truth: Sequence[str], first: Sequence[str], second: Sequence[str]) -
         return {"seul_le_premier": 0, "seul_le_second": 0, "p_value": 1.0}
     tail = sum(comb(n, k) for k in range(0, min(b, c) + 1)) / 2**n
     return {"seul_le_premier": b, "seul_le_second": c, "p_value": min(1.0, 2 * tail)}
+
+
+MIN_GAIN = 0.05  # macro-F1 points
+MAX_P_VALUE = 0.05
+
+
+def choose_production_model(baseline_macro_f1: float, candidate_macro_f1: float, p_value: float) -> str:
+    """Decision rule fixed before seeing the results: the bigger model replaces the light one only if it gains more
+    than MIN_GAIN of macro-F1 AND the difference is significant (McNemar p-value below MAX_P_VALUE), both measured on
+    the same predictions."""
+    if candidate_macro_f1 - baseline_macro_f1 > MIN_GAIN and p_value < MAX_P_VALUE:
+        return "candidat"
+    return "reference"
