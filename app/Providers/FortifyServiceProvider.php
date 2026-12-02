@@ -69,6 +69,11 @@ class FortifyServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($throttleKey);
         });
 
+        // sign-up, « mot de passe oublié » and new password (ThrottleAccountForms): 6 a minute per form and per visitor
+        RateLimiter::for('account-forms', function (Request $request) {
+            return Limit::perMinute(6)->by($request->route()?->getName().'|'.$request->ip());
+        });
+
         RateLimiter::for('passkeys', function (Request $request) {
             $credentialId = $request->input('credential.id');
 
