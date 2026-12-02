@@ -3,7 +3,7 @@
 # Uses the local PHP when it is 8.4+, otherwise the Docker image "stagepilot-php84" (official php:8.4-cli image
 # with bcmath, pcntl and pdo_mysql) when it exists. CI always uses a full PHP 8.4.
 set -euo pipefail
-cd "$(git rev-parse --show-toplevel)"
+cd "${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel)}"
 
 if command -v php >/dev/null 2>&1 && php -r 'exit(PHP_VERSION_ID >= 80400 ? 0 : 1);'; then
     exec composer "$@"
@@ -14,5 +14,5 @@ if command -v docker >/dev/null 2>&1 && docker image inspect stagepilot-php84 >/
         -v "$PWD":"$PWD" -w "$PWD" stagepilot-php84 composer "$@"
 fi
 
-echo "PHP 8.4 introuvable : installe PHP 8.4 ou construis l'image Docker stagepilot-php84 (voir ml/CLAUDE.md)." >&2
+echo "PHP 8.4 introuvable : installe PHP 8.4, ou construis l'image locale : docker build -t stagepilot-php84 -f .claude/hooks/php84.Dockerfile .claude/hooks" >&2
 exit 1

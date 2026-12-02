@@ -5,6 +5,7 @@
             "Bash(composer check)",
             "Bash(composer test)",
             "Bash(make -C ml check)",
+            "Bash(python3 ml/check.py)",
             "Bash(.claude/hooks/check.sh)",
             "Bash(.claude/hooks/composer.sh *)"
         ],
@@ -30,8 +31,8 @@
                 "hooks": [
                     {
                         "type": "command",
-                        "command": ".claude/hooks/check.sh",
-                        "timeout": 600
+                        "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/check.sh",
+                        "timeout": 1200
                     }
                 ]
             }
@@ -42,7 +43,7 @@
                 "hooks": [
                     {
                         "type": "command",
-                        "command": ".claude/hooks/format.sh"
+                        "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format.sh"
                     }
                 ]
             }
