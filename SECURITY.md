@@ -14,7 +14,7 @@ directement.
 
 1. De préférence, utilisez le signalement privé de GitHub : onglet **Security** du dépôt, puis
    **Report a vulnerability**.
-2. Sinon, écrivez à l'adresse de contact indiquée dans les
+2. Si ce bouton n'apparaît pas, écrivez à l'adresse de contact indiquée dans les
    [mentions légales](https://akir.alwaysdata.net/mentions-legales) du site, avec « Sécurité StagePilot » en objet.
 
 Merci d'indiquer :

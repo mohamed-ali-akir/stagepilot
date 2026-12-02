@@ -65,7 +65,7 @@ serveur alwaysdata, le dépôt `stage-bts` (prototype Python).
 - Dépend de : J1
 - Effort conseillé : high (contrôle d'accès, authentification, données sensibles)
 - Preuve : 335 tests verts avant toute modification ; composer audit et npm audit sans vulnérabilité ;
-  Gitleaks : 125 commits, aucun secret ; Semgrep (règles communautaires PHP, Laravel, JavaScript, secrets,
+  Gitleaks : tout l'historique, aucun secret ; Semgrep (règles communautaires PHP, Laravel, JavaScript, secrets,
   GitHub Actions) : 6 résultats, tous triés comme faux positifs.
 
 ### J3 — Corrections et tests de non-régression ✅
@@ -146,8 +146,8 @@ serveur alwaysdata, le dépôt `stage-bts` (prototype Python).
   fait taire la règle sans rien sécuriser.
 - **Outils de sécurité épinglés dans `.github/security/`** (Dockerfile et requirements.txt), sur le modèle de
   `.github/mariadb/Dockerfile`, pour que Dependabot les suive.
-- **Seuil ZAP : risque « High ».** ZAP n'a pas de niveau « critique » ; composer audit bloque sur `high` et
-  `critical`, npm audit avec `--audit-level=high`, Gitleaks sur tout secret, Semgrep sur la gravité `ERROR`.
+- **Seuil ZAP : risque « High ».** ZAP n'a pas de niveau « critique » ; composer audit et npm audit bloquent sur
+  `high` et `critical` (et Composer sur un avis sans gravité), Gitleaks sur tout secret, Semgrep sur `ERROR`.
 
 ## Écarts avec le prompt d'origine (et pourquoi)
 

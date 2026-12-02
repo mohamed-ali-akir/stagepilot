@@ -140,7 +140,7 @@ vulnérabilité : [SECURITY.md](SECURITY.md).
 - **API** : CORS fermé par défaut, jetons limités à un an au plus.
 
 **Pipeline DevSecOps** ([`.github/workflows/security.yml`](.github/workflows/security.yml)) : à chaque pull
-request, à chaque push sur `main` et chaque lundi, quatre contrôles tournent et bloquent sur une faille haute
+request, à chaque push sur `main` et chaque lundi, quatre contrôles tournent et échouent sur une faille haute
 ou critique. Leurs rapports sont publiés en artefacts.
 
 | Contrôle | Outil | Ce qu'il cherche |
@@ -195,7 +195,7 @@ Mise en ligne (alwaysdata) : [deploy/README.md](deploy/README.md).
 ## Tests et qualité
 
 ```bash
-php artisan test        # 400 tests Pest (Gmail, les IA et le DNS sont simulés)
+php artisan test        # 400+ tests Pest (Gmail, les IA et le DNS sont simulés)
 composer lint:check     # style de code (Laravel Pint)
 composer types:check    # analyse statique (PHPStan / Larastan, niveau 7)
 ```
