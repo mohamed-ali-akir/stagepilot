@@ -303,6 +303,9 @@ class Onboarding extends Component
     public function _startUpload(string $name, array $fileInfo, bool $isMultiple): void
     {
         if ($this->refuseInDemo()) {
+            // ends the « envoi du fichier… » state the browser started
+            $this->dispatch('upload:errored', name: $name)->self();
+
             return;
         }
         $this->startTemporaryUpload($name, $fileInfo, $isMultiple);

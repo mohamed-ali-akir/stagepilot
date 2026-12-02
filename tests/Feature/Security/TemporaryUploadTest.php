@@ -23,7 +23,9 @@ it('never gives an upload address to the demo account', function () {
     Livewire::actingAs(app(DemoAccount::class)->reset())
         ->test(Onboarding::class)
         ->call('_startUpload', 'cv', [['name' => 'cv.pdf', 'size' => 1000, 'type' => 'application/pdf']], false)
-        ->assertNotDispatched('upload:generatedSignedUrl');
+        ->assertNotDispatched('upload:generatedSignedUrl')
+        // the browser is told the upload was refused, so that its « envoi du fichier… » state ends
+        ->assertDispatched('upload:errored');
 });
 
 it('still gives one to a student', function () {
