@@ -10,10 +10,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property ReplyType $type
+ * @property string|null $body text of the reply, quoted part removed (null: never downloaded)
  * @property CarbonImmutable|null $received_at
  * @property bool $draft_created
  */
-#[Fillable(['job_application_id', 'type', 'sender', 'subject', 'message_id', 'received_at', 'draft_created'])]
+#[Fillable(['job_application_id', 'type', 'sender', 'subject', 'body', 'message_id', 'received_at', 'draft_created'])]
 class Reply extends Model
 {
     protected function casts(): array

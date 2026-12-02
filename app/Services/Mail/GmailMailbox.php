@@ -11,6 +11,7 @@ use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 use Webklex\PHPIMAP\Client;
 use Webklex\PHPIMAP\ClientManager;
+use Webklex\PHPIMAP\IMAP;
 use Webklex\PHPIMAP\Message;
 
 /**
@@ -23,6 +24,9 @@ class GmailMailbox implements Mailbox
 
     /** A delivery error bigger than this (original email and CV attached...) is not downloaded. */
     public const MAX_BOUNCE_BYTES = 1_000_000;
+
+    /** A reply bigger than this (attachments...) is not downloaded: its text is stored as ''. */
+    public const MAX_BODY_BYTES = 500_000;
 
     private const EMAIL = '/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/';
 
@@ -50,10 +54,11 @@ class GmailMailbox implements Mailbox
         try {
             $inbox = $client->getFolderByPath('INBOX');
             // Headers only, for the MAX_MESSAGES most recent messages: the body is downloaded later, and only for
-            // a delivery error that needs it (see toIncoming()). Without these limits, a full mailbox could fill
-            // the memory of the worker.
-            $found = $inbox->query()->whereSince($since->copy()->subDay())->leaveUnread()->setFetchBody(false)
-                ->setFetchOrderDesc()->limit(self::MAX_MESSAGES)->get();
+            // a delivery error that needs it (see toIncoming()) or a reply linked to an application (fetchBody()).
+            // Without these limits, a full mailbox could fill the memory of the worker.
+            // Messages are numbered by UID, which stays the same between two connections (fetchBody()).
+            $found = $inbox->query()->setSequence(IMAP::ST_UID)->whereSince($since->copy()->subDay())->leaveUnread()
+                ->setFetchBody(false)->setFetchOrderDesc()->limit(self::MAX_MESSAGES)->get();
             foreach ($found as $message) {
                 $messages[] = $this->toIncoming($message);
             }
@@ -63,6 +68,35 @@ class GmailMailbox implements Mailbox
 
         // read from the most recent, handled from the oldest, like the mailbox
         return array_reverse($messages);
+    }
+
+    public function fetchBody(User $user, IncomingMessage $message): string
+    {
+        $this->refuseDemo($user);
+        if ($message->uid === null) {
+            throw new \RuntimeException('message sans identifiant IMAP');
+        }
+
+        $client = $this->imap($user->email, (string) $user->gmail_app_password);
+        try {
+            $inbox = $client->getFolderByPath('INBOX') ?? throw new \RuntimeException('boîte de réception introuvable');
+            $found = $inbox->query()->setSequence(IMAP::ST_UID)->leaveUnread()->setFetchBody(false)->getMessageByUid($message->uid);
+            // never the text of another email: the UID must still point to the reply that was read
+            $messageId = $this->headers($found)['message-id'] ?? '';
+            if ((is_array($messageId) ? (string) reset($messageId) : (string) $messageId) !== $message->messageId) {
+                throw new \RuntimeException('le message a changé dans la boîte');
+            }
+            if ((int) $found->get('size') > self::MAX_BODY_BYTES) {
+                return '';
+            }
+
+            $found->parseBody();
+            $text = trim($found->getTextBody()) !== '' ? $found->getTextBody() : ReplyText::fromHtml($found->getHTMLBody());
+
+            return ReplyText::clean($text);
+        } finally {
+            $client->disconnect();
+        }
     }
 
     public function saveDraft(User $user, string $to, string $subject, string $body, string $inReplyTo): void
@@ -147,10 +181,19 @@ class GmailMailbox implements Mailbox
         ]);
     }
 
+    /**
+     * Decoded headers, names in lower case (« Message-Id », « In-reply-to », « REFERENCES » are all valid).
+     *
+     * @return array<string, string|list<string>>
+     */
+    private function headers(Message $message): array
+    {
+        return array_change_key_case(iconv_mime_decode_headers((string) $message->getHeader()?->raw, ICONV_MIME_DECODE_CONTINUE_ON_ERROR, 'UTF-8') ?: [], CASE_LOWER);
+    }
+
     private function toIncoming(Message $message): IncomingMessage
     {
-        // header names are case-insensitive (« Message-Id », « In-reply-to », « REFERENCES » are all valid)
-        $headers = array_change_key_case(iconv_mime_decode_headers($message->getHeader()->raw, ICONV_MIME_DECODE_CONTINUE_ON_ERROR, 'UTF-8') ?: [], CASE_LOWER);
+        $headers = $this->headers($message);
         $first = fn ($value) => is_array($value) ? (string) reset($value) : (string) $value;
 
         $from = $first($headers['from'] ?? '');
@@ -175,6 +218,7 @@ class GmailMailbox implements Mailbox
             automatic: IncomingMessage::looksAutomatic($subject, $headers),
             failedRecipients: [],
             replyTo: strtolower($replyTo[0] ?? ''),
+            uid: $message->getSequenceId(),
         );
         if (! empty($headers['x-failed-recipients'])) {
             preg_match_all(self::EMAIL, $first($headers['x-failed-recipients']), $f);

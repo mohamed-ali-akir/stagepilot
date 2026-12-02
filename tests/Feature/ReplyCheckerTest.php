@@ -3,6 +3,7 @@
 use App\Enums\ApplicationStatus;
 use App\Enums\ReplyType;
 use App\Enums\SentEmailType;
+use App\Models\ActivityLog;
 use App\Models\Company;
 use App\Models\JobApplication;
 use App\Models\Reply;
@@ -12,6 +13,7 @@ use App\Services\ReplyChecker;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 beforeEach(function () {
     onAWeekday();
@@ -163,4 +165,67 @@ it('can undo the Message-ID migration while no two applications share one, and r
     $this->spmi->replies()->create(['type' => ReplyType::Reply, 'sender' => 'a@spmi.test', 'message_id' => '<x@kiwo.test>', 'received_at' => now()]);
     expect(fn () => $migration->down())->toThrow(RuntimeException::class, 'Retour impossible')
         ->and(Reply::count())->toBe(2);
+});
+
+it('keeps the text of a reply and of an automatic reply, once', function () {
+    $this->mailbox->inbox = [
+        new IncomingMessage('marie.durand@kiwo.test', 'Re: Candidature stage', $this->yesterday, '<r1@kiwo.test>', uid: 11),
+        new IncomingMessage('info@divioseo.test', 'Réponse automatique : absent', $this->yesterday, '<r2@divioseo.test>', automatic: true, uid: 12),
+    ];
+    $this->mailbox->bodies = ['<r1@kiwo.test>' => 'Seriez-vous disponible mardi pour un appel ?', '<r2@divioseo.test>' => 'Je suis absente jusqu\'au 20 octobre.'];
+
+    app(ReplyChecker::class)->check($this->user);
+    app(ReplyChecker::class)->check($this->user);
+
+    expect($this->kiwo->replies()->value('body'))->toBe('Seriez-vous disponible mardi pour un appel ?')
+        ->and($this->divioseo->replies()->value('body'))->toBe('Je suis absente jusqu\'au 20 octobre.')
+        ->and($this->mailbox->bodyRequests)->toBe(['<r1@kiwo.test>', '<r2@divioseo.test>']);
+});
+
+it('stores an empty text as empty, not as missing', function () {
+    $this->mailbox->inbox = [new IncomingMessage('marie.durand@kiwo.test', 'Re: Candidature stage', $this->yesterday, '<r1@kiwo.test>')];
+
+    app(ReplyChecker::class)->check($this->user);
+
+    expect($this->kiwo->replies()->value('body'))->toBe('');
+});
+
+it('never downloads the text of an unlinked email nor of a delivery error', function () {
+    $this->mailbox->inbox = [
+        new IncomingMessage('news@ailleurs.test', 'Notre newsletter', $this->yesterday, '<n1@ailleurs.test>'),
+        new IncomingMessage('mailer-daemon@googlemail.com', 'Delivery Status Notification (Failure)', $this->yesterday, '<b1@google.com>', failedRecipients: ['info@spmi.test']),
+        new IncomingMessage('boss@refus.test', 'Re: Candidature stage', $this->yesterday, '<r5@refus.test>'),
+    ];
+
+    app(ReplyChecker::class)->check($this->user);
+
+    expect($this->mailbox->bodyRequests)->toBe([])
+        ->and($this->spmi->replies()->sole()->body)->toBeNull();
+});
+
+it('keeps the reply and its status when its text cannot be downloaded', function () {
+    $this->mailbox->inbox = [new IncomingMessage('marie.durand@kiwo.test', 'Re: Candidature stage', $this->yesterday, '<r1@kiwo.test>')];
+    $this->mailbox->bodyFailure = new RuntimeException('connexion IMAP perdue');
+
+    $stats = app(ReplyChecker::class)->check($this->user);
+
+    expect($stats['replies'])->toBe(1)
+        ->and($this->kiwo->refresh()->status)->toBe(ApplicationStatus::ReplyReceived)
+        ->and($this->kiwo->replies()->sole()->body)->toBeNull()
+        ->and($this->mailbox->drafts)->toHaveCount(1)
+        ->and(ActivityLog::where('action', 'body_failed')->where('job_application_id', $this->kiwo->id)->value('details'))->toBe('connexion IMAP perdue');
+});
+
+it('can undo and replay the migration of the reply text', function () {
+    // DDL inside the test transaction: only SQLite rolls it back
+    if (DB::getDriverName() !== 'sqlite') {
+        $this->markTestSkipped('SQLite seulement');
+    }
+    $migration = require database_path('migrations/2026_12_02_100000_add_body_to_replies_table.php');
+
+    $migration->down();
+    expect(Schema::hasColumn('replies', 'body'))->toBeFalse();
+
+    $migration->up();
+    expect(Schema::hasColumn('replies', 'body'))->toBeTrue();
 });
