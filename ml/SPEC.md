@@ -140,12 +140,33 @@ Statut : `[x]` terminé et vérifié, `[ ]` à faire. Contrat d'API figé dès m
 - Parallélisable avec : J5, J6
 - Effort conseillé : high (schéma, file d'attente, droits)
 
-### [ ] J8 — Mise en ligne et livrables
+### [~] J8 — Mise en ligne et livrables — livrables faits ; mise en ligne du service à faire par l'utilisateur
 - Livrable : procédure alwaysdata (site Python + stockage du modèle hors Git), `ml/README.md`, schéma Mermaid, `APPRENDRE.md` complété, PR.
 - Critères vérifiables : tous les critères de « terminé » repassés avec preuve.
 - Commande de vérification : `composer check` + CI verte sur la PR
 - Dépend de : J1 à J7
 - Effort conseillé : medium
+
+## Bilan de clôture (critères de « terminé », avec preuve)
+
+| # | Critère | État | Preuve |
+|---|---|---|---|
+| 1 | `composer check` passe | fait | `composer test` : 413 tests Pest, Pint et PHPStan verts ; `ml/check.py` : ruff, mypy, 132 tests pytest verts |
+| 2 | CI verte sur la PR | à confirmer | workflows `tests` et `ml` déclenchés par la PR |
+| 3 | seules des données synthétiques et la doc sont versionnées dans `ml/data` | fait | `git ls-files ml/data` : `synthetic/`, `splits.json`, `.gitkeep` ; test `test_socle.py` |
+| 4 | contrôle de fuite à zéro | fait | `make -C ml leak-check` : aucune fuite (91 réponses, fichiers publiés compris) ; historique de la branche scanné |
+| 5 | notebooks exécutés avec le même découpage | partiel | 01 exécuté ; 02 prêt et testé sur un BERT minuscule, **à exécuter sur Colab** |
+| 6 | macro-F1 baseline / CamemBERT / règles sur vraies données | partiel | règles 0,27, baseline 0,61 ; **CamemBERT après Colab** |
+| 7 | le service répond à `/health` et `/predict`, la CI le vérifie | fait (local) | tests pytest du service, uvicorn + curl en local, job CI `service` ; **mise en ligne à faire** |
+| 8 | job, badge, « à vérifier », correction | fait | tests Pest `ReplyClassificationTest`, `ReplyCheckerTest` |
+| 9 | PR ouverte | fait | voir la PR de `ml/classification-reponses` |
+
+Points bloqués, avec les options :
+- **CamemBERT** : Hugging Face est inaccessible depuis le conteneur de développement. Options : l'exécuter sur Colab
+  (prévu, environ 45 min) ; ou autoriser `huggingface.co` dans l'environnement et l'entraîner ici sur CPU (plusieurs
+  heures).
+- **Mise en ligne du service** : la documentation d'alwaysdata n'était pas accessible et aucun accès au serveur
+  n'existe depuis cette session. La procédure (`deploy/README.md`) signale les points à vérifier dans le panneau.
 
 ## Décisions prises (et pourquoi)
 

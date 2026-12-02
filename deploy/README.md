@@ -78,8 +78,8 @@ Pour couper le déploiement automatique : supprimer le secret (et la ligne `gith
 Le service FastAPI de `ml/service` classe chaque nouvelle réponse (badge dans « Candidatures »). Tant que
 `ML_SERVICE_URL` est vide, rien ne change sur le site. Détails, résultats et limites : [ml/README.md](../ml/README.md).
 
-Il ne dépend que de FastAPI (aucun scikit-learn en production) : environ 30 Mo d'environnement Python, un modèle de
-4 Mo, 40 Mo de mémoire. **À vérifier dans le panneau alwaysdata avant de commencer** (non vérifié pendant le
+Il ne dépend que de FastAPI (aucun scikit-learn en production) : un modèle de 4 Mo et environ 40 Mo de mémoire
+(mesures faites en local). **À vérifier dans le panneau alwaysdata avant de commencer** (non vérifié pendant le
 développement, la documentation d'alwaysdata n'était pas accessible) : l'espace disque restant de l'offre gratuite,
 le type de site qui permet de lancer une commande (« Programme utilisateur » ou site Python ASGI) et les noms des
 variables d'adresse et de port qu'il fournit.
@@ -87,6 +87,7 @@ variables d'adresse et de port qu'il fournit.
 1. **Le code et les dépendances** (depuis PowerShell, dans le dépôt) :
 
    ```powershell
+   ssh alwaysdata "mkdir -p stagepilot-ml/models"
    scp -r ml/service ml/stagepilot_ml akir@ssh-akir.alwaysdata.net:stagepilot-ml/
    ssh alwaysdata "cd stagepilot-ml && python3 -m venv .venv && .venv/bin/pip install -r service/requirements.txt"
    ```
@@ -107,8 +108,15 @@ variables d'adresse et de port qu'il fournit.
    .venv/bin/uvicorn service.app:app --host <adresse fournie> --port <port fourni>
    ```
 
-   Variables d'environnement du site : `MODEL_PATH=/home/akir/stagepilot-ml/models/model.json` et `ML_API_TOKEN`
-   (un long secret : `python -c "import secrets; print(secrets.token_urlsafe(32))"`). Sans `ML_API_TOKEN`, le service
+   Variables d'environnement du site : `MODEL_PATH=/home/akir/stagepilot-ml/models/model.json` et `ML_API_TOKEN`,
+   un long secret créé dans PowerShell et gardé dans une variable (il resservira à l'étape 5) :
+
+   ```powershell
+   $token = py -c "import secrets; print(secrets.token_urlsafe(32))"
+   Set-Clipboard $token   # à coller dans le champ ML_API_TOKEN du site, sans l'afficher
+   ```
+
+   Sans `ML_API_TOKEN`, le service
    refuse de classer (503) : il ne reste jamais ouvert à tout Internet.
 
 4. **Vérifier** : `curl https://<adresse>/health` doit répondre `{"status":"ok","model_version":"tfidf-lr-…"}`.
@@ -117,10 +125,11 @@ variables d'adresse et de port qu'il fournit.
 
    ```powershell
    'https://<adresse du service>' | ssh alwaysdata "cd stagepilot && php deploy/set_env.php ML_SERVICE_URL && php artisan optimize"
-   $token | ssh alwaysdata "cd stagepilot && php deploy/set_env.php ML_SERVICE_TOKEN && php artisan optimize"
+   $token | ssh alwaysdata "cd stagepilot && php deploy/set_env.php ML_SERVICE_TOKEN && php artisan optimize"; Remove-Variable token
    ssh alwaysdata "cd stagepilot && php artisan ml:classify-replies"   # classe les réponses déjà reçues
    ```
 
 **Mettre à jour le modèle** (après des corrections dans StagePilot) : `php artisan ml:export-replies` sur le serveur,
 copier `ml/data/raw/replies.jsonl` sur le PC (jamais dans Git), puis `anonymize`, `label import-corrections`,
-`make notebooks` et `make model` (voir `ml/README.md`), renvoyer `model.json`, redémarrer le site.
+`make notebooks`, `make model` et **`make leak-check` avant tout commit** des notebooks et rapports (voir
+`ml/README.md`, « Reproduire »), renvoyer `model.json`, redémarrer le site.
