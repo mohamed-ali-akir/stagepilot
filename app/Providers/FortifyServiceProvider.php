@@ -87,13 +87,19 @@ class FortifyServiceProvider extends ServiceProvider
             fn (): string => route('password.reset', ['token' => $token, 'email' => $user->getEmailForPasswordReset()]),
         ));
 
-        VerifyEmail::createUrlUsing(fn (User $user): string => self::withSiteAddress(
-            fn (): string => URL::temporarySignedRoute(
+        // This link is signed, and the signature is checked against the address the application sees when the
+        // click comes back. Behind a proxy that hides HTTPS, that address is http://…: the link is therefore
+        // signed for the address of this request, then written with APP_URL. With a forged Host header the
+        // signature matches nothing on the real site, and the link simply does not work.
+        VerifyEmail::createUrlUsing(function (User $user): string {
+            $signed = URL::temporarySignedRoute(
                 'verification.verify',
                 now()->addMinutes((int) config('auth.verification.expire', 60)),
                 ['id' => $user->getKey(), 'hash' => sha1($user->getEmailForVerification())],
-            ),
-        ));
+            );
+
+            return rtrim((string) config('app.url'), '/').Str::after($signed, rtrim(URL::to('/'), '/'));
+        });
     }
 
     /**
