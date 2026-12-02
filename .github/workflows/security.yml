@@ -1,0 +1,248 @@
+name: security
+
+# DevSecOps pipeline: static analysis, known vulnerabilities, leaked secrets and a dynamic scan.
+# Each job fails on a HIGH or CRITICAL finding and always publishes its report as an artifact.
+# Nothing here ever touches the production site: the dynamic scan targets the application started inside the job.
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  # every Monday: a new vulnerability can be published in a package without any commit here
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # SAST: Semgrep reads the code without running it (injections, XSS, weak crypto, risky configuration...).
+  semgrep:
+    name: Static analysis (Semgrep)
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Semgrep
+        run: |
+          python3 -m venv "$RUNNER_TEMP/semgrep"
+          "$RUNNER_TEMP/semgrep/bin/pip" install --quiet --requirement .github/security/requirements.txt
+
+      # PHP, Laravel, JavaScript and OWASP Top 10 rule sets of the Semgrep registry.
+      # A finding judged a false positive is silenced in the code with a "nosemgrep" comment that says why.
+      - name: Scan
+        run: |
+          mkdir -p reports
+          "$RUNNER_TEMP/semgrep/bin/semgrep" scan \
+            --config p/php --config r/php.laravel --config p/javascript --config p/owasp-top-ten \
+            --metrics=off --disable-version-check \
+            --exclude vendor --exclude node_modules --exclude public/build --exclude tests \
+            --json-output=reports/semgrep.json --sarif-output=reports/semgrep.sarif
+
+      - name: Fail on high or critical findings
+        run: |
+          jq -r '.results[] | "\(.extra.severity)\t\(.check_id)\t\(.path):\(.start.line)"' reports/semgrep.json | sort
+          blocking=$(jq '[.results[] | select(.extra.severity | ascii_upcase | IN("ERROR", "HIGH", "CRITICAL"))] | length' reports/semgrep.json)
+          echo "Semgrep: $(jq '.results | length' reports/semgrep.json) finding(s), $blocking high or critical." | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$blocking" -eq 0
+
+      - name: Publish the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: semgrep-report
+          path: reports/
+          if-no-files-found: warn
+
+  # SCA: known vulnerabilities in the locked PHP and JavaScript packages.
+  dependencies:
+    name: Dependencies (composer audit + npm audit)
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2.40.0
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      # The exit code is not used: the JSON report is read below, so that both audits always run and are published.
+      - name: Composer audit
+        run: |
+          mkdir -p reports
+          composer audit --locked --format=json > reports/composer-audit.json || true
+          jq -e 'has("advisories")' reports/composer-audit.json > /dev/null
+
+      - name: npm audit
+        run: |
+          npm audit --json > reports/npm-audit.json || true
+          jq -e '.metadata.vulnerabilities | has("high")' reports/npm-audit.json > /dev/null
+
+      # An advisory without a severity is counted as blocking: unknown is not the same as harmless.
+      - name: Fail on high or critical vulnerabilities
+        run: |
+          composer=$(jq '[.advisories[]?[]? | select((.severity // "unknown") | ascii_downcase | IN("high", "critical", "unknown"))] | length' reports/composer-audit.json)
+          npm=$(jq '.metadata.vulnerabilities.high + .metadata.vulnerabilities.critical' reports/npm-audit.json)
+          {
+            echo "Composer: $(jq '[.advisories[]?[]?] | length' reports/composer-audit.json) advisory(ies), $composer high, critical or unrated."
+            echo "npm: $(jq '.metadata.vulnerabilities.total' reports/npm-audit.json) vulnerability(ies), $npm high or critical."
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$composer" -eq 0 && test "$npm" -eq 0
+
+      - name: Publish the reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dependency-audit-reports
+          path: reports/
+          if-no-files-found: warn
+
+  # Secrets: API keys, passwords or tokens committed by mistake, in the current files and in the whole history.
+  secrets:
+    name: Secrets (Gitleaks, full history)
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+
+    steps:
+      # fetch-depth 0: every commit of every branch, a secret removed by a later commit is still in the history
+      - name: Checkout code with its history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Read the Gitleaks image
+        id: image
+        run: |
+          image=$(sed -n 's/^FROM //p' .github/security/gitleaks/Dockerfile)
+          [[ "$image" =~ ^zricethezav/gitleaks:v[0-9.]+@sha256:[0-9a-f]{64}$ ]]
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+
+      # Any secret is blocking, whatever its kind: Gitleaks exits with 1 as soon as it finds one.
+      # The values are hidden in the report (--redact). The container runs as the runner's user to write it.
+      - name: Scan
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+        run: |
+          mkdir -p reports
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*' \
+            -v "$PWD:/repo" "$IMAGE" \
+            git /repo --log-opts="--all" --redact --no-banner \
+            --report-format sarif --report-path /repo/reports/gitleaks.sarif
+
+      - name: Publish the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gitleaks-report
+          path: reports/
+          if-no-files-found: warn
+
+  # DAST: OWASP ZAP browses the running application like a visitor and reads its answers (headers, cookies,
+  # forms...). "Baseline" is the passive scan: it attacks nothing. The target is the application started below,
+  # with an empty SQLite database, on the runner itself. Never the production site.
+  zap:
+    name: Dynamic scan (OWASP ZAP baseline)
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    env:
+      TARGET: http://127.0.0.1:8000
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2.40.0
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: Read the ZAP image
+        id: image
+        run: |
+          image=$(sed -n 's/^FROM //p' .github/security/zap/Dockerfile)
+          [[ "$image" =~ ^zaproxy/zap-stable:[0-9.]+@sha256:[0-9a-f]{64}$ ]]
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+
+      # .env from .env.example, application key, SQLite database, migrations, CSS / JS build
+      - name: Setup Application
+        run: composer setup
+
+      # Scanned as it runs online: production mode, no debug page. The demo account lets ZAP see the pages
+      # behind the login (its data is fictional). Mail goes to the log, nothing is sent.
+      - name: Configure the application like production
+        run: |
+          echo production | php deploy/set_env.php APP_ENV
+          echo false | php deploy/set_env.php APP_DEBUG
+          echo "$TARGET" | php deploy/set_env.php APP_URL
+          php artisan db:seed --class=ReferenceDataSeeder --force
+          php artisan stagepilot:demo-reset
+
+      - name: Start the application
+        run: |
+          php artisan serve --host=127.0.0.1 --port=8000 > storage/logs/serve.log 2>&1 &
+          curl --silent --show-error --fail --retry 30 --retry-delay 1 --retry-connrefused --output /dev/null "$TARGET/up"
+
+      # -m 2: the spider follows links for 2 minutes at most. -I: warnings do not change the exit code, the
+      # threshold is applied below on the JSON report.
+      - name: Scan
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+        run: |
+          mkdir -p reports/zap && chmod 777 reports/zap
+          docker run --rm --network host -v "$PWD/reports/zap:/zap/wrk:rw" "$IMAGE" \
+            zap-baseline.py -t "$TARGET" -m 2 -I -J zap-report.json -r zap-report.html -w zap-report.md
+
+      # ZAP rates each alert Informational, Low, Medium or High (riskcode 0 to 3): High is its top level.
+      - name: Fail on high risk alerts
+        run: |
+          report=reports/zap/zap-report.json
+          jq -r '.site[].alerts[] | "\(.riskdesc)\t\(.pluginid)\t\(.alert)"' "$report" | sort
+          pages=$(jq '[.site[].alerts[].instances[]?.uri] | unique | length' "$report")
+          high=$(jq '[.site[].alerts[] | select((.riskcode | tonumber) >= 3)] | length' "$report")
+          echo "ZAP: $(jq '[.site[].alerts[]] | length' "$report") alert(s) on $pages address(es), $high high risk." | tee -a "$GITHUB_STEP_SUMMARY"
+          # a scan that saw nothing proves nothing: the application did not answer
+          test "$pages" -gt 0
+          test "$high" -eq 0
+
+      - name: Publish the reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zap-report
+          path: |
+            reports/zap/
+            storage/logs/serve.log
+          if-no-files-found: warn

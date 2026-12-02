@@ -45,3 +45,20 @@ updates:
     ignore:
       - dependency-name: "mariadb"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+
+  # Tools of the security workflow (.github/workflows/security.yml): Semgrep, and the Gitleaks and ZAP images.
+  - package-ecosystem: "pip"
+    directory: "/.github/security"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 5
+
+  - package-ecosystem: "docker"
+    directories:
+      - "/.github/security/gitleaks"
+      - "/.github/security/zap"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 5
