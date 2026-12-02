@@ -213,6 +213,15 @@ it('never gives the text of another email when the UID changed', function () use
     $other->shouldNotHaveReceived('parseBody');
 });
 
+it('refuses to download the text of a reply without Message-ID, before connecting', function () {
+    $incoming = incomingReply(1);
+    $incoming->messageId = '';
+
+    // no IMAP double: the refusal must come before any connection to Gmail
+    expect(fn () => (new GmailMailbox)->fetchBody(User::factory()->create(), $incoming))
+        ->toThrow(RuntimeException::class, 'sans Message-ID');
+});
+
 it('never downloads a text for the demo account', function () {
     $demo = User::factory()->create(['is_demo' => true]);
 

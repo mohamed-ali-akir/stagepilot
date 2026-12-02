@@ -50,14 +50,22 @@ class ReplyText
     /** Text of an HTML email: one line per block, quoted blocks marked with ">", entities decoded. */
     public static function fromHtml(string $html): string
     {
-        $html = (string) preg_replace('#<(head|style|script)\b[^>]*>.*?</\1\s*>#isu', '', $html);
+        // invalid UTF-8 would make every /u pattern fail: cleaned first
+        $html = mb_scrub($html, 'UTF-8');
+        $html = self::replace('#<(head|style|script)\b[^>]*>.*?</\1\s*>#isu', '', $html);
         // spaces and line breaks of the HTML source mean nothing: the tags give the lines
-        $html = (string) preg_replace('/\s+/u', ' ', $html);
-        $html = (string) preg_replace('#<blockquote\b[^>]*>#iu', "\n> ", $html);
-        $html = (string) preg_replace('#<br\s*/?>|</(p|div|li|tr|h[1-6]|blockquote|table)\s*>#iu', "\n", $html);
+        $html = self::replace('/\s+/u', ' ', $html);
+        $html = self::replace('#<blockquote\b[^>]*>#iu', "\n> ", $html);
+        $html = self::replace('#<br\s*/?>|</(p|div|li|tr|h[1-6]|blockquote|table)\s*>#iu', "\n", $html);
         $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
         return implode("\n", array_map('trim', explode("\n", $text)));
+    }
+
+    /** preg_replace that keeps the text unchanged when PCRE gives up (backtrack limit on a huge email). */
+    private static function replace(string $pattern, string $replacement, string $subject): string
+    {
+        return preg_replace($pattern, $replacement, $subject) ?? $subject;
     }
 
     /** @param  list<string>  $lines */
