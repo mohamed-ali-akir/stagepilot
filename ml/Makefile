@@ -2,7 +2,7 @@
 PY ?= .venv/bin/python
 SPACY_MODEL_URL = https://github.com/explosion/spacy-models/releases/download/fr_core_news_md-3.8.0/fr_core_news_md-3.8.0-py3-none-any.whl
 
-.PHONY: install check leak-check notebooks
+.PHONY: install check leak-check notebooks model serve
 
 install:
 	python3 -m venv .venv
@@ -22,3 +22,11 @@ leak-check:
 notebooks:
 	cd notebooks && ../$(PY) -m jupytext --to ipynb --execute 01_baseline.py
 	cd notebooks && ../$(PY) -m jupytext --to ipynb 02_camembert.py  # not executed here: Colab (GPU)
+
+# Production model (synthetic + real replies) -> models/model.json (not versioned) + reports/model_metadata.json.
+model:
+	$(PY) -m stagepilot_ml.export_model
+
+# The classification service on http://127.0.0.1:8000 (MODEL_PATH, ML_API_TOKEN: see service/app.py).
+serve:
+	$(PY) -m uvicorn service.app:app --port 8000

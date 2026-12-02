@@ -40,14 +40,16 @@ PLACEHOLDERS: Final = (
 )
 
 EMAIL_RE: Final = re.compile(
-    r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"
+    # local part bounded to 64 characters (the limit of the standard): no slow backtracking on a long word
+    r"[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+"
     # written to fool robots: "prenom.nom [at] societe [dot] fr", "x (at) y.fr"
-    r"|[\w.+-]+\s?[\[(]\s?(?:at|arobase)\s?[\])]\s?[\w-]+(?:\s?[\[(]\s?(?:dot|point)\s?[\])]\s?[\w-]+|\.[\w-]+)+",
+    r"|[\w.+-]{1,64}\s?[\[(]\s?(?:at|arobase)\s?[\])]\s?[\w-]+(?:\s?[\[(]\s?(?:dot|point)\s?[\])]\s?[\w-]+|\.[\w-]+)+",
     re.UNICODE | re.IGNORECASE,
 )
 URL_RE: Final = re.compile(
     r"\b(?:https?://|www\.)[^\s<>\"')\]]+"
-    r"|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:fr|com|net|org|eu|io|info|biz|pro|tech|bzh|be|ch|lu|de|uk|it|es|nl|ca|co|dev|app|ai|me|cloud|digital|agency|studio|xyz|online|site|re)\b(?:/[^\s<>\"')\]]*)?",
+    # bare domain: at most 7 labels of at most 63 characters (DNS limit), so that "a.a.a.a…" stays fast
+    r"|\b[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){0,6}\.(?:fr|com|net|org|eu|io|info|biz|pro|tech|bzh|be|ch|lu|de|uk|it|es|nl|ca|co|dev|app|ai|me|cloud|digital|agency|studio|xyz|online|site|re)\b(?:/[^\s<>\"')\]]*)?",
     re.IGNORECASE,
 )
 PHONE_RE: Final = re.compile(
@@ -72,7 +74,7 @@ POSTBOX_RE: Final = re.compile(r"\b(?:B\.?\s?P\.?|CS|BP)\s?\d{2,6}\b")
 VAT_RE: Final = re.compile(r"\bFR\s?\d{2}\s?\d{3}\s?\d{3}\s?\d{3}\b")
 NUMBER_RE: Final = re.compile(r"\b\d{3}\s?\d{3}\s?\d{3}(?:\s?\d{5})?\b|\b\d{7,}\b")
 # what is left of an address once its domain was replaced: "jean.dupont@<ENTREPRISE>.fr"
-EMAIL_REST_RE: Final = re.compile(r"[\w.+-]+@<[A-Z]+>(?:\.[\w-]+)*|[\w.+-]+(?=<mailto:)")
+EMAIL_REST_RE: Final = re.compile(r"[\w.+-]{1,64}@<[A-Z]+>(?:\.[\w-]+)*|[\w.+-]{1,64}(?=<mailto:)")
 
 # Capitalised words that spaCy sometimes takes for people, organisations or places in emails.
 NER_STOPWORDS: Final = frozenset(

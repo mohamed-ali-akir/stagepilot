@@ -1,0 +1,10 @@
+# Only the code the service needs goes into the image: never data, models or the virtual environment.
+*
+!stagepilot_ml/__init__.py
+!stagepilot_ml/config.py
+!stagepilot_ml/io.py
+!stagepilot_ml/anonymize.py
+!service/__init__.py
+!service/app.py
+!service/predictor.py
+!service/requirements.txt
