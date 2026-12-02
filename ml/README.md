@@ -6,7 +6,9 @@ une catégorie (**entretien**, **intérêt**, **refus**, **réponse automatique*
 
 Ce dossier contient toute la démarche : données réelles anonymisées et synthétiques, protocole d'évaluation,
 modèle de référence, modèle avancé (CamemBERT), service de prédiction, et leurs limites. **La méthode compte plus
-que le score** : chaque choix est justifié, et chaque chiffre vient d'un calcul versionné (`reports/`).
+que le score** : chaque choix est justifié, et les résultats viennent de calculs versionnés (`reports/`). Les
+mesures de performance du service (taille, temps, mémoire) ont été faites en local et sont décrites là où elles
+apparaissent.
 
 ## Résultats en un coup d'œil
 
@@ -38,14 +40,17 @@ confiance à 95 % par bootstrap stratifié :
 flowchart LR
     subgraph StagePilot["StagePilot (Laravel)"]
         IMAP["ReplyChecker<br/>lecture IMAP"] --> BODY["Texte de la réponse<br/>(sans notre candidature citée)"]
-        BODY --> Q[("File d'attente<br/>ClassifyReplyJob")]
+        BODY --> DB
+        Q[("File d'attente<br/>ClassifyReplyJob(replyId)")]
         UI["Écran « Candidatures »<br/>badge · à vérifier · Corriger"]
         DB[("MariaDB<br/>replies : prédiction, correction")]
     end
     subgraph Service["Service ML (FastAPI)"]
-        API["POST /predict<br/>GET /health<br/>jeton Bearer"] --> MASK["Masquage<br/>emails, URL, téléphones"]
+        API["POST /predict (jeton Bearer)<br/>GET /health"] --> MASK["Masquage<br/>emails, URL, téléphones"]
         MASK --> MODEL["Modèle exporté en JSON<br/>TF-IDF + régression logistique<br/>(Python pur)"]
     end
+    BODY -- "nouvelle réponse" --> Q
+    DB -- "objet + texte relus" --> Q
     Q -- "HTTPS : objet + texte" --> API
     API -- "classe, probabilité, version" --> Q
     Q --> DB
@@ -86,9 +91,10 @@ Détails, chiffres et audit : [`docs/donnees.md`](docs/donnees.md).
   lecture seule, 4 vides écartés). Répartition très déséquilibrée : 61 refus, 14 réponses automatiques, 6 autres,
   5 positives, 1 entretien.
 - **Anonymisation** en quatre passes (expressions régulières, dictionnaire des entreprises contactées, spaCy,
-  noms propres inconnus), puis contrôle de fuite automatique et **relecture manuelle en trois tours** (16 fuites
-  trouvées sur les 46 premières réponses de la version 1, aucune dans la version actuelle ; chaque fuite est devenue
-  un test).
+  noms propres inconnus), puis contrôle de fuite automatique et **relecture manuelle** : version 1, 16 des 46
+  premières réponses relues contenaient une fuite ; version 2, 5 réponses sur 91 ; version 3 (actuelle), aucune
+  fuite sur les 10 réponses en cause relues, et contrôle automatique à zéro sur les 91. Chaque fuite est devenue un
+  test.
 - **Étiquettes** : pré-étiquetage selon le guide, comparé à mes propres statuts de 2026 : 35 accords sur 36, kappa de
   Cohen de 0,49 (paradoxe du kappa avec une classe dominante). La relecture humaine reste à faire
   (`python -m stagepilot_ml.label`).
@@ -104,8 +110,8 @@ Détails, chiffres et audit : [`docs/donnees.md`](docs/donnees.md).
   prédite une fois par un modèle qui ne l'a jamais vue ; deux messages du même fil, ou deux textes presque identiques
   (similarité de Jaccard ≥ 0,6), restent dans le même pli.
 - **Pli de validation** = le pli suivant : il choisit le réglage (`C` pour la régression logistique, nombre d'époques
-  pour CamemBERT), puis le modèle est réentraîné sur entraînement + validation. Le seuil n'est jamais choisi sur le
-  test d'un même pli.
+  pour CamemBERT), puis le modèle est réentraîné sur entraînement + validation. Le seuil « à vérifier », lui, est
+  choisi sur les prédictions hors pli qui servent aussi à l'évaluation (voir les limites).
 - **Métriques** : précision, rappel, F1 par classe ; **macro-F1** (chaque classe compte autant) comme métrique
   principale ; exactitude donnée à titre indicatif (répondre « refus » à tout donne déjà 70 %).
 - **Incertitude** : intervalle de confiance par bootstrap stratifié ; **test de McNemar** pour comparer deux modèles
@@ -129,7 +135,7 @@ source lisible (jupytext).
 
 Familles d'erreurs (analyse dans le notebook 01) : invitations anti-spam prises pour `autre`, accusés de réception
 qui annoncent qu'un silence vaudra refus, redirections polies vers un site de recrutement, réponses `positive` peu
-franches (« transmise à… »), refus informels. Le découpage, qui garde ensemble des réponses `positive` proches,
+franches (qui annoncent seulement que la candidature suit son cours en interne), refus informels. Le découpage, qui garde ensemble des réponses `positive` proches,
 laisse presque aucune vraie `positive` à l'entraînement quand elles sont testées.
 
 **CamemBERT** : le notebook 02 applique exactement le même protocole (mêmes plis, mêmes données vues, ensemble de 3
@@ -148,7 +154,8 @@ graines, McNemar). Hugging Face étant inaccessible depuis l'environnement de d�
   dépendance à scikit-learn ; un test vérifie que les probabilités sont celles de scikit-learn à 10⁻⁹ près.
 - **Écart entraînement/service mesuré** : le service ne voit pas les noms remplacés par `<PERSONNE>` comme à
   l'entraînement ; sur les 87 réponses, la classe prédite est la même dans 100 % des cas
-  (`reports/ecart_entrainement_service.json`).
+  (`reports/ecart_entrainement_service.json`). Ces réponses ont servi à l'entraînement : la mesure isole l'effet de
+  l'anonymisation, elle ne dit rien de la qualité du modèle sur des réponses nouvelles.
 - **Laravel** : job `ClassifyReplyJob`, badge, « à vérifier » sous `ML_REVIEW_THRESHOLD` (0,35), correction par
   l'étudiant, export des corrections (`ml:export-replies`), classement de l'historique (`ml:classify-replies`).
 - **Mise en ligne** : [`deploy/README.md`](../deploy/README.md), section « Service de classement ».
@@ -170,11 +177,16 @@ privé (DVC avec un stockage privé, ou un dépôt privé sur le Hub de Hugging 
   (35/36), mais un modèle ne peut pas être plus juste que ses étiquettes.
 - **Un seul utilisateur, une seule recherche** (une ville, une saison, un type de candidature) : rien ne garantit
   que le modèle se généralise à d'autres étudiants.
-- **Synthétique écrit par une IA** : plus régulier que les vrais mails ; l'équilibre 60/60/60/60/60 ne reflète pas la
-  réalité, donc les probabilités ne sont pas calibrées.
+- **Synthétique écrit par une IA** : plus régulier que les vrais mails ; sa répartition presque égale (57 à 63
+  réponses par classe) ne reflète pas la réalité, donc les probabilités ne sont pas calibrées.
 - **Règles évaluées sur l'objet seul** (les en-têtes `Auto-Submitted` n'ont pas été gardés à l'extraction) : leur
   score sur `auto_reply` est sous-estimé.
-- **Seuil choisi sur les mêmes prédictions que l'évaluation** : un peu optimiste.
+- **Seuil choisi sur les mêmes prédictions que l'évaluation** : un peu optimiste. Il a été fixé sur les
+  probabilités des modèles de validation croisée, puis appliqué au modèle de production (réentraîné sur toutes les
+  données) sans évaluation propre de ce dernier.
+- **Résultats non reproductibles par un tiers** : les vraies réponses ne sont pas publiques, donc un lecteur peut
+  relancer les tests et le modèle synthétique (`make check`, `export_model --synthetic-only`), mais pas refaire le
+  0,61. C'est le prix de la confidentialité ; les chiffres agrégés et le code sont publiés pour être vérifiables.
 - **Anonymisation automatique imparfaite par nature** : c'est pourquoi rien de réel n'est publié.
 
 ## 7. Pistes d'amélioration
@@ -197,16 +209,25 @@ make install          # environnement Python + modèle spaCy français
 make check            # ruff, mypy, pytest (aussi lancé par `composer check` à la racine)
 ```
 
-Avec les données réelles (en local seulement, voir `docs/donnees.md`) :
+Avec les données réelles (en local seulement, voir `docs/donnees.md`), depuis `ml/` avec le venv activé
+(`source .venv/bin/activate`, ou `.venv\Scripts\activate` sous Windows) :
 
 ```bash
-python -m stagepilot_ml.gmail_import                 # ou : php artisan ml:export-replies (réponses futures)
+# 1. les textes : extraction Gmail faite une fois (blocs data/raw/gmail_part*.txt, voir docs/donnees.md),
+#    et pour les réponses futures : php artisan ml:export-replies (data/raw/replies.jsonl)
+python -m stagepilot_ml.gmail_import
 python -m stagepilot_ml.entities --sheet <tableau.xlsx> --student "Prénom Nom"
 python -m stagepilot_ml.anonymize && make leak-check
-python -m stagepilot_ml.label                        # étiqueter (ou --stats)
-python -m stagepilot_ml.label import-corrections     # corrections faites dans StagePilot
-python -m stagepilot_ml.dataset splits               # une seule fois : le découpage est ensuite figé
-make notebooks && make model && make serve           # baseline, modèle de production, service local
+# 2. les étiquettes
+python -m stagepilot_ml.label prelabel --sheet <tableau.xlsx>   # étiquettes faibles du tableau 2026
+python -m stagepilot_ml.label                                   # étiqueter à la main (--stats : accord)
+python -m stagepilot_ml.label import-corrections                # corrections faites dans StagePilot
+# 3. l'évaluation et le modèle
+python -m stagepilot_ml.dataset splits     # une seule fois : le découpage est ensuite figé
+python -m stagepilot_ml.dataset stats      # chiffres agrégés -> reports/donnees_reelles.json
+make notebooks && make model
+make leak-check                            # toujours avant de commiter notebooks et rapports
+make serve                                 # service local, sans jeton (ML_ALLOW_NO_TOKEN=1)
 ```
 
 ## Structure

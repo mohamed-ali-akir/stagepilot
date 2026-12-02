@@ -27,6 +27,7 @@ notebooks:
 model:
 	$(PY) -m stagepilot_ml.export_model
 
-# The classification service on http://127.0.0.1:8000 (MODEL_PATH, ML_API_TOKEN: see service/app.py).
+# The classification service on http://127.0.0.1:8000, without token: on one's own computer only
+# (online, ML_API_TOKEN is required, see service/app.py and deploy/README.md).
 serve:
-	$(PY) -m uvicorn service.app:app --port 8000
+	ML_ALLOW_NO_TOKEN=1 $(PY) -m uvicorn service.app:app --port 8000
