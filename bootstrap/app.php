@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\BlockDemo;
 use App\Http\Middleware\EnsureOnboarded;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -18,6 +19,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // the Vue module calls /api/v1 with the session cookie of the logged-in student (Sanctum "SPA" mode)
         $middleware->statefulApi();
+
+        // CSP, HSTS, X-Frame-Options... on every response, API and error pages included
+        $middleware->append(SecurityHeaders::class);
 
         $middleware->alias([
             'onboarded' => EnsureOnboarded::class,

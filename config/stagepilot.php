@@ -62,6 +62,15 @@ return [
         'model' => env('ANTHROPIC_MODEL', 'claude-opus-5-5'),
     ],
 
+    // HTTP security headers (App\Http\Middleware\SecurityHeaders)
+    'security_headers' => [
+        // true: the browser only reports what the Content-Security-Policy would block (console), nothing is blocked.
+        // To use for a few days if a page stops working after a change of library.
+        'csp_report_only' => (bool) env('CSP_REPORT_ONLY', false),
+        // Seconds during which browsers refuse plain HTTP for this site (sent over HTTPS only). 0 = header not sent.
+        'hsts_max_age' => (int) env('HSTS_MAX_AGE', 31536000),
+    ],
+
     // Shown on the legal page (mentions légales, personal data requests)
     'contact_email' => env('CONTACT_EMAIL', 'aliakir679@gmail.com'),
 

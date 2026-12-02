@@ -63,6 +63,6 @@
             </flux:text>
         </main>
 
-        @fluxScripts
+        @fluxScripts(['nonce' => Vite::cspNonce()])
     </body>
 </html>
