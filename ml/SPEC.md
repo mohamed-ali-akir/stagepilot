@@ -54,10 +54,10 @@ Guide d'annotation détaillé : `ml/docs/guide_annotation.md`.
 
 ## Définition de « terminé »
 
-1. `make -C ml check` (ruff + mypy + pytest) passe en local et dans la CI.
-2. `composer test` (Pint + PHPStan + Pest) passe dans la CI, sur SQLite et MariaDB.
+1. `composer check` (Pint + PHPStan + Pest, puis ruff + mypy + pytest dans `ml/`) passe en local.
+2. La CI est verte sur la PR : tests Pest sur SQLite et MariaDB, qualité, audit, workflow `ml`.
 3. `git ls-files ml/data` ne liste que `synthetic/`, des `.gitkeep` et la doc ; un test vérifie que `raw/` et `anonymized/` sont ignorés.
-4. Un contrôle automatique de fuite (`python -m stagepilot_ml.anonymize --check`) ne trouve ni email, ni téléphone, ni URL, ni nom d'entreprise connu dans les données anonymisées.
+4. Un contrôle automatique de fuite (`make -C ml leak-check`) ne trouve ni email, ni téléphone, ni URL, ni nom d'entreprise connu dans les données anonymisées.
 5. Les deux notebooks s'exécutent de bout en bout (`01` ici, `02` sur Colab) avec le même découpage (`ml/data/splits.json`).
 6. `ml/README.md` donne les macro-F1 baseline / CamemBERT / règles actuelles, sur les **vraies** données de test.
 7. Le service répond à `/health` et `/predict` (tests pytest + vérification dans la CI qu'un modèle se charge et prédit).
@@ -66,40 +66,70 @@ Guide d'annotation détaillé : `ml/docs/guide_annotation.md`.
 
 ## Jalons
 
-### J1 — Socle Python
-- Livrable : `ml/` (pyproject, paquet `stagepilot_ml`, ruff, mypy, pytest, `Makefile`), `.gitignore` des données, `ml/CLAUDE.md`, workflow `.github/workflows/ml.yml`.
-- Critères : un test passe ; `raw/`, `anonymized/`, `models/` ignorés.
-- Vérification : `make -C ml check`
+Statut : `[x]` terminé et vérifié, `[ ]` à faire. Contrat d'API figé dès maintenant (J6 et J7 avancent en parallèle) :
+`POST /predict {"text": "..."}` → `{"label": "refus", "probability": 0.91, "probabilities": {...}, "model_version": "..."}` ;
+`GET /health` → `{"status": "ok", "model_version": "..."}`.
 
-### J2 — Corps des réponses et export (Laravel)
-- Livrable : migration `replies.body` (texte, nullable) ; `GmailMailbox` télécharge le corps texte **seulement** pour une réponse rattachée à une candidature, coupé à 10 000 caractères, citation de notre candidature retirée ; commande `ml:export-replies` → `ml/data/raw/replies.jsonl`.
-- Critères : tests Pest (corps borné, citation retirée, export JSONL, aucun corps pour les mails non rattachés).
-- Vérification : `composer test` (CI)
+### [ ] J1 — Socle et outillage
+- Livrable : `ml/` (pyproject, paquet `stagepilot_ml`, ruff, mypy, pytest, `Makefile`), `.gitignore` des données, `ml/CLAUDE.md`, workflow `.github/workflows/ml.yml` ; outillage Claude (`composer check`, Stop hook, hook de formatage, permissions, agent `reviewer`, règles ciblées).
+- Critères vérifiables : un test Python passe ; `raw/`, `anonymized/`, `models/` ignorés (test) ; le Stop hook bloque un test cassé.
+- Commande de vérification : `composer check`
+- Dépend de : —
+- Effort conseillé : medium
 
-### J3 — Données réelles, anonymisation, étiquetage, synthétique
-- Livrable : extraction Gmail (ici, en lecture seule) → `raw/` ; `anonymize.py` (regex + spaCy `fr_core_news_md` + dictionnaire des entreprises contactées) → `anonymized/` ; `label` (CLI) pré-rempli avec tes statuts du tableau `prospects_chalon.xlsx` ; jeu synthétique 300 exemples (60 par classe) + fiche de données.
-- Critères : contrôle de fuite à zéro ; tests de l'anonymiseur (cas pièges) ; étiquettes revues.
-- Vérification : `make -C ml check && python -m stagepilot_ml.anonymize --check`
+### [ ] J2 — Corps des réponses et export (Laravel)
+- Livrable : migration `replies.body` (texte, nullable) ; `GmailMailbox` télécharge le corps texte seulement pour une réponse rattachée à une candidature, coupé à 10 000 caractères, citation de notre candidature retirée ; commande `ml:export-replies` → `ml/data/raw/replies.jsonl`.
+- Critères vérifiables : tests Pest (corps borné, citation retirée, export JSONL, aucun corps pour les mails non rattachés ni pour les bounces).
+- Commande de vérification : `composer check`
+- Dépend de : J1
+- Parallélisable avec : J3
+- Effort conseillé : high (lecture de mails, données personnelles, schéma)
 
-### J4 — Baseline
-- Livrable : découpage figé `splits.json` ; `01_baseline.ipynb` (exploration, TF-IDF + régression logistique, validation croisée stratifiée, métriques, matrice de confusion, analyse d'erreurs, comparaison avec les règles actuelles) ; `reports/baseline.json`.
-- Vérification : `make -C ml notebooks` (exécution sans erreur) + tests du module d'évaluation.
+### [ ] J3 — Données réelles, anonymisation, étiquetage, synthétique
+- Livrable : extraction Gmail (lecture seule) → `raw/` ; `anonymize` (regex + spaCy `fr_core_news_md` + dictionnaire des entreprises contactées) → `anonymized/` ; `label` (CLI) pré-rempli avec les statuts du tableau `prospects_chalon.xlsx` ; jeu synthétique 300 exemples (60 par classe) + fiche de données ; guide d'annotation.
+- Critères vérifiables : contrôle de fuite à zéro ; tests de l'anonymiseur (cas pièges) ; étiquettes revues.
+- Commande de vérification : `make -C ml check && make -C ml leak-check`
+- Dépend de : J1
+- Parallélisable avec : J2
+- Effort conseillé : high (données personnelles)
 
-### J5 — CamemBERT (Colab)
-- Livrable : `02_camembert.ipynb` (même découpage, early stopping, gel des couches basses, plusieurs graines) ; tu l'exécutes sur Colab, j'intègre `reports/camembert.json` et le tableau comparatif.
-- Vérification : notebook validé par `nbformat` + exécution Colab (par toi).
+### [ ] J4 — Baseline
+- Livrable : découpage figé `ml/data/splits.json` ; `01_baseline.ipynb` (exploration, TF-IDF + régression logistique, validation croisée stratifiée, métriques, matrice de confusion, analyse d'erreurs, comparaison avec les règles actuelles) ; `ml/reports/baseline.json`.
+- Critères vérifiables : notebook exécuté sans erreur ; tests du module d'évaluation.
+- Commande de vérification : `make -C ml check && make -C ml notebooks`
+- Dépend de : J3
+- Effort conseillé : medium
 
-### J6 — Service FastAPI
-- Livrable : `ml/service/` (`/predict`, `/health`), modèle exporté en JSON avec inférence en Python pur (pas de scikit-learn en production), métadonnées de version, Dockerfile, CI qui entraîne un modèle sur le synthétique puis vérifie qu'il se charge et prédit.
-- Vérification : `make -C ml check` (inclut les tests du service) + `docker build` dans la CI.
+### [ ] J5 — CamemBERT (Colab)
+- Livrable : `02_camembert.ipynb` (même découpage, early stopping, gel des couches basses, plusieurs graines) ; l'utilisateur l'exécute sur Colab ; `ml/reports/camembert.json` et tableau comparatif intégrés.
+- Critères vérifiables : notebook valide (`nbformat`), cellules de chargement identiques à la baseline (même `splits.json`).
+- Commande de vérification : `make -C ml check` (test de validité du notebook)
+- Dépend de : J4
+- Parallélisable avec : J6, J7
+- Effort conseillé : medium
 
-### J7 — Intégration Laravel
-- Livrable : interface `ReplyClassifier` (HTTP + faux pour les tests), job `ClassifyReplyJob`, colonnes de prédiction et de correction, badge + « à vérifier » + correction dans « Candidatures », config `ML_SERVICE_URL` / `ML_REVIEW_THRESHOLD`, et export des corrections.
-- Vérification : `composer test` (CI)
+### [ ] J6 — Service FastAPI
+- Livrable : `ml/service/` (`/predict`, `/health`), modèle exporté en JSON et prédit en Python pur, métadonnées de version, Dockerfile, CI qui entraîne un modèle sur le synthétique puis vérifie qu'il se charge et prédit.
+- Critères vérifiables : tests pytest du service ; même prédiction que scikit-learn (test) ; `docker build` dans la CI.
+- Commande de vérification : `make -C ml check`
+- Dépend de : J4
+- Parallélisable avec : J5, J7
+- Effort conseillé : medium
 
-### J8 — Mise en ligne et livrables
-- Livrable : procédure alwaysdata (site Python + stockage du modèle hors Git), `ml/README.md`, schéma Mermaid, PR.
-- Vérification : tous les critères de « terminé » repassés avec preuve.
+### [ ] J7 — Intégration Laravel
+- Livrable : interface `ReplyClassifier` (HTTP + faux pour les tests), job `ClassifyReplyJob`, colonnes de prédiction et de correction, badge + « à vérifier » + correction dans « Candidatures », config `ML_SERVICE_URL` / `ML_REVIEW_THRESHOLD`, export des corrections.
+- Critères vérifiables : tests Pest (job, seuil, correction, service absent ou en panne sans casser la lecture des réponses, droits par utilisateur).
+- Commande de vérification : `composer check`
+- Dépend de : J2 (et le contrat d'API ci-dessus)
+- Parallélisable avec : J5, J6
+- Effort conseillé : high (schéma, file d'attente, droits)
+
+### [ ] J8 — Mise en ligne et livrables
+- Livrable : procédure alwaysdata (site Python + stockage du modèle hors Git), `ml/README.md`, schéma Mermaid, `APPRENDRE.md` complété, PR.
+- Critères vérifiables : tous les critères de « terminé » repassés avec preuve.
+- Commande de vérification : `composer check` + CI verte sur la PR
+- Dépend de : J1 à J7
+- Effort conseillé : medium
 
 ## Décisions prises (et pourquoi)
 
@@ -108,6 +138,9 @@ Guide d'annotation détaillé : `ml/docs/guide_annotation.md`.
 - **Comparaison à trois** : règles actuelles (regex) / TF-IDF / CamemBERT. Le ML doit prouver qu'il fait mieux que l'existant.
 - **Production légère** : la régression logistique est exportée en JSON (vocabulaire, IDF, coefficients) et prédite en Python pur ; un test garantit le même résultat que scikit-learn. Le service tient dans l'offre gratuite d'alwaysdata.
 - **Pré-étiquetage par tes propres statuts** (tableau 2026) puis revue : les étiquettes viennent de toi, pas du modèle.
+- **Mode apprentissage activé, parallélisme limité** (la consigne de reprise laissait `[oui / non]` vides) : apprentissage oui car le projet sert au dossier d'admission ; parallélisme seulement entre jalons qui ne touchent pas les mêmes fichiers (J2 ∥ J3, J5 ∥ J6 ∥ J7), pour limiter le coût en tokens.
+- **Une seule commande de vérification, `composer check`** : Pint + PHPStan + Pest, puis `make -C ml check` (ruff + mypy + pytest). Le Stop hook ne lance que la partie concernée par les fichiers modifiés (PHP ou `ml/`) pour rester rapide.
+- **PHP 8.4 en local par Docker** (image officielle `php:8.4-cli`) : le conteneur de développement n'a que PHP 8.3 et ne peut pas télécharger les extensions `intl`, `gmp`, `zip`. Les tests locaux tournent sans elles ; la CI (PHP 8.4 complet, SQLite + MariaDB) reste la référence.
 
 ## Écarts avec le prompt d'origine (et pourquoi)
 
