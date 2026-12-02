@@ -70,14 +70,14 @@ Statut : `[x]` terminé et vérifié, `[ ]` à faire. Contrat d'API figé dès m
 `POST /predict {"text": "..."}` → `{"label": "refus", "probability": 0.91, "probabilities": {...}, "model_version": "..."}` ;
 `GET /health` → `{"status": "ok", "model_version": "..."}`.
 
-### [ ] J1 — Socle et outillage
+### [x] J1 — Socle et outillage
 - Livrable : `ml/` (pyproject, paquet `stagepilot_ml`, ruff, mypy, pytest, `Makefile`), `.gitignore` des données, `ml/CLAUDE.md`, workflow `.github/workflows/ml.yml` ; outillage Claude (`composer check`, Stop hook, hook de formatage, permissions, agent `reviewer`, règles ciblées).
 - Critères vérifiables : un test Python passe ; `raw/`, `anonymized/`, `models/` ignorés (test) ; le Stop hook bloque un test cassé.
 - Commande de vérification : `composer check`
 - Dépend de : —
 - Effort conseillé : medium
 
-### [ ] J2 — Corps des réponses et export (Laravel)
+### [x] J2 — Corps des réponses et export (Laravel)
 - Livrable : migration `replies.body` (texte, nullable) ; `GmailMailbox` télécharge le corps texte seulement pour une réponse rattachée à une candidature, coupé à 10 000 caractères, citation de notre candidature retirée ; commande `ml:export-replies` → `ml/data/raw/replies.jsonl`.
 - Critères vérifiables : tests Pest (corps borné, citation retirée, export JSONL, aucun corps pour les mails non rattachés ni pour les bounces).
 - Commande de vérification : `composer check`
@@ -85,10 +85,13 @@ Statut : `[x]` terminé et vérifié, `[ ]` à faire. Contrat d'API figé dès m
 - Parallélisable avec : J3
 - Effort conseillé : high (lecture de mails, données personnelles, schéma)
 
-### [ ] J3 — Données réelles, anonymisation, étiquetage, synthétique
+### [x] J3 — Données réelles, anonymisation, étiquetage, synthétique
 - Livrable : extraction Gmail (lecture seule) → `raw/` ; `anonymize` (regex + spaCy `fr_core_news_md` + dictionnaire des entreprises contactées) → `anonymized/` ; `label` (CLI) pré-rempli avec les statuts du tableau `prospects_chalon.xlsx` ; jeu synthétique 300 exemples (60 par classe) + fiche de données ; guide d'annotation.
 - Critères vérifiables : contrôle de fuite à zéro ; tests de l'anonymiseur (cas pièges) ; étiquettes revues.
 - Commande de vérification : `make -C ml check && make -C ml leak-check`
+- Résultat : 91 messages extraits de 85 fils, 87 utilisables ; contrôle de fuite à zéro ; audit manuel en 3 tours
+  (`docs/donnees.md`) ; 300 exemples synthétiques. **Reste à faire par l'utilisateur** : revoir les 87 étiquettes avec
+  `python -m stagepilot_ml.label` (aujourd'hui pré-étiquetées selon le guide, accord avec le tableau 2026 : 35/36).
 - Dépend de : J1
 - Parallélisable avec : J2
 - Effort conseillé : high (données personnelles)
@@ -140,6 +143,14 @@ Statut : `[x]` terminé et vérifié, `[ ]` à faire. Contrat d'API figé dès m
 - **Pré-étiquetage par tes propres statuts** (tableau 2026) puis revue : les étiquettes viennent de toi, pas du modèle.
 - **Mode apprentissage activé, parallélisme limité** (la consigne de reprise laissait `[oui / non]` vides) : apprentissage oui car le projet sert au dossier d'admission ; parallélisme seulement entre jalons qui ne touchent pas les mêmes fichiers (J2 ∥ J3, J5 ∥ J6 ∥ J7), pour limiter le coût en tokens.
 - **Une seule commande de vérification, `composer check`** : Pint + PHPStan + Pest, puis `make -C ml check` (ruff + mypy + pytest). Le Stop hook ne lance que la partie concernée par les fichiers modifiés (PHP ou `ml/`) pour rester rapide.
+- **J2 : le texte n'est téléchargé que pour une réponse rattachée, une fois, s'il fait moins de 500 Ko**, et seulement
+  si son Message-ID est le même que celui lu dans la liste (un UID IMAP peut changer de message). `''` = téléchargé
+  mais vide (tout était cité, ou trop gros), `null` = jamais téléchargé ; l'export ne garde que les textes non vides.
+- **J3 : étiquettes à trois annotateurs** (humain > claude > tableau 2026), accord mesuré par le kappa de Cohen.
+  Le kappa (0,49) est bas malgré 35 accords sur 36 : paradoxe du kappa avec une classe dominante.
+- **J3 : extraction Gmail par des agents qui recopient le texte** (le connecteur Gmail n'est accessible que par
+  appels d'outil) dans un format en blocs sans échappement JSON ; un bloc mal fermé fait échouer l'import au lieu
+  de perdre un message.
 - **PHP 8.4 en local par Docker** (image officielle `php:8.4-cli`) : le conteneur de développement n'a que PHP 8.3 et ne peut pas télécharger les extensions `intl`, `gmp`, `zip`. Les tests locaux tournent sans elles ; la CI (PHP 8.4 complet, SQLite + MariaDB) reste la référence.
 
 ## Écarts avec le prompt d'origine (et pourquoi)

@@ -24,6 +24,7 @@ dev = [
     "nbconvert",
     "nbclient",
     "ipykernel",
+    "jupytext",
 ]
 
 [build-system]

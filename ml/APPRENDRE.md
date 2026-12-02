@@ -41,3 +41,70 @@ def test_label_index() -> None:
 - *Pourquoi ne pas versionner les données, même anonymisées ?* Le dépôt est public, et l'anonymisation
   automatique n'est jamais parfaite (ré-identification par le contexte). Notion : **données personnelles, RGPD,
   minimisation**.
+
+## J2 — Corps des réponses et export (Laravel)
+
+### Choix importants
+
+1. **Ne télécharger le texte que des réponses rattachées à une candidature.** Écarté : tout lire dans la boîte
+   (plus simple, mais on stockerait les mails personnels de l'étudiant). C'est le principe de **minimisation** du RGPD.
+2. **Retirer notre candidature citée sous la réponse** (`ReplyText::clean`). Sans ça, le modèle verrait nos propres
+   phrases dans chaque exemple : on parle de **fuite d'information** (*data leakage*), le modèle apprendrait un indice
+   qui n'a rien à voir avec la réponse de l'entreprise.
+3. **Vérifier le Message-ID avant de garder un texte.** Un UID IMAP peut changer de message : sans cette vérification,
+   on pourrait stocker le texte d'un autre mail. Écarté : faire confiance à l'UID.
+
+### À toi de coder
+
+Dans `app/Services/Mail/ReplyText.php`, ajoute la coupe au marqueur anglais « Sent from my iPhone » (ce qui suit est
+une signature automatique, pas du texte utile). Test à ajouter dans `tests/Unit/ReplyTextTest.php` :
+
+```php
+it('cuts the mobile signature', function () {
+    expect(ReplyText::clean("Merci, je reviens vers vous.\nSent from my iPhone"))->toBe('Merci, je reviens vers vous.');
+});
+```
+
+### Questions possibles
+
+- *Pourquoi stocker `''` et `null` différemment ?* `null` = jamais téléchargé (on ne sait rien), `''` = téléchargé
+  mais rien d'utile (tout était cité, ou trop gros). Confondre « inconnu » et « vide » fausse les statistiques.
+- *Qu'est-ce qu'une écriture atomique, et pourquoi l'export en fait une ?* Écrire dans un fichier temporaire puis le
+  renommer : un export interrompu ne laisse jamais un fichier à moitié écrit qu'on prendrait pour complet.
+
+## J3 — Données réelles, anonymisation, étiquetage, synthétique
+
+### Choix importants
+
+1. **Anonymisation en quatre passes, mesurée à la main.** Regex, dictionnaire, spaCy, noms inconnus. Le contrôle
+   automatique ne trouve que ce qu'il connaît : la relecture a trouvé 16 fuites dans la première version. Écarté :
+   croire le contrôle automatique sur parole. Notion : **précision et rappel d'un anonymiseur** (rater un nom = fuite ;
+   trop remplacer = texte abîmé, et le modèle perd les mots utiles).
+2. **Le synthétique ne sert qu'à l'entraînement.** Écarté : mélanger réel et synthétique dans le test. Un modèle peut
+   apprendre le *style* d'une IA au lieu du *sens* ; l'évaluer sur ce style donnerait un score trop beau.
+3. **Plusieurs annotateurs et le kappa de Cohen.** Les étiquettes viennent de toi (prioritaire), d'un pré-étiquetage
+   suivant le guide, et de ton tableau 2026. Leur accord mesure la fiabilité des étiquettes : un modèle ne peut pas
+   être plus juste que ses étiquettes.
+
+### À toi de coder
+
+Dans `stagepilot_ml/label.py`, ajoute `accuracy_between(first, second) -> float` : la part de réponses communes où
+deux annotateurs sont d'accord (l'« accord observé », sans correction du hasard). Test :
+
+```python
+from stagepilot_ml.label import accuracy_between
+
+def test_accuracy_between() -> None:
+    assert accuracy_between({"1": "refus", "2": "autre"}, {"1": "refus", "2": "refus", "3": "x"}) == 0.5
+```
+
+Compare ensuite avec `--stats` : 97 % d'accord, mais kappa de 0,49. Pourquoi ? (Réponse dans `docs/donnees.md`.)
+
+### Questions possibles
+
+- *Votre kappa est de 0,49 alors que l'accord est de 97 % : vos étiquettes sont-elles fiables ?* Paradoxe du kappa :
+  avec 35 refus sur 36, l'accord dû au hasard est déjà très élevé ; il faut regarder les désaccords eux-mêmes
+  (un seul ici, expliqué).
+- *Pourquoi ne pas avoir publié les données anonymisées ?* L'anonymisation automatique n'est jamais garantie
+  (ré-identification par recoupement : ville, métier, taille de l'entreprise) et le dépôt est public. Notions :
+  **pseudonymisation vs anonymisation** (RGPD), ré-identification.
