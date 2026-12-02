@@ -47,3 +47,13 @@ it('still lets a student ask for a reset link and receive it', function () {
 
     Notification::assertSentTo($user, ResetPassword::class);
 });
+
+it('limits the password asked again before the security settings, where a stolen session could try passwords', function () {
+    $this->actingAs(User::factory()->create());
+
+    for ($i = 0; $i < 6; $i++) {
+        $this->post(route('password.confirm.store'), ['password' => 'essai-'.$i])->assertSessionHasErrors();
+    }
+
+    $this->post(route('password.confirm.store'), ['password' => 'essai-7'])->assertTooManyRequests();
+});
