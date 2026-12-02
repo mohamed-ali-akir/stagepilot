@@ -33,7 +33,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // no public route to these files (CVs): the application never creates signed links to them
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],
