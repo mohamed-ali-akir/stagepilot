@@ -31,22 +31,48 @@ it('writes the reset link with the address of the site, whatever Host header the
     });
 });
 
-it('writes the address confirmation link with the address of the site too, and the link still works', function () {
-    $user = User::factory()->unverified()->create();
+/** The link of the confirmation email sent after a request to $address. */
+function confirmationLinkAfter(User $user, string $address): string
+{
+    test()->actingAs($user)->post($address.'/email/verification-notification');
 
-    $this->actingAs($user)->post('http://site-pirate.example/email/verification-notification');
-
-    $url = null;
+    $url = '';
     Notification::assertSentTo($user, VerifyEmail::class, function (VerifyEmail $notification) use ($user, &$url) {
         $url = $notification->toMail($user)->actionUrl;
 
         return true;
     });
+
+    return $url;
+}
+
+it('writes the address confirmation link with the address of the site too', function () {
+    $user = User::factory()->unverified()->create();
+
+    $url = confirmationLinkAfter($user, 'http://site-pirate.example');
+
     expect($url)->toStartWith('https://stagepilot.example/email/verify/'.$user->id.'/')
         ->and($url)->not->toContain('site-pirate.example');
+});
 
-    // the signature covers the address of the site: the link is valid there, and only there
+it('keeps the confirmation link working on the site', function () {
+    $user = User::factory()->unverified()->create();
+
+    $url = confirmationLinkAfter($user, 'https://stagepilot.example');
+
     $this->actingAs($user)->get($url)->assertRedirect();
+    expect($user->fresh()->hasVerifiedEmail())->toBeTrue();
+});
+
+it('keeps it working behind a proxy that hides HTTPS from the application', function () {
+    // the visitor uses https://, the application sees http:// (TRUSTED_PROXIES not set): the signature of the
+    // link must be the one the application will compute when the click comes back, seen as http:// too
+    $user = User::factory()->unverified()->create();
+
+    $url = confirmationLinkAfter($user, 'http://stagepilot.example');
+    expect($url)->toStartWith('https://stagepilot.example/email/verify/');
+
+    $this->actingAs($user)->get(str_replace('https://', 'http://', $url))->assertRedirect();
     expect($user->fresh()->hasVerifiedEmail())->toBeTrue();
 });
 
