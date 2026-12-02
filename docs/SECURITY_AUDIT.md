@@ -44,15 +44,15 @@ mode production, compte de démonstration et un compte d'essai).
 |---|---|---|
 | Cartographie | `php artisan route:list -v`, lecture du code | Section 4 |
 | Revue de code manuelle | Les dix catégories OWASP, fichier par fichier | 12 failles |
-| Analyse statique (SAST) | Semgrep 1.187.0, règles PHP, Laravel, JavaScript, secrets, GitHub Actions | 6 résultats, tous des faux positifs (section 8) |
+| Analyse statique (SAST) | Semgrep 1.187.0 : règles communautaires en local (PHP, Laravel, JavaScript, secrets, GitHub Actions), puis jeux de règles du registre dans la CI | Aucun résultat bloquant après tri (section 8) |
 | Dépendances (SCA) | `composer audit --locked`, `npm audit` | 0 vulnérabilité |
-| Secrets | Gitleaks 8.30.1 sur tout l'historique (135 commits) | 0 secret |
+| Secrets | Gitleaks 8.30.1 sur tout l'historique (135 commits au moment du scan) | 0 secret |
 | Analyse dynamique (DAST) | OWASP ZAP 2.17.1, scan « baseline » (passif) | 0 alerte haute (section 8) |
 | Vérification dans un navigateur | Chromium piloté par Playwright : 20 pages, deux sessions simultanées | CSP sans violation, sessions fermées |
 | Relecture indépendante | Second relecteur sur les correctifs, sans le raisonnement de l'auteur | 8 remarques, intégrées |
 
 Chaque faille corrigée a suivi le même cycle : écrire un test qui prouve la faille (il échoue), corriger,
-vérifier que le test passe, relancer toute la suite (`composer test` : Pint, PHPStan niveau 7, 401 tests Pest).
+vérifier que le test passe, relancer toute la suite (`composer test` : Pint, PHPStan niveau 7, plus de 400 tests Pest).
 
 ## 4. Cartographie
 
@@ -60,13 +60,19 @@ vérifier que le test passe, relancer toute la suite (`composer test` : Pint, PH
 
 | Groupe | Routes | Protection |
 |---|---|---|
-| Public | `/`, `/mentions-legales`, `/up`, `POST /demo` | `web` (CSRF) ; démo limitée à 10 par minute |
-| Authentification (Fortify) | `login`, `register`, `forgot-password`, `reset-password`, `two-factor-challenge`, `passkeys/*`, `email/verify/*` | `guest` ou `auth`, limiteurs `login`, `two-factor`, `passkeys`, et depuis l'audit `account-forms` |
-| Écrans Livewire | `dashboard`, `a-valider`, `candidatures`, `questionnaire` | `auth`, `verified`, `onboarded` |
+| Public | `/`, `/mentions-legales`, `/.well-known/passkey-endpoints` | Groupe `web` (session, CSRF) |
+| Public | `POST /demo` | `web`, `guest`, 10 par minute |
+| Public | `/up` (état du service) | Hors du groupe `web`, aucune donnée |
+| Authentification (Fortify) | `login`, `register`, `forgot-password`, `reset-password`, `two-factor-challenge`, `passkeys/*`, `email/verify/*`, `user/confirm-password` | `guest` ou `auth` ; limiteurs `login`, `two-factor`, `passkeys`, et depuis l'audit `account-forms` |
+| Questionnaire | `questionnaire` | `auth`, `verified` |
+| Écrans Livewire | `dashboard`, `a-valider`, `candidatures` | `auth`, `verified`, `onboarded` |
 | Pages Vue | `suivi`, `statistiques` | `auth`, `verified`, `onboarded` |
-| Réglages | `settings/profile`, `settings/security`, `settings/appearance` | `auth`, `not-demo`, `password.confirm` |
-| API REST | `GET /api/v1/applications`, `GET …/{id}`, `PATCH …/{id}/status`, `GET /companies`, `GET /stats` | `auth:sanctum`, `throttle:api` (60 par minute), `abilities:read`, Policy |
-| Livewire (technique) | `livewire/update`, `livewire/upload-file`, `livewire/preview-file` | `web`, instantané signé, adresse d'envoi signée |
+| Réglages | `settings/profile` | `auth`, `not-demo` |
+| Réglages | `settings/security` | `auth`, `verified`, `not-demo`, `password.confirm` |
+| Réglages | `settings/appearance` | `auth`, `verified` (ouvert au compte démo : thème d'affichage seulement) |
+| API REST, lecture | `GET /api/v1/applications`, `…/{id}`, `/companies`, `/stats` | `auth:sanctum`, `throttle:api` (60 par minute), `abilities:read`, Policy sur `{id}` |
+| API REST, écriture | `PATCH /api/v1/applications/{id}/status` | `auth:sanctum`, `throttle:api`, Policy et droit `write` dans `UpdateApplicationStatusRequest` |
+| Livewire (technique) | `livewire-<empreinte>/update`, `/upload-file`, `/preview-file` | `web` ; instantané signé, adresse d'envoi signée |
 
 ### Contrôle d'accès
 
@@ -143,9 +149,11 @@ d'application, certificat TLS vérifié.
   La victime reçoit un vrai mail de StagePilot ; si elle clique, le jeton part chez l'attaquant, qui change le
   mot de passe. Il faut que le serveur transmette un `Host` inconnu à l'application, ce qui dépend de
   l'hébergeur (non vérifié) : d'où la complexité « haute ».
-- **Correction.** Ces deux liens sont toujours construits à partir de `APP_URL` (adresse et schéma), comme
-  l'était déjà le lien du résumé quotidien. Vérifié de bout en bout : avec `Host: evil.example`, le mail
-  contient `http://127.0.0.1:8000/reset-password/…`.
+- **Correction.** Ces deux liens sont toujours écrits avec `APP_URL`, comme l'était déjà le lien du résumé
+  quotidien. Le lien de confirmation est signé : sa signature reste calculée sur l'adresse que l'application
+  voit, pour qu'il fonctionne aussi derrière un proxy qui lui cache le HTTPS. Avec un `Host` falsifié, le lien
+  pointe vers le vrai site et sa signature n'y correspond à rien. Vérifié de bout en bout : avec
+  `Host: evil.example`, le mail contient `http://127.0.0.1:8000/reset-password/…`.
 - **Test.** `tests/Feature/Security/EmailLinksHostTest.php`.
 - **Reste à faire.** Refuser les hôtes inconnus pour toute l'application (section 9, R1).
 
@@ -166,8 +174,9 @@ d'application, certificat TLS vérifié.
     `Permissions-Policy`, `Cross-Origin-Opener-Policy` et `Cross-Origin-Resource-Policy` ;
   - `Strict-Transport-Security` (un an) et `upgrade-insecure-requests`, en HTTPS seulement.
 
-  `public/.htaccess` ajoute `nosniff` aux fichiers servis directement par Apache.
-  `CSP_REPORT_ONLY=true` passe la politique en mode rapport, sans rien bloquer.
+  `public/.htaccess` ajoute `nosniff` aux fichiers servis directement par Apache. L'en-tête `X-Powered-By`,
+  par lequel PHP annonce sa version, est retiré (vérifié à la main avec `expose_php=On` : un en-tête natif de
+  PHP ne se teste pas dans Pest). `CSP_REPORT_ONLY=true` passe la politique en mode rapport, sans rien bloquer.
 - **Vérification.** Chromium a parcouru 20 pages (public, démo, compte réel, fenêtre 2FA, pages Vue, navigation
   Livewire, `npm run dev`) : 0 violation. À l'inverse, un `<script>` injecté, un `onerror=` et un script d'un
   autre site ont été bloqués tous les trois.
@@ -329,30 +338,40 @@ d'application, certificat TLS vérifié.
 
 ### Semgrep
 
-Six résultats, tous triés comme faux positifs. Seuls les deux premiers étaient de gravité bloquante ; ils
-sont justifiés sur place par un commentaire `nosemgrep`.
+Aucun résultat bloquant. En local, les règles communautaires ont donné six résultats, dont deux de gravité
+`ERROR`, justifiés sur place par un commentaire `nosemgrep`. Dans la CI, les jeux de règles du registre
+(`p/php`, `r/php.laravel`, `p/javascript`, `p/owasp-top-ten`) en donnent neuf, tous de gravité moyenne.
 
 | Règle | Fichier | Décision |
 |---|---|---|
-| `laravel-cookie-secure-set` (ERROR) | `config/session.php` | Faux positif : `Secure` vaut `true` en production par `SESSION_SECURE_COOKIE` |
-| `laravel-cookie-null-domain` (ERROR) | `config/session.php` | Faux positif : le domaine est `null` sauf variable explicite |
+| `laravel-cookie-secure-set` (ERROR, local) | `config/session.php` | Faux positif : `Secure` vaut `true` en production par `SESSION_SECURE_COOKIE` |
+| `laravel-cookie-null-domain` (ERROR, local) | `config/session.php` | Faux positif : le domaine est `null` sauf variable explicite |
 | `workflow-run-target-code-checkout` ×2 (WARNING) | `.github/workflows/deploy.yml` | Maîtrisé : le workflow ne s'exécute que pour un push sur `main` de ce dépôt |
-| `symfony-non-literal-redirect` (WARNING) | `Settings/DeleteUserForm.php` | Faux positif : la cible est la chaîne `'/'` |
-| `no-stringify-keys` (WARNING) | `resources/js/vue/api.js` | Faux positif : aucune clé d'objet n'est produite |
+| `symfony-non-literal-redirect` (WARNING, local) | `Settings/DeleteUserForm.php` | Faux positif : la cible est la chaîne `'/'` |
+| `no-stringify-keys` (WARNING, local) | `resources/js/vue/api.js` | Faux positif : aucune clé d'objet n'est produite |
+| `dependabot-missing-cooldown` ×6 (MEDIUM, CI) | `.github/dependabot.yml` | À étudier : un délai de 5 jours est déjà réglé sur chaque entrée, la règle en attend sans doute davantage |
+| `npm-missing-minimum-release-age` (MEDIUM, CI) | `.npmrc` | Recommandation R11 : refuser les paquets publiés depuis moins de quelques jours |
+
+Les jeux de règles du registre ne sont pas versionnés : une règle ajoutée par Semgrep peut faire échouer le job
+sans changement de code. C'est le comportement voulu pour un contrôle hebdomadaire.
 
 ### OWASP ZAP (baseline, 2.17.1)
 
-Scan de l'application locale en mode production. Le robot a aussi parcouru les pages connectées, en passant
-par le bouton de démonstration. 53 règles passées, aucune alerte haute.
+Scan de l'application en mode production, en local puis dans la CI. Le robot parcourt aussi des pages
+connectées (tableau de bord, « À valider », candidatures, suivi) en envoyant le formulaire de démonstration ;
+le workflow vérifie d'abord que ce formulaire ouvre bien le compte démo. Dans la CI : 55 règles passées,
+13 avertissements, aucune alerte haute.
 
 | Risque | Alerte | Décision |
 |---|---|---|
 | Moyen | CSP : `script-src 'unsafe-eval'` | Limite assumée (Alpine), voir SP-01 |
 | Moyen | CSP : `style-src 'unsafe-inline'` | Limite assumée (Flux), voir SP-01 |
 | Faible | Cookie sans `HttpOnly` | Attendu : `XSRF-TOKEN` doit être lu par le JavaScript pour l'en-tête anti-CSRF |
-| Faible | `X-Content-Type-Options` absent sur les fichiers statiques | Corrigé pour Apache (`public/.htaccess`) ; reste visible dans la CI, dont le serveur PHP intégré ignore ce fichier |
+| Faible | `X-Powered-By` (CI seulement) | Corrigé après ce scan : l'en-tête est retiré par le middleware |
+| Faible | `X-Content-Type-Options` ou `Permissions-Policy` absents sur des fichiers statiques | Corrigé pour Apache (`public/.htaccess`, `nosniff`) ; reste visible dans la CI, dont le serveur PHP intégré sert ces fichiers sans passer par Laravel |
+| Faible | `Cross-Origin-Embedder-Policy` absent | Non ajouté : `require-corp` peut bloquer des ressources, pour un gain nul sans `SharedArrayBuffer` |
 | Faible | Redirection volumineuse | Corps HTML standard des redirections de Laravel, sans donnée sensible |
-| Info | Commentaires, application moderne, requêtes d'authentification, attribut contrôlable | Informatif (valeur du filtre échappée) |
+| Info | Commentaires, application moderne, requêtes d'authentification, contenu non mis en cache, attribut contrôlable | Informatif (valeur du filtre échappée) |
 
 ### Gitleaks, composer audit, npm audit
 
@@ -363,15 +382,17 @@ détecteur : un jeton factice ajouté puis supprimé dans un dépôt d'essai est
 
 | N° | Recommandation | Lié à |
 |---|---|---|
-| R1 | Refuser les hôtes inconnus : `$middleware->trustHosts(at: [parse_url(config('app.url'), PHP_URL_HOST)], subdomains: false)` dans `bootstrap/app.php`. Non appliqué : un `APP_URL` mal réglé sur le serveur rendrait tout le site inaccessible (erreur 400). À activer après avoir vérifié `APP_URL` en production. | SP-10 |
+| R1 | Refuser les hôtes inconnus, dans `bootstrap/app.php` : `$middleware->trustHosts(at: fn () => ['^'.preg_quote((string) parse_url(config('app.url'), PHP_URL_HOST)).'$'], subdomains: false)`. La fonction est nécessaire (la configuration n'est pas encore chargée à cet endroit) et le motif doit être ancré par `^` et `$`. Non appliqué : un `APP_URL` mal réglé sur le serveur rendrait tout le site inaccessible (erreur 400). À activer après avoir vérifié `APP_URL` en production. | SP-10 |
 | R2 | Confirmation par email pour les inscriptions sur invitation. | SP-09 |
 | R3 | Blocage d'entreprise par étudiant, partagé seulement après recoupement. | SP-11 |
 | R4 | Sauvegardes chiffrées et copiées hors du serveur. | SP-12 |
 | R5 | Passer Livewire en `csp_safe` pour retirer `'unsafe-eval'` : demande de réécrire les expressions Alpine des composants passkeys. | SP-01 |
-| R6 | Vérifier en production que l'application voit la vraie adresse IP du visiteur et le HTTPS (`TRUSTED_PROXIES`). Sinon tous les visiteurs partagent les compteurs de débit, et HSTS n'est pas envoyé. | SP-01, SP-03 |
+| R6 | Vérifier en production que l'application voit la vraie adresse IP du visiteur et le HTTPS (`TRUSTED_PROXIES`). Sinon tous les visiteurs partagent les compteurs de débit (un seul robot peut alors bloquer l'inscription ou « mot de passe oublié » pour tous), et HSTS n'est pas envoyé. | SP-01, SP-03 |
 | R7 | Planifier `sanctum:prune-expired` pour supprimer les jetons expirés. | SP-08 |
 | R8 | Répondre 404 plutôt que 403 sur la candidature d'un autre, pour ne pas confirmer qu'un identifiant existe. | — |
 | R9 | Proposer, voire imposer, l'authentification à deux facteurs : le compte donne accès à l'envoi de mails depuis Gmail. | — |
+| R10 | Faire dépendre la mise en ligne du workflow `security` : aujourd'hui `deploy.yml` n'attend que `tests`. Un push sur `main` avec une faille haute rend `security` rouge, mais le site est déployé quand même. Le plus simple : protéger `main` et exiger les deux workflows sur chaque Pull Request. | — |
+| R11 | Chaîne d'approvisionnement : délai minimal avant d'installer un paquet npm tout juste publié (`min-release-age`, npm 11), relevé par Semgrep. | — |
 
 ### Après la fusion
 
@@ -379,13 +400,17 @@ détecteur : un jeton factice ajouté puis supprimé dans un dépôt d'essai est
    En cas de doute, `CSP_REPORT_ONLY=true` dans le `.env` du serveur désactive le blocage sans retirer l'en-tête.
 2. Vérifier les en-têtes : `curl -sI https://<site>/login` doit montrer `strict-transport-security` et
    `content-security-policy`. Si HSTS manque, voir R6.
-3. Tous les utilisateurs devront se reconnecter une fois si leur session date d'avant le déploiement et qu'ils
-   changent de mot de passe : c'est l'effet voulu de SP-05.
+3. Personne n'a besoin de se reconnecter. Une session ouverte avant la mise en ligne reçoit son empreinte de
+   mot de passe à sa première requête suivante ; SP-05 la protège à partir de là.
+4. Changer d'adresse email dans les réglages et cliquer sur le lien de confirmation reçu : il doit fonctionner
+   (SP-10 a changé la façon dont ce lien est écrit).
 
 ## 10. Pipeline DevSecOps
 
 `.github/workflows/security.yml` relance ces contrôles à chaque Pull Request, à chaque push sur `main` et
-chaque lundi. Chaque job publie son rapport en artefact et échoue au-dessus de son seuil.
+chaque lundi. Chaque job publie son rapport en artefact et échoue au-dessus de son seuil. Il signale ; il
+n'empêche la mise en ligne que si `main` est protégée (R10). Exécuté sur la Pull Request de cet audit : les
+quatre jobs sont verts.
 
 | Job | Outil | Seuil d'échec |
 |---|---|---|
