@@ -4,10 +4,15 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Models\User;
+use Closure;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
@@ -37,6 +42,7 @@ class FortifyServiceProvider extends ServiceProvider
         $this->configureActions();
         $this->configureViews();
         $this->configureRateLimiting();
+        $this->configureEmailLinks();
     }
 
     /**
@@ -60,6 +66,45 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::registerView(fn () => view('livewire.auth.register'));
         Fortify::resetPasswordView(fn () => view('livewire.auth.reset-password'));
         Fortify::requestPasswordResetLinkView(fn () => view('livewire.auth.forgot-password'));
+    }
+
+    /**
+     * The links written in the emails (new password, address confirmation) always start with APP_URL.
+     * By default Laravel builds them from the Host header of the request, which the visitor chooses: a request
+     * sent with another Host would email the student a link to that other site, with the reset token in it.
+     */
+    private function configureEmailLinks(): void
+    {
+        ResetPassword::createUrlUsing(fn (User $user, string $token): string => self::withSiteAddress(
+            fn (): string => route('password.reset', ['token' => $token, 'email' => $user->getEmailForPasswordReset()]),
+        ));
+
+        VerifyEmail::createUrlUsing(fn (User $user): string => self::withSiteAddress(
+            fn (): string => URL::temporarySignedRoute(
+                'verification.verify',
+                now()->addMinutes((int) config('auth.verification.expire', 60)),
+                ['id' => $user->getKey(), 'hash' => sha1($user->getEmailForVerification())],
+            ),
+        ));
+    }
+
+    /**
+     * Builds a URL with APP_URL as its root, then lets the rest of the request use its own address again.
+     *
+     * @param  Closure(): string  $build
+     */
+    private static function withSiteAddress(Closure $build): string
+    {
+        $site = (string) config('app.url');
+        URL::forceRootUrl($site);
+        // the scheme too (https): it would otherwise follow the request
+        URL::forceScheme(parse_url($site, PHP_URL_SCHEME) ?: null);
+        try {
+            return $build();
+        } finally {
+            URL::forceRootUrl(null);
+            URL::forceScheme(null);
+        }
     }
 
     /**
