@@ -1,3 +1,9 @@
+# Files served by Apache itself (CSS, JS, images, robots.txt) never go through Laravel, so they do not get the
+# headers of App\Http\Middleware\SecurityHeaders. This one tells the browser to trust the announced file type.
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes
