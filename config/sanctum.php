@@ -50,7 +50,9 @@ return [
     |
     */
 
-    'expiration' => null,
+    // One year at most, whatever created the token. The artisan command (stagepilot:api-token) also gives each
+    // token its own, shorter, expiry date: the earlier of the two applies.
+    'expiration' => 60 * 24 * 365,
 
     /*
     |--------------------------------------------------------------------------
