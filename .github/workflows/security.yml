@@ -88,22 +88,20 @@ jobs:
         with:
           node-version: '22'
 
-      # The exit code is not used: the JSON report is read below, so that both audits always run and are published.
-      - name: Composer audit
+      # The exit codes are not used: the JSON reports are read below, so that both audits always run and are published.
+      - name: Composer audit and npm audit
         run: |
           mkdir -p reports
           composer audit --locked --format=json > reports/composer-audit.json || true
-          jq -e 'has("advisories")' reports/composer-audit.json > /dev/null
-
-      - name: npm audit
-        run: |
           npm audit --json > reports/npm-audit.json || true
-          jq -e '.metadata.vulnerabilities | has("high")' reports/npm-audit.json > /dev/null
 
       # An advisory without a severity is counted as blocking: unknown is not the same as harmless.
       - name: Fail on high or critical vulnerabilities
         run: |
-          composer=$(jq '[.advisories[]?[]? | select((.severity // "unknown") | ascii_downcase | IN("high", "critical", "unknown"))] | length' reports/composer-audit.json)
+          # a report that is not the expected JSON means the audit itself did not run
+          jq -e 'has("advisories")' reports/composer-audit.json > /dev/null
+          jq -e '.metadata.vulnerabilities | has("high")' reports/npm-audit.json > /dev/null
+          composer=$(jq '[.advisories[]?[]? | select((.severity // "") | ascii_downcase | IN("high", "critical", ""))] | length' reports/composer-audit.json)
           npm=$(jq '.metadata.vulnerabilities.high + .metadata.vulnerabilities.critical' reports/npm-audit.json)
           {
             echo "Composer: $(jq '[.advisories[]?[]?] | length' reports/composer-audit.json) advisory(ies), $composer high, critical or unrated."
@@ -214,6 +212,17 @@ jobs:
         run: |
           php artisan serve --host=127.0.0.1 --port=8000 > storage/logs/serve.log 2>&1 &
           curl --silent --show-error --fail --retry 30 --retry-delay 1 --retry-connrefused --output /dev/null "$TARGET/up"
+
+      # ZAP reaches the pages behind the login by sending the « Essayer la démo » form of the home page.
+      # If that form stopped working, the scan would only see the public pages and still pass: checked first.
+      - name: Check that the demo account opens
+        run: |
+          jar=$(mktemp)
+          token=$(curl --silent --cookie-jar "$jar" "$TARGET/" | grep -o 'name="_token" value="[^"]*"' | head -1 | sed 's/.*value="//;s/"$//')
+          answer=$(curl --silent --cookie "$jar" --cookie-jar "$jar" --output /dev/null --write-out '%{http_code} %{redirect_url}' --data-urlencode "_token=$token" "$TARGET/demo")
+          echo "POST /demo -> $answer"
+          test "$answer" = "302 $TARGET/dashboard"
+          test "$(curl --silent --cookie "$jar" --output /dev/null --write-out '%{http_code}' "$TARGET/dashboard")" = "200"
 
       # -m 2: the spider follows links for 2 minutes at most. -I: warnings do not change the exit code, the
       # threshold is applied below on the JSON report.
