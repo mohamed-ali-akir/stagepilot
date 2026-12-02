@@ -1,6 +1,7 @@
 # StagePilot
 
 [![tests](https://github.com/mohamed-ali-akir/stagepilot/actions/workflows/tests.yml/badge.svg)](https://github.com/mohamed-ali-akir/stagepilot/actions/workflows/tests.yml)
+[![security](https://github.com/mohamed-ali-akir/stagepilot/actions/workflows/security.yml/badge.svg)](https://github.com/mohamed-ali-akir/stagepilot/actions/workflows/security.yml)
 
 Application web Laravel qui automatise la recherche de stage d'un étudiant : elle trouve les entreprises autour de lui, prépare une candidature personnalisée **et vérifiée** pour chacune, l'envoie depuis son Gmail après validation, puis suit les réponses.
 
@@ -121,7 +122,35 @@ Une API versionnée `/api/v1` (Laravel Sanctum : cookie de session ou jeton pers
 | `ollama` (IA locale) | gratuit | invente des faits : relecture obligatoire |
 | `claude` / `mistral` | payants | `claude` : le plus précis |
 
-## Sécurité et garde-fous
+## Sécurité
+
+L'application a fait l'objet d'un **audit de sécurité** selon l'OWASP Top 10 (2021) : 12 failles trouvées
+(aucune critique ni haute, 8 moyennes, 4 faibles), 9 corrigées avec un test automatique chacune, 3 laissées en
+recommandation. Rapport complet : [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md). Pour signaler une
+vulnérabilité : [SECURITY.md](SECURITY.md).
+
+- **En-têtes HTTP** sur chaque réponse : Content-Security-Policy avec un nonce par requête (compatible
+  Livewire et Vue), HSTS, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`.
+- **Comptes** : limitation de débit sur tous les formulaires (connexion, inscription, réinitialisation,
+  confirmation du mot de passe) ; « mot de passe oublié » ne dit jamais si un compte existe ; un changement
+  de mot de passe ferme les sessions des autres appareils ; les liens envoyés par mail partent toujours de
+  `APP_URL`.
+- **Fichiers** : seul un CV en PDF de 5 Mo au plus est accepté, dès l'envoi temporaire ; aucune route
+  publique vers le disque privé.
+- **API** : CORS fermé par défaut, jetons limités à un an au plus.
+
+**Pipeline DevSecOps** ([`.github/workflows/security.yml`](.github/workflows/security.yml)) : à chaque pull
+request, à chaque push sur `main` et chaque lundi, quatre contrôles tournent et bloquent sur une faille haute
+ou critique. Leurs rapports sont publiés en artefacts.
+
+| Contrôle | Outil | Ce qu'il cherche |
+|---|---|---|
+| Analyse statique (SAST) | Semgrep | Injections, XSS, configuration risquée dans le code PHP et JavaScript |
+| Dépendances (SCA) | `composer audit`, `npm audit` | Vulnérabilités connues dans les paquets |
+| Secrets | Gitleaks | Clés ou mots de passe dans les fichiers et dans tout l'historique git |
+| Analyse dynamique (DAST) | OWASP ZAP baseline | En-têtes, cookies et formulaires de l'application démarrée dans la CI (jamais le site en ligne) |
+
+## Garde-fous de l'application
 
 - Chaque étudiant ne voit et ne modifie que ses propres candidatures (requêtes limitées à l'utilisateur connecté, testé).
 - Au maximum 2 candidatures de la plateforme par entreprise et par mois ; « Ne pas contacter » bloque l'entreprise pour tous (l'étudiant peut revenir sur ce choix depuis « Candidatures »).
@@ -166,12 +195,12 @@ Mise en ligne (alwaysdata) : [deploy/README.md](deploy/README.md).
 ## Tests et qualité
 
 ```bash
-php artisan test        # 330+ tests Pest (Gmail, les IA et le DNS sont simulés)
+php artisan test        # 400 tests Pest (Gmail, les IA et le DNS sont simulés)
 composer lint:check     # style de code (Laravel Pint)
 composer types:check    # analyse statique (PHPStan / Larastan, niveau 7)
 ```
 
-**GitHub Actions** lance à chaque push sur `main` et sur chaque pull request : les tests sur SQLite, **les mêmes tests sur MariaDB 11.8** (la base de la production), le style de code, l'analyse statique et l'audit des dépendances (`composer audit`, `npm audit`) (badge en haut de page). Quand tout est vert sur `main`, un second workflow publie le site sur alwaysdata (le front est construit dans un job sans secret, voir `deploy/README.md`).
+**GitHub Actions** lance à chaque push sur `main` et sur chaque pull request : les tests sur SQLite, **les mêmes tests sur MariaDB 11.8** (la base de la production), le style de code, l'analyse statique et l'audit des dépendances (`composer audit`, `npm audit`) (badge en haut de page). Un workflow de sécurité tourne en parallèle (voir « Sécurité »). Quand tout est vert sur `main`, un second workflow publie le site sur alwaysdata (le front est construit dans un job sans secret, voir `deploy/README.md`).
 
 ## Structure
 
