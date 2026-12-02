@@ -108,3 +108,40 @@ Compare ensuite avec `--stats` : 97 % d'accord, mais kappa de 0,49. Pourquoi ? (
 - *Pourquoi ne pas avoir publié les données anonymisées ?* L'anonymisation automatique n'est jamais garantie
   (ré-identification par recoupement : ville, métier, taille de l'entreprise) et le dépôt est public. Notions :
   **pseudonymisation vs anonymisation** (RGPD), ré-identification.
+
+## J4 — Modèle de référence (TF-IDF + régression logistique)
+
+### Choix importants
+
+1. **Validation croisée groupée, pas un simple découpage 80/20.** Avec 87 réponses, un test de 17 réponses
+   contiendrait peut-être zéro entretien. Et les copies presque identiques d'un même message automatique doivent
+   rester du même côté : la première version du regroupement les séparait, et le score était **trop beau (0,69 au
+   lieu de 0,61)**. Notion : **fuite de données** (*data leakage*).
+2. **Macro-F1 plutôt qu'exactitude.** Répondre « refus » à tout donne déjà 70 % d'exactitude, mais un macro-F1 de
+   0,16. Notions : **précision, rappel, F1, déséquilibre des classes**.
+3. **Intervalle de confiance par bootstrap stratifié.** Le score exact est incertain avec si peu de données ; le
+   bootstrap montre de combien il bouge. Écarté : annoncer un chiffre seul, à la deuxième décimale.
+
+### À toi de coder
+
+Ajoute dans `stagepilot_ml/evaluate.py` une fonction `majority_baseline(y_true) -> dict` qui renvoie le `report()`
+d'un « modèle » qui répond toujours la classe la plus fréquente. Test :
+
+```python
+from stagepilot_ml.evaluate import majority_baseline
+
+def test_majority_baseline() -> None:
+    result = majority_baseline(["refus", "refus", "refus", "autre"])
+    assert result["accuracy"] == 0.75
+    assert result["par_classe"]["autre"]["rappel"] == 0.0
+```
+
+Puis ajoute sa ligne dans le tableau de la section 4 du notebook : c'est le score minimal à battre.
+
+### Questions possibles
+
+- *Qu'est-ce que TF-IDF ? Pourquoi « IDF » ?* Un poids par mot : fréquent dans ce texte (TF) mais rare dans les autres
+  (IDF). « Bonjour », présent partout, ne distingue rien ; « disponibilités » distingue beaucoup.
+- *Pourquoi votre score a-t-il baissé après une correction ? N'est-ce pas un échec ?* Non : le premier score était
+  faux (fuite entre entraînement et test). Un score plus bas mais juste vaut mieux qu'un score flatteur. Notions :
+  **validation croisée, fuite de données, groupes**.

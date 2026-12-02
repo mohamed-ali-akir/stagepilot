@@ -96,10 +96,15 @@ Statut : `[x]` terminé et vérifié, `[ ]` à faire. Contrat d'API figé dès m
 - Parallélisable avec : J2
 - Effort conseillé : high (données personnelles)
 
-### [ ] J4 — Baseline
+### [x] J4 — Baseline
 - Livrable : découpage figé `ml/data/splits.json` ; `01_baseline.ipynb` (exploration, TF-IDF + régression logistique, validation croisée stratifiée, métriques, matrice de confusion, analyse d'erreurs, comparaison avec les règles actuelles) ; `ml/reports/baseline.json`.
 - Critères vérifiables : notebook exécuté sans erreur ; tests du module d'évaluation.
 - Commande de vérification : `make -C ml check && make -C ml notebooks`
+- Résultat (87 vraies réponses, prédictions hors pli) : règles actuelles macro-F1 0,27 [0,23 – 0,32] ; TF-IDF
+  synthétique seul 0,43 ; réel seul 0,35 ; **synthétique + réel 0,61 [0,54 – 0,68]**, exactitude 0,82 ; seuil
+  « à vérifier » 0,35 (80 % des réponses classées seules, 90 % d'exactitude sur elles ; 7 erreurs sur 16 passent
+  quand même le seuil). **Sans la classe `entretien`** (un seul exemple réel, qui pèse 0,20 de macro-F1 à lui seul) :
+  règles 0,33, TF-IDF 0,52. Les 5 vraies `positive` sont ratées.
 - Dépend de : J3
 - Effort conseillé : medium
 
@@ -151,6 +156,12 @@ Statut : `[x]` terminé et vérifié, `[ ]` à faire. Contrat d'API figé dès m
 - **J3 : extraction Gmail par des agents qui recopient le texte** (le connecteur Gmail n'est accessible que par
   appels d'outil) dans un format en blocs sans échappement JSON ; un bloc mal fermé fait échouer l'import au lieu
   de perdre un message.
+- **J4 : validation croisée 5 plis stratifiée et groupée** (même fil, ou textes presque identiques : Jaccard des
+  triplets de mots ≥ 0,6), test sur vraies réponses uniquement, `C` choisi sur le pli suivant. La première version du
+  regroupement ne voyait que les doublons exacts : macro-F1 de 0,69, ramené à 0,61 une fois la fuite corrigée.
+- **J4 : bootstrap stratifié** pour l'intervalle de confiance (chaque classe garde son effectif ; sinon l'unique
+  entretien manque dans un tiers des tirages).
+- **J4 : règles copiées telles quelles**, défauts compris (la référence est ce qui tournait vraiment).
 - **PHP 8.4 en local par Docker** (image officielle `php:8.4-cli`) : le conteneur de développement n'a que PHP 8.3 et ne peut pas télécharger les extensions `intl`, `gmp`, `zip`. Les tests locaux tournent sans elles ; la CI (PHP 8.4 complet, SQLite + MariaDB) reste la référence.
 
 ## Écarts avec le prompt d'origine (et pourquoi)

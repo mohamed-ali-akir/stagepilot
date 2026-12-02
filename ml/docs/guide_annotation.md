@@ -32,12 +32,12 @@ Exemples :
 - **Réponse humaine très courte** (« Bien reçu, merci ») → `auto_reply` : aucune décision n'est prise.
 - **Demande de pièce** (CV au format PDF, lettre, convention) → `positive`.
 - **Le stage est déjà pourvu** → `refus`.
-- **Refus avec une offre d'échange de conseils** sans lien avec le recrutement (« je reste disponible pour parler de
-  votre projet ») → `refus` : l'échange proposé n'est pas un entretien pour le stage.
-- **Refus qui explique pourquoi l'entreprise ne peut pas** (« notre service informatique est externalisé chez X ») →
+- **Refus avec une offre d'échange de conseils** sans lien avec le recrutement (« passez un jour prendre un café pour parler
+  métier ») → `refus` : l'échange proposé n'est pas un entretien pour le stage.
+- **Refus qui explique pourquoi l'entreprise ne peut pas** (« nous n'avons aucun développeur sur ce site ») →
   `refus`, même si un autre interlocuteur est cité au passage.
-- **Invitation d'un filtre anti-spam** (« cliquez pour délivrer votre email ») → `auto_reply`.
-- **Décision dans une pièce jointe** (« veuillez trouver en pièce jointe notre réponse ») → `autre` : le texte ne
+- **Invitation d'un filtre anti-spam** (message qui demande de cliquer pour prouver qu’on est humain) → `auto_reply`.
+- **Décision dans une pièce jointe** (« la décision figure dans le document joint ») → `autre` : le texte ne
   dit pas la décision.
 - **Message interne transféré** (un collègue écrit à un autre que le profil l'intéresse) → selon ce qu'il dit de la
   candidature (`positive` le plus souvent).

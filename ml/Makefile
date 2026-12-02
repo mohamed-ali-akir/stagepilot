@@ -2,7 +2,7 @@
 PY ?= .venv/bin/python
 SPACY_MODEL_URL = https://github.com/explosion/spacy-models/releases/download/fr_core_news_md-3.8.0/fr_core_news_md-3.8.0-py3-none-any.whl
 
-.PHONY: install check leak-check
+.PHONY: install check leak-check notebooks
 
 install:
 	python3 -m venv .venv
@@ -17,3 +17,7 @@ check:
 # Leak check of the anonymized real data (ml/data/anonymized, never versioned): exit code 1 if anything leaks.
 leak-check:
 	$(PY) -m stagepilot_ml.anonymize --check
+
+# Executes the notebooks (needs the real data, see docs/donnees.md). The .py file is the source, the .ipynb the result.
+notebooks:
+	cd notebooks && ../$(PY) -m jupytext --to ipynb --execute 01_baseline.py
