@@ -76,7 +76,7 @@ serveur alwaysdata, le dépôt `stage-bts` (prototype Python).
 - Dépend de : J2
 - Parallélisable avec : J4 (fichiers différents, sauf le tri Semgrep dans `config/session.php`)
 - Effort conseillé : high (sessions, authentification, téléversement)
-- Preuve : `composer test` → code 0, `Tests: 1 skipped, 401 passed (1335 assertions)`, PHPStan `[OK] No errors`.
+- Preuve : `composer test` → code 0, `Tests: 1 skipped, 403 passed (1340 assertions)`, PHPStan `[OK] No errors`.
 - Corrigées (9) :
   - [x] SP-01 En-têtes de sécurité et CSP (Chromium : 0 violation sur 20 pages, scripts injectés bloqués)
   - [x] SP-02 Téléversement temporaire Livewire non restreint, atteignable depuis le compte démo
@@ -93,7 +93,7 @@ serveur alwaysdata, le dépôt `stage-bts` (prototype Python).
   `/reset-password`, en-têtes absents sur 503 / pré-requête CORS, `npm run dev` en IPv6, page de débogage,
   état bloqué en démo, limite de débit sur la confirmation et la vérification du mot de passe.
 
-### J4 — Pipeline DevSecOps ✅ (exécution GitHub à confirmer en J6)
+### J4 — Pipeline DevSecOps ✅
 
 - Livrable : `.github/workflows/security.yml`, images et versions suivies par Dependabot, tri des faux
   positifs Semgrep.
@@ -115,12 +115,25 @@ serveur alwaysdata, le dépôt `stage-bts` (prototype Python).
 - Dépend de : J3, J4
 - Effort conseillé : medium
 
-### J6 — Pull Request et clôture ⏳
+### J6 — Pull Request et clôture ✅
 
 - Livrable : branche poussée, Pull Request ouverte, CI vérifiée, message final.
 - Critères vérifiables : URL de la Pull Request ; état des workflows `tests` et `security`.
 - Dépend de : J5
 - Effort conseillé : medium
+- Preuve : https://github.com/mohamed-ali-akir/stagepilot/pull/13, fusionnable sans conflit. Sur GitHub, les
+  9 jobs sont verts (`tests` : Pest SQLite, Pest MariaDB 11.8, Pint + PHPStan, audit ; `security` : Semgrep,
+  dépendances, Gitleaks, ZAP) et les 4 rapports sont publiés en artefacts.
+- Seconde relecture indépendante (workflow et documents) : 12 remarques. Corrigées : extrait de code de R1 qui
+  aurait cassé le site, lien de confirmation invalide derrière un proxy (SP-10), cartographie, point « Après la
+  fusion », nombres. Notées en recommandation : R10 (la mise en ligne n'attend pas `security`), R11.
+
+### Ce qui reste à l'auteur
+
+- Relire la Pull Request et la fusionner (personne d'autre ne le fera).
+- Après la mise en ligne : les quatre points « Après la fusion » de `docs/SECURITY_AUDIT.md`.
+- Dans les réglages du dépôt : activer le signalement privé des vulnérabilités, protéger `main` (R10).
+- Décider si `SPEC.md` et `APPRENDRE.md` restent dans le dépôt public.
 
 ## Décisions prises (et pourquoi)
 
