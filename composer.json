@@ -79,9 +79,11 @@
             "@types:check",
             "@php artisan test"
         ],
+        "ml:check": "python3 ml/check.py || python ml/check.py",
         "check": [
             "Composer\\Config::disableProcessTimeout",
-            "@test"
+            "@test",
+            "@ml:check"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
