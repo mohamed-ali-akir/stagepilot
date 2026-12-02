@@ -215,3 +215,49 @@ def test_version(client: TestClient) -> None:
   **versionnement de modèle**, traçabilité.
 - *Comment savez-vous que votre réécriture en Python donne le même résultat que scikit-learn ?* Un test compare les
   probabilités sur une centaine de textes, cas limites compris (texte vide, accents, ligatures, émojis).
+
+## J7 — Intégration dans StagePilot
+
+### Choix importants
+
+1. **Une interface et un faux pour les tests** (`ReplyClassifier`, `FakeReplyClassifier`) : aucun test n'appelle le
+   réseau, et un service absent (`NullReplyClassifier`) laisse le site tel qu'avant.
+2. **File d'attente** : la prédiction se fait en arrière-plan, avec 3 essais ; une panne ne bloque ni la lecture
+   des réponses ni l'écran. Notion : **traitement asynchrone, résilience**.
+3. **La correction ne remplace pas la prédiction** : on garde les deux, pour mesurer les erreurs du modèle en
+   production et réentraîner. Notion : **boucle de rétroaction** (*human in the loop*).
+
+### Questions possibles
+
+- *Que se passe-t-il si le service ML tombe ?* Le job réessaie 3 fois, puis note l'échec dans le journal ;
+  l'étudiant voit sa réponse sans badge, rien d'autre ne change.
+- *Comment empêchez-vous un étudiant de corriger la réponse d'un autre ?* La requête part de l'utilisateur connecté,
+  et le service `ReplyCorrector` revérifie le propriétaire (testé).
+
+## J8 — Livrables
+
+Ce qu'il faut savoir présenter en 3 minutes : le problème, le protocole (vraies réponses uniquement, plis groupés),
+le tableau des résultats avec ses intervalles, la fuite corrigée (0,69 → 0,61), la règle de décision CamemBERT, et
+les limites (1 entretien réel, étiquettes à relire).
+
+## Questions qu'un jury peut poser (et notions à maîtriser)
+
+| Question | Notions |
+|---|---|
+| Pourquoi le macro-F1 et pas l'exactitude ? | précision, rappel, F1, moyenne macro / pondérée, **déséquilibre des classes** |
+| Votre modèle a 82 % d'exactitude : c'est bien ? | **référence naïve** (« refus » à tout = 70 %), comparaison à une baseline |
+| Qu'est-ce que TF-IDF ? Que fait la régression logistique ? | sac de mots, n-grammes, IDF, modèle linéaire, softmax, régularisation (`C`) |
+| Pourquoi une validation croisée, et pourquoi « groupée » ? | **validation croisée**, stratification, **fuite de données**, quasi-doublons |
+| Votre score a baissé de 0,69 à 0,61 : expliquez. | fuite de données, groupes, honnêteté de l'évaluation |
+| Que vaut votre score avec 87 exemples ? | **intervalle de confiance**, bootstrap, variance de l'estimation |
+| Pourquoi des données synthétiques ? Quels risques ? | **augmentation de données**, décalage de distribution (*domain shift*), évaluation sur le réel seulement |
+| Comment avez-vous étiqueté ? Vos étiquettes sont-elles fiables ? | guide d'annotation, **accord inter-annotateurs**, kappa de Cohen, paradoxe du kappa |
+| Qu'est-ce que le surapprentissage ? Comment l'avez-vous évité ? | **surapprentissage**, régularisation, arrêt précoce, gel de couches, courbes d'apprentissage |
+| Qu'est-ce que le fine-tuning de CamemBERT ? | **apprentissage par transfert**, modèle pré-entraîné, tokenisation en sous-mots, tête de classification |
+| CamemBERT est meilleur de 0,03 : pourquoi ne pas le garder ? | **significativité** (McNemar, p-value), coût (taille, latence, hébergement), règle fixée à l'avance |
+| Comment choisissez-vous le seuil « à vérifier » ? | probabilité, **calibration**, compromis couverture / exactitude |
+| Comment avez-vous protégé les données personnelles ? | **RGPD** (minimisation, finalité), pseudonymisation vs anonymisation, ré-identification |
+| Votre anonymisation est-elle fiable ? | précision / rappel d'un anonymiseur, audit manuel, tests de non-régression |
+| Comment le modèle passe-t-il en production ? | API REST, sérialisation, **versionnement de modèle**, conteneur Docker, jeton d'accès |
+| Le modèle va-t-il se dégrader avec le temps ? | **dérive des données** (*data drift*), corrections des utilisateurs, réentraînement |
+| Que feriez-vous avec plus de temps ? | plus de données étiquetées, relecture humaine, calibration, distillation / ONNX |

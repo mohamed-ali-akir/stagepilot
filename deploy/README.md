@@ -72,3 +72,55 @@ Le CSS/JS est construit dans un job à part, qui ne reçoit pas la clé : le cod
 La clé publique du serveur est écrite dans le workflow (empreinte `SHA256:5i/vJYokzNsnXAeHkwzEm+3kxPQWwsRzwXFPQ7oOvNI`, la même que dans `~/.ssh/known_hosts` du PC). Si alwaysdata la change, le déploiement s'arrête avant d'envoyer quoi que ce soit : vérifier la nouvelle empreinte, puis remplacer la ligne `known_hosts` du workflow.
 
 Pour couper le déploiement automatique : supprimer le secret (et la ligne `github-deploy` de `~/.ssh/authorized_keys` sur le serveur).
+
+## Service de classement des réponses (facultatif)
+
+Le service FastAPI de `ml/service` classe chaque nouvelle réponse (badge dans « Candidatures »). Tant que
+`ML_SERVICE_URL` est vide, rien ne change sur le site. Détails, résultats et limites : [ml/README.md](../ml/README.md).
+
+Il ne dépend que de FastAPI (aucun scikit-learn en production) : environ 30 Mo d'environnement Python, un modèle de
+4 Mo, 40 Mo de mémoire. **À vérifier dans le panneau alwaysdata avant de commencer** (non vérifié pendant le
+développement, la documentation d'alwaysdata n'était pas accessible) : l'espace disque restant de l'offre gratuite,
+le type de site qui permet de lancer une commande (« Programme utilisateur » ou site Python ASGI) et les noms des
+variables d'adresse et de port qu'il fournit.
+
+1. **Le code et les dépendances** (depuis PowerShell, dans le dépôt) :
+
+   ```powershell
+   scp -r ml/service ml/stagepilot_ml akir@ssh-akir.alwaysdata.net:stagepilot-ml/
+   ssh alwaysdata "cd stagepilot-ml && python3 -m venv .venv && .venv/bin/pip install -r service/requirements.txt"
+   ```
+
+2. **Le modèle** : il n'est pas dans Git (son vocabulaire vient de vrais mails). Le produire sur le PC
+   (`make -C ml model`, ou `py -m stagepilot_ml.export_model` depuis `ml/`), puis l'envoyer et vérifier son empreinte
+   avec celle de `ml/reports/model_metadata.json` :
+
+   ```powershell
+   scp ml/models/model.json akir@ssh-akir.alwaysdata.net:stagepilot-ml/models/model.json
+   ssh alwaysdata "sha256sum stagepilot-ml/models/model.json"
+   ```
+
+3. **Le site** (panneau > Web > Sites > Ajouter) : une adresse dédiée (par exemple un sous-domaine), répertoire de
+   travail `stagepilot-ml`, commande :
+
+   ```
+   .venv/bin/uvicorn service.app:app --host <adresse fournie> --port <port fourni>
+   ```
+
+   Variables d'environnement du site : `MODEL_PATH=/home/akir/stagepilot-ml/models/model.json` et `ML_API_TOKEN`
+   (un long secret : `python -c "import secrets; print(secrets.token_urlsafe(32))"`). Sans `ML_API_TOKEN`, le service
+   refuse de classer (503) : il ne reste jamais ouvert à tout Internet.
+
+4. **Vérifier** : `curl https://<adresse>/health` doit répondre `{"status":"ok","model_version":"tfidf-lr-…"}`.
+
+5. **Brancher StagePilot** (le même jeton des deux côtés) :
+
+   ```powershell
+   'https://<adresse du service>' | ssh alwaysdata "cd stagepilot && php deploy/set_env.php ML_SERVICE_URL && php artisan optimize"
+   $token | ssh alwaysdata "cd stagepilot && php deploy/set_env.php ML_SERVICE_TOKEN && php artisan optimize"
+   ssh alwaysdata "cd stagepilot && php artisan ml:classify-replies"   # classe les réponses déjà reçues
+   ```
+
+**Mettre à jour le modèle** (après des corrections dans StagePilot) : `php artisan ml:export-replies` sur le serveur,
+copier `ml/data/raw/replies.jsonl` sur le PC (jamais dans Git), puis `anonymize`, `label import-corrections`,
+`make notebooks` et `make model` (voir `ml/README.md`), renvoyer `model.json`, redémarrer le site.
