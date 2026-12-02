@@ -98,6 +98,7 @@ class Security extends Component
     public function updatePassword(): void
     {
         try {
+            $this->limitCurrentPasswordTries('current_password');
             $validated = $this->validate([
                 'current_password' => $this->currentPasswordRules(),
                 'password' => $this->passwordRules(),

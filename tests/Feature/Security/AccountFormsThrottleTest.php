@@ -1,8 +1,12 @@
 <?php
 
+use App\Livewire\Settings\DeleteUserForm;
+use App\Livewire\Settings\Security;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Livewire\Livewire;
 
 /**
  * Audit finding SP-03: the login form was limited (5 tries a minute) but not the three other public forms.
@@ -57,3 +61,26 @@ it('limits the password asked again before the security settings, where a stolen
 
     $this->post(route('password.confirm.store'), ['password' => 'essai-7'])->assertTooManyRequests();
 });
+
+it('limits the tries of the current password in the settings (password change, account deletion)', function (string $component, string $action, string $field) {
+    $user = User::factory()->create();
+    $fill = fn (string $password): array => $field === 'current_password'
+        ? ['current_password' => $password, 'password' => 'un-nouveau-mot-de-passe', 'password_confirmation' => 'un-nouveau-mot-de-passe']
+        : ['password' => $password];
+
+    for ($i = 0; $i < 5; $i++) {
+        Livewire::actingAs($user)->test($component)->set($fill('mauvais-mot-de-passe'))
+            ->call($action)->assertHasErrors([$field => 'current_password']);
+    }
+
+    // the sixth try is refused before the password is even compared, the right one included
+    Livewire::actingAs($user)->test($component)->set($fill('password'))
+        ->call($action)
+        ->assertHasErrors($field)
+        ->assertHasNoErrors([$field => 'current_password']);
+    expect(User::find($user->id))->not->toBeNull()
+        ->and(Hash::check('password', $user->fresh()->password))->toBeTrue();
+})->with([
+    'password change' => [Security::class, 'updatePassword', 'current_password'],
+    'account deletion' => [DeleteUserForm::class, 'deleteUser', 'password'],
+]);
