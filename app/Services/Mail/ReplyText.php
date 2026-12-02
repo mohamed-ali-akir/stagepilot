@@ -79,7 +79,9 @@ class ReplyText
         }
 
         $next = $lines[$i + 1] ?? null;
-        if ($next !== null && preg_match(self::ATTRIBUTION_START, $line)) {
+        // a line cut in two by Gmail; when the next line is a whole attribution by itself, this one is the reply
+        $nextIsAttribution = $next !== null && (preg_match(self::QUOTE_LINES[1], $next) || preg_match(self::QUOTE_LINES[2], $next));
+        if ($next !== null && ! $nextIsAttribution && preg_match(self::ATTRIBUTION_START, $line)) {
             $joined = $line.' '.$next;
             if (preg_match(self::QUOTE_LINES[1], $joined) || preg_match(self::QUOTE_LINES[2], $joined)) {
                 return true;

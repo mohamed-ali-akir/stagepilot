@@ -88,3 +88,9 @@ it('still reads an HTML email that holds invalid UTF-8', function () {
 
     expect(ReplyText::fromHtml($html))->toContain('Merci pour votre candidature, nous revenons vers vous.');
 });
+
+it('keeps a line starting with "Le" right above a complete attribution line', function () use ($ours) {
+    $text = "Le poste est pourvu.\nLe mar. 13 oct. 2026, Léo Fictif <leo@fictif.test> a écrit :\n$ours";
+
+    expect(ReplyText::clean($text))->toBe('Le poste est pourvu.');
+});
