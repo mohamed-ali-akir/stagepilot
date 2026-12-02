@@ -32,6 +32,8 @@ class SecurityHeaders
         $response = $next($request);
 
         $headers = $response->headers;
+        // PHP adds « X-Powered-By: PHP/8.x » by itself when expose_php is on: the exact version helps nobody but an attacker
+        header_remove('X-Powered-By');
         // Laravel's debug page (error 500 with APP_DEBUG=true, local only) brings its own inline scripts, without the nonce:
         // the policy would leave it unusable, and it is never shown online.
         if (! (config('app.debug') && $response->getStatusCode() === 500)) {
