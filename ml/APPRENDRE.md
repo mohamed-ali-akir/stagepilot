@@ -145,3 +145,38 @@ Puis ajoute sa ligne dans le tableau de la section 4 du notebook : c'est le scor
 - *Pourquoi votre score a-t-il baissé après une correction ? N'est-ce pas un échec ?* Non : le premier score était
   faux (fuite entre entraînement et test). Un score plus bas mais juste vaut mieux qu'un score flatteur. Notions :
   **validation croisée, fuite de données, groupes**.
+
+## J5 — CamemBERT (apprentissage par transfert)
+
+### Choix importants
+
+1. **Affiner un modèle pré-entraîné plutôt qu'en entraîner un.** CamemBERT a appris le français sur 138 Go de
+   texte ; on n'adapte que ses couches hautes à notre tâche. Écarté : un réseau entraîné de zéro (impossible avec
+   quelques centaines d'exemples). Notion : **apprentissage par transfert**.
+2. **Les protections contre le surapprentissage** : gel des 6 couches basses, arrêt précoce sur la validation,
+   petit taux d'apprentissage, pénalité sur les poids, poids des classes. Notion : **surapprentissage** (le modèle
+   apprend l'entraînement par cœur ; la perte de validation remonte pendant que celle d'entraînement baisse).
+3. **Une comparaison honnête** : mêmes plis, mêmes réponses, mêmes données vues (réentraînement sur entraînement +
+   validation, comme la baseline), ensemble de 3 graines, test de McNemar, et une **règle de décision écrite avant
+   de voir les résultats**. Écarté : comparer le meilleur run de CamemBERT au score moyen de la baseline.
+
+### À toi de coder
+
+Dans `stagepilot_ml/evaluate.py`, ajoute `relative_cost(baseline_ms: float, candidate_ms: float) -> float`, qui
+renvoie combien de fois le candidat est plus lent. Puis, dans la section 8 du notebook, affiche « CamemBERT est N fois
+plus lent par réponse ». Test :
+
+```python
+from stagepilot_ml.evaluate import relative_cost
+
+def test_relative_cost() -> None:
+    assert relative_cost(0.5, 50.0) == 100.0
+```
+
+### Questions possibles
+
+- *Pourquoi geler des couches ?* Moins de paramètres à ajuster sur peu d'exemples, donc moins de surapprentissage ;
+  les couches basses portent des connaissances générales de la langue, utiles telles quelles.
+- *CamemBERT fait mieux de 0,03 : pourquoi ne pas le mettre en production ?* Parce que l'écart n'est pas démontré
+  (McNemar), que l'intervalle de confiance est large, et qu'il coûte des centaines de fois plus cher en mémoire et
+  en temps. Notions : **significativité, compromis performance / coût, règle de décision fixée à l'avance**.
