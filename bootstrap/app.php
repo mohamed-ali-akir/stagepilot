@@ -20,6 +20,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // the Vue module calls /api/v1 with the session cookie of the logged-in student (Sanctum "SPA" mode)
         $middleware->statefulApi();
 
+        // A password change (or a reset by email) closes the sessions open on the other devices: each session
+        // remembers a fingerprint of the password it was opened with, checked at every request.
+        $middleware->authenticateSessions();
+
         // CSP, HSTS, X-Frame-Options... on every response, API and error pages included
         $middleware->append(SecurityHeaders::class);
 
