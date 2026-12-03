@@ -14,8 +14,28 @@ class HttpReplyClassifier implements ReplyClassifier
 {
     public function __construct(private string $url, private ?string $token = null, private float $timeout = 5) {}
 
+    /**
+     * The token and the replies (personal data) only travel encrypted: https, or plain http to this computer
+     * (`make serve`, the CI). Any other address is refused before a request is made, token or not.
+     */
+    public static function acceptsUrl(string $url): bool
+    {
+        $parts = parse_url(trim($url));
+        if (! is_array($parts) || ! isset($parts['scheme'], $parts['host'])) {
+            return false;
+        }
+        $scheme = strtolower($parts['scheme']);
+        $host = strtolower(trim($parts['host'], '[]'));
+
+        return $scheme === 'https' || ($scheme === 'http' && in_array($host, ['localhost', '127.0.0.1', '::1'], true));
+    }
+
     public function classify(string $text): Prediction
     {
+        if (! self::acceptsUrl($this->url)) {
+            throw new ClassifierException('adresse du service de classement refusée : https obligatoire hors de cet ordinateur');
+        }
+
         $request = Http::acceptJson()->asJson()->timeout($this->timeout)->connectTimeout(min($this->timeout, 3));
         if ($this->token !== null && $this->token !== '') {
             $request = $request->withToken($this->token);

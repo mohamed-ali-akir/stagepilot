@@ -7,6 +7,7 @@ use App\Jobs\ClassifyReplyJob;
 use App\Models\JobApplication;
 use App\Models\Reply;
 use App\Models\User;
+use App\Services\Ml\HttpReplyClassifier;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -19,6 +20,11 @@ class ClassifyReplies extends Command
     {
         if (blank(config('services.ml.url'))) {
             $this->error('ML_SERVICE_URL est vide : aucun service de classement configuré.');
+
+            return self::FAILURE;
+        }
+        if (! HttpReplyClassifier::acceptsUrl((string) config('services.ml.url'))) {
+            $this->error('ML_SERVICE_URL refusée : https obligatoire (http seulement vers localhost).');
 
             return self::FAILURE;
         }

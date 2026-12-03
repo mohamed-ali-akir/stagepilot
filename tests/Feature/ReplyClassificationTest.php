@@ -21,6 +21,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
@@ -105,6 +106,28 @@ describe('the HTTP classifier', function () {
         expect(fn () => (new HttpReplyClassifier('https://ml.test', timeout: 2))->classify('Bonjour'))
             ->toThrow(ClassifierException::class, 'injoignable ou trop lent (2 s)');
     });
+
+    it('never sends the text nor the token to an address in plain http outside this computer', function (string $url) {
+        Http::fake();
+
+        expect(fn () => (new HttpReplyClassifier($url, 'jeton-secret'))->classify('Bonjour'))
+            ->toThrow(ClassifierException::class, 'https obligatoire');
+        Http::assertNothingSent();
+    })->with([
+        'http://ml.example.org',
+        'http://192.0.2.10:8000',
+        'http://localhost.example.org',
+        'http://127.0.0.1@ml.example.org',
+        'ftp://ml.example.org',
+        'ml.example.org',
+    ]);
+
+    it('sends to https anywhere, and to plain http on this computer only', function (string $url) {
+        Http::fake(['*' => Http::response(['label' => 'autre', 'probability' => 0.5, 'model_version' => 'v1'])]);
+
+        expect((new HttpReplyClassifier($url, 'jeton-secret'))->classify('Bonjour')->category)->toBe(ReplyCategory::Other);
+        Http::assertSent(fn (Request $request) => $request->hasHeader('Authorization', 'Bearer jeton-secret'));
+    })->with(['https://ml.example.org', 'http://localhost:8000', 'http://127.0.0.1:8000', 'http://[::1]:8000', 'HTTP://LocalHost:8000']);
 });
 
 describe('the classifier binding', function () {
@@ -122,6 +145,22 @@ describe('the classifier binding', function () {
         expect(app(ReplyClassifier::class))->toBeInstanceOf(HttpReplyClassifier::class)
             ->and(app(ReplyClassifier::class)->classify('Bonjour')?->category)->toBe(ReplyCategory::Other);
         Http::assertSent(fn (Request $request) => $request->hasHeader('Authorization', 'Bearer jeton'));
+    });
+
+    it('turns classification off, with a log line, when the address is plain http outside this computer', function () {
+        config(['services.ml.url' => 'http://ml.example.org', 'services.ml.token' => 'jeton']);
+        Log::spy();
+        Http::fake();
+
+        expect(app(ReplyClassifier::class))->toBeInstanceOf(NullReplyClassifier::class);
+        Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message) => str_contains($message, 'ML_SERVICE_URL refused'));
+
+        $reply = mlReply($this->application);
+        ClassifyReplyJob::dispatchSync($reply->id);
+
+        expect($reply->refresh()->predicted_label)->toBeNull()
+            ->and(ActivityLog::where('action', 'classification_failed')->exists())->toBeFalse();
+        Http::assertNothingSent();
     });
 });
 
@@ -362,6 +401,16 @@ describe('ml:classify-replies', function () {
         mlReply($this->application);
 
         $this->artisan('ml:classify-replies')->expectsOutputToContain('ML_SERVICE_URL')->assertFailed();
+
+        Queue::assertNothingPushed();
+    });
+
+    it('refuses to run when the address is plain http outside this computer', function () {
+        config(['services.ml.url' => 'http://ml.example.org']);
+        Queue::fake();
+        mlReply($this->application);
+
+        $this->artisan('ml:classify-replies')->expectsOutputToContain('https obligatoire')->assertFailed();
 
         Queue::assertNothingPushed();
     });

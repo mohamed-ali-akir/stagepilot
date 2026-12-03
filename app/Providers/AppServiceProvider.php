@@ -21,6 +21,7 @@ use Illuminate\Foundation\Console\ServeCommand;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -44,9 +45,21 @@ class AppServiceProvider extends ServiceProvider
             default => new TemplateHookGenerator,
         });
         // Reply classification: the ML service when ML_SERVICE_URL is set, nothing otherwise (the app works as before).
-        $this->app->bind(ReplyClassifier::class, fn () => filled(config('services.ml.url'))
-            ? new HttpReplyClassifier((string) config('services.ml.url'), config('services.ml.token') ? (string) config('services.ml.token') : null, (float) config('services.ml.timeout'))
-            : new NullReplyClassifier);
+        // An address in plain http outside this computer is refused: classification is turned off and logged, the
+        // token is never sent and the reading of replies goes on.
+        $this->app->bind(ReplyClassifier::class, function () {
+            $url = (string) config('services.ml.url');
+            if (blank($url)) {
+                return new NullReplyClassifier;
+            }
+            if (! HttpReplyClassifier::acceptsUrl($url)) {
+                Log::warning('ML_SERVICE_URL refused (https required outside localhost): replies are not classified.');
+
+                return new NullReplyClassifier;
+            }
+
+            return new HttpReplyClassifier($url, config('services.ml.token') ? (string) config('services.ml.token') : null, (float) config('services.ml.timeout'));
+        });
         // One page cache per request / job: the same page is often needed twice.
         $this->app->scoped(PageFetcher::class);
 

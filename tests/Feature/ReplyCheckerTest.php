@@ -17,6 +17,7 @@ use App\Services\ReplyChecker;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 
@@ -293,4 +294,20 @@ it('keeps reading replies when the classification service is down', function () 
         ->and($this->mailbox->drafts)->toHaveCount(1)
         ->and(ActivityLog::where('action', 'classification_failed')->pluck('job_application_id')->sort()->values()->all())
         ->toBe(collect([$this->kiwo->id, $this->divioseo->id])->sort()->values()->all());
+});
+
+it('keeps reading replies, and sends nothing, when ML_SERVICE_URL is plain http outside this computer', function () {
+    config(['services.ml.url' => 'http://ml.example.org', 'services.ml.token' => 'jeton-secret']);
+    Http::fake();
+    $this->mailbox->inbox = [new IncomingMessage('marie.durand@kiwo.test', 'Re: Candidature stage', $this->yesterday, '<r1@kiwo.test>')];
+    $this->mailbox->bodies = ['<r1@kiwo.test>' => 'Seriez-vous disponible mardi ?'];
+
+    // the "sync" queue of the tests runs the job right away: classification is off, nothing fails
+    $stats = app(ReplyChecker::class)->check($this->user);
+
+    expect($stats)->toBe(['replies' => 1, 'automatic' => 0, 'bounces' => 0])
+        ->and($this->kiwo->replies()->sole()->body)->toBe('Seriez-vous disponible mardi ?')
+        ->and($this->kiwo->replies()->sole()->predicted_label)->toBeNull()
+        ->and(ActivityLog::where('action', 'classification_failed')->exists())->toBeFalse();
+    Http::assertNothingSent();
 });
