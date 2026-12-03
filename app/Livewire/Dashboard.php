@@ -71,13 +71,22 @@ class Dashboard extends Component
         return ActivityLog::where('user_id', Auth::id())->with('jobApplication.company')->latest()->limit(12)->get();
     }
 
-    /** @return Collection<int, JobApplication> */
+    /**
+     * Set aside because no email was found, but a phone number was. Read from the company, never from the notes:
+     * a note can hold any text (the « hors sujet » reason is written by the AI from the company's site).
+     *
+     * @return Collection<int, JobApplication>
+     */
     #[Computed]
     public function toCall()
     {
         return Auth::user()->jobApplications()
             ->withStatus(ApplicationStatus::Ignored)
-            ->where('notes', 'like', '%à appeler%')
+            ->whereHas('company', fn ($q) => $q
+                ->where(fn ($q) => $q->whereNull('email')->orWhere('email', ''))
+                ->whereNotNull('phone')->where('phone', '!=', '')
+                // « do not contact » holds for the phone too
+                ->where('blocked', false))
             ->with('company')
             ->orderBy('priority')
             ->limit(8)
