@@ -124,7 +124,7 @@ Statut : `[x]` terminé et vérifié, `[ ]` à faire. Contrat d'API figé dès m
 - Livrable : `ml/service/` (`/predict`, `/health`), modèle exporté en JSON et prédit en Python pur, métadonnées de version, Dockerfile, CI qui entraîne un modèle sur le synthétique puis vérifie qu'il se charge et prédit.
 - Critères vérifiables : tests pytest du service ; même prédiction que scikit-learn (test) ; `docker build` dans la CI.
 - Commande de vérification : `make -C ml check`
-- Résultat : modèle de 3,9 Mo, 0,2 ms par réponse, 40 Mo de mémoire ; prédiction identique à scikit-learn (10⁻⁹) ;
+- Résultat : modèle de 3,9 Mo, moins de 0,3 ms par réponse (0,18 à 0,29 ms en local), environ 40 Mo de mémoire ; prédiction identique à scikit-learn (10⁻⁹) ;
   jeton obligatoire ; pire texte piège traité en 0,06 s ; écart entraînement/service mesuré (87/87 même classe).
 - Dépend de : J4
 - Parallélisable avec : J5, J7
@@ -152,7 +152,7 @@ Statut : `[x]` terminé et vérifié, `[ ]` à faire. Contrat d'API figé dès m
 | # | Critère | État | Preuve |
 |---|---|---|---|
 | 1 | `composer check` passe | fait | `composer test` : 413 tests Pest, Pint et PHPStan verts ; `ml/check.py` : ruff, mypy, 132 tests pytest verts |
-| 2 | CI verte sur la PR | à confirmer | workflows `tests` et `ml` déclenchés par la PR |
+| 2 | CI verte sur la PR | fait | PR #14, commit a90b090 : 7 jobs verts (Pest SQLite et MariaDB, Pint + PHPStan, audit Composer + npm, Python, service + Docker) |
 | 3 | seules des données synthétiques et la doc sont versionnées dans `ml/data` | fait | `git ls-files ml/data` : `synthetic/`, `splits.json`, `.gitkeep` ; test `test_socle.py` |
 | 4 | contrôle de fuite à zéro | fait | `make -C ml leak-check` : aucune fuite (91 réponses, fichiers publiés compris) ; historique de la branche scanné |
 | 5 | notebooks exécutés avec le même découpage | partiel | 01 exécuté ; 02 prêt et testé sur un BERT minuscule, **à exécuter sur Colab** |
