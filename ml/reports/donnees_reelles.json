@@ -1,0 +1,20 @@
+{
+ "reponses": 87,
+ "par_classe": {
+  "entretien": 1,
+  "positive": 5,
+  "refus": 61,
+  "auto_reply": 14,
+  "autre": 6
+ },
+ "mots_par_reponse": {
+  "min": 14,
+  "mediane": 72,
+  "max": 404
+ },
+ "groupes": 70,
+ "par_mois": {
+  "2026-10": 79,
+  "2026-11": 8
+ }
+}

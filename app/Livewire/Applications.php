@@ -3,8 +3,12 @@
 namespace App\Livewire;
 
 use App\Enums\ApplicationStatus;
+use App\Enums\ReplyCategory;
+use App\Enums\ReplyType;
 use App\Models\JobApplication;
+use App\Models\Reply;
 use App\Services\ApplicationStatusChanger;
+use App\Services\ReplyCorrector;
 use Flux\Flux;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
@@ -86,5 +90,24 @@ class Applications extends Component
         $changer->change($application, ApplicationStatus::from($status));
 
         Flux::toast(text: $application->company->name.' : '.$application->status->label());
+    }
+
+    /**
+     * The student corrects the category the model gave a reply (or gives one when there is none).
+     * Only a reply to one of their own applications, never a delivery error (404 otherwise).
+     */
+    public function correctReply(int $replyId, string $category, ReplyCorrector $corrector): void
+    {
+        validator(['category' => $category], ['category' => ['required', Rule::enum(ReplyCategory::class)]])->validate();
+
+        $reply = Reply::query()
+            ->whereIn('job_application_id', Auth::user()->jobApplications()->select('id'))
+            ->where('type', '!=', ReplyType::Bounce->value)
+            ->findOrFail($replyId);
+        $chosen = ReplyCategory::from($category);
+        $corrector->correct(Auth::user(), $reply, $chosen);
+        unset($this->selected);
+
+        Flux::toast(text: 'Réponse classée : '.$chosen->label());
     }
 }

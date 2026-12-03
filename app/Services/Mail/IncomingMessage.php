@@ -12,6 +12,7 @@ class IncomingMessage
     /**
      * @param  list<string>  $references  Message-IDs this email answers (In-Reply-To + References)
      * @param  list<string>  $failedRecipients  for delivery failures (bounces)
+     * @param  int|null  $uid  IMAP UID in the inbox, to download the body later (Mailbox::fetchBody)
      */
     public function __construct(
         public string $from,
@@ -22,6 +23,7 @@ class IncomingMessage
         public bool $automatic = false,
         public array $failedRecipients = [],
         public string $replyTo = '',
+        public ?int $uid = null,
     ) {}
 
     public function isBounce(): bool

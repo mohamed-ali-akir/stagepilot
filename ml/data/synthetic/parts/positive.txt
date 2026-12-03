@@ -1,0 +1,644 @@
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Votre candidature a retenu notre attention. Pourriez-vous nous préciser les dates exactes de votre période de stage ainsi que votre établissement de formation ?
+
+Cordialement,
+<PERSONNE>
+Responsable des ressources humaines
+<ENTREPRISE>
+<TEL>
+=== END ===
+=== EXEMPLE ===
+subject: RE : Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Merci pour votre message. Pouvez-vous nous envoyer votre CV au format PDF ? Il est illisible dans votre mail.
+
+Bien à vous,
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Votre profil nous intéresse. Merci de nous faire parvenir votre convention de stage dès que possible.
+=== END ===
+=== EXEMPLE ===
+subject: TR: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Je transmets votre candidature à notre responsable technique, <PERSONNE>, qui reviendra vers vous directement.
+
+Bonne journée,
+<PERSONNE>
+Assistante de direction, <ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Madame, Monsieur,
+
+Nous accusons réception de votre candidature, que nous étudions avec intérêt. Afin de constituer votre dossier, nous vous remercions de bien vouloir nous communiquer :
+- votre lettre de motivation ;
+- vos dates de stage souhaitées ;
+- les langages que vous avez déjà pratiqués.
+
+Nous vous prions d'agréer, Madame, Monsieur, l'expression de nos salutations distinguées.
+
+<PERSONNE>
+Direction des ressources humaines
+<ENTREPRISE>
+<ADRESSE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Salut <ETUDIANT>, ton profil est cool. Tu as déjà fait du PHP ou plutôt du Java ?
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Merci de votre intérêt pour <ENTREPRISE>. Nous cherchons effectivement un stagiaire pour la rentrée. Pouvez-vous nous dire si vous disposez d'un moyen de transport pour vous rendre à <LIEU> ? Nous ne sommes pas desservis par les transports en commun.
+
+Cordialement,
+<PERSONNE>
+Gérant
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Nous avons bien reçu votre candidature et nous l'étudions. Pourriez-vous nous envoyer vos dates de stage ?
+
+Cordialement,
+<PERSONNE>, <ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Candidature stage
+--- body ---
+Bonjour <ETUDIANT>,
+
+Votre candidature est intéressante. Avez-vous un portfolio ou un dépôt de code à nous montrer ? Envoyez-nous le lien <URL> si c'est le cas.
+
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+J'ai bien lu votre message. Nous accueillons volontiers des stagiaires en développement. Il nous faudrait toutefois un peu plus de détails : sur quel type de projet aimeriez-vous travailler (web, mobile, applications de gestion) et quelles technologies avez-vous étudiées en cours ?
+
+Je transmettrai ensuite votre dossier à l'équipe.
+
+Cordialement,
+<PERSONNE>
+Directeur technique
+<ENTREPRISE>
+<TEL>
+=== END ===
+=== EXEMPLE ===
+subject: RE: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Votre candidature nous intéresse beaucoup. Votre établissement doit-il établir une convention ? Si oui, merci de nous l'envoyer par retour de mail.
+
+Cdlt,
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Merci pour votre candidature. Je l'ai transmise à <PERSONNE>, qui dirige le service informatique de la mairie. Elle l'examinera et reviendra vers vous.
+
+Cordialement,
+Service des ressources humaines
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Nous avons bien reçu votre candidature pour un stage de 6 semaines et nous vous en remercions. Nous l'avons transmise au service concerné, qui l'étudie. Nous reviendrons vers vous une fois la décision prise.
+
+Cordialement,
+<PERSONNE>
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Hello <ETUDIANT>,
+
+Thanks for your application. Could you tell us which dates you are available for the internship, and whether you can write in English for documentation tasks?
+
+Best regards,
+<PERSONNE>
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Merci de votre candidature. Quel est le référentiel de votre BTS exactement, et avez-vous déjà utilisé Git en projet ?
+
+Cordialement
+=== END ===
+=== EXEMPLE ===
+subject: RE : Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour Monsieur <ETUDIANT>,
+
+Nous avons pris connaissance de votre demande de stage avec attention. Il se trouve que nous avons peu de visibilité sur notre charge à cette période, mais votre candidature n'est pas écartée. Pourriez-vous nous préciser si vos dates sont modulables de quelques semaines ?
+
+Veuillez agréer nos salutations distinguées.
+
+<PERSONNE>
+Cabinet <ENTREPRISE>
+<ADRESSE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Merci. Envoyez-moi aussi votre dernier bulletin de notes et votre lettre de motivation, s'il vous plait.
+
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Bonne nouvelle, votre profil correspond à ce que nous recherchons pour notre équipe produit. Avant d'aller plus loin, pouvez-vous me confirmer que vous êtes bien disponible sur 6 semaines consécutives, du 2 juin au 11 juillet ? Et savez-vous si votre école impose un tuteur côté entreprise ?
+
+Merci d'avance,
+<PERSONNE>
+Product Owner
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Je vous remercie de votre candidature. Je la fais suivre à nos équipes techniques et je reviens vers vous dès que j'ai leur retour.
+
+Cordialement,
+<PERSONNE>
+<ENTREPRISE> – <LIEU>
+<TEL>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>, votre mail est bien arrivé et il nous intéresse. Pouvez vous nous renvoyer votre CV a jour svp ? Merci
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Nous sommes une petite structure associative et nous n'avons jamais accueilli de stagiaire en développement, mais l'idée nous plaît. Pourriez-vous nous expliquer ce que vous attendez d'un stage et ce que vous pensez pouvoir réaliser en 6 semaines ? Nous aurions besoin de refaire le site de l'association (inscriptions, agenda).
+
+Merci et bonne journée,
+<PERSONNE>
+Présidente, <ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Merci pour votre candidature. Nous la conservons et l'étudions. Merci de nous indiquer vos disponibilités de stage.
+
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Madame, Monsieur,
+
+La communauté d'agglomération a bien reçu votre candidature spontanée. Nous vous invitons à nous transmettre, par retour de courriel, les pièces suivantes afin que nous puissions l'instruire :
+1. votre curriculum vitae ;
+2. une lettre de motivation ;
+3. la convention de stage de votre établissement, complétée de votre côté.
+
+Dans l'attente, nous vous prions de recevoir nos salutations distinguées.
+
+<PERSONNE>
+Direction des ressources humaines
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Vous seriez sur du développement en C# sur notre ERP. Avez-vous des notions de .NET ?
+
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: TR: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+<ETUDIANT>,
+
+Dossier transmis à <PERSONNE> (DSI). Il vous répondra.
+
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Merci d'avoir pensé à <ENTREPRISE>. Nous n'avons pas encore arrêté notre plan de stagiaires pour cette année, mais nous gardons votre dossier sous le coude et il nous intéresse. Pouvez-vous nous dire comment vous avez eu connaissance de notre société et quelle est votre durée de stage exacte ?
+
+Cordialement,
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Ça m'intéresse, mais je dois voir avec mon directeur. En attendant, envoyez-moi le détail de ce que vous avez déjà développé.
+
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Nous avons bien reçu votre candidature, merci. Je l'ai lue personnellement et j'ai plusieurs questions :
+- quelles sont vos dates de stage ?
+- avez-vous déjà utilisé un framework web (Symfony, Laravel, autre) ?
+- votre école fournit-elle un modèle de convention ou devons-nous utiliser le nôtre ?
+
+Je vous remercie par avance de vos réponses. Nous reviendrons vers vous ensuite.
+
+Bien cordialement,
+<PERSONNE>
+Responsable du pôle développement
+<ENTREPRISE>
+<EMAIL>
+=== END ===
+=== EXEMPLE ===
+subject: RE: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Nous sommes intéressés par votre profil pour une mission de maintenance de notre application métier. Pouvez-vous nous indiquer les dates précises et nous envoyer votre convention de stage ?
+
+Merci,
+<PERSONNE>
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Merci pour votre candidature. Elle intéresse notre équipe. Nous avons besoin de savoir si vous pouvez travailler en télétravail partiel, car nos locaux sont en cours de déménagement.
+
+Cordialement,
+<PERSONNE>
+Responsable technique
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Réponse à votre candidature
+--- body ---
+Bonjour <ETUDIANT>,
+
+Votre demande de stage est transmise au service informatique du centre hospitalier. Ce service examinera votre candidature et vous contactera.
+
+Cordialement,
+Direction des ressources humaines
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Votre candidature nous interesse. Pouvez vous nous preciser quelles sont vos competences en developpement et quel est votre niveau en SQL ? Merci.
+
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Merci pour votre candidature. Pouvez-vous nous confirmer votre adresse postale et votre date de naissance ? Ces informations sont nécessaires pour préparer la convention.
+
+Cordialement,
+<PERSONNE>
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Nous n'avons pas de poste de stagiaire ouvert à ce jour sur notre site <URL>, mais votre profil attire notre attention. Pourriez-vous nous préciser vos dates et vos centres d'intérêt, afin que nous voyions si un besoin correspond ?
+
+Cordialement,
+<PERSONNE>
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+J'ai transféré votre message à mes collègues du développement. Ils vous répondront directement.
+
+Cordialement,
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Merci de votre candidature ! Je suis intéressée par votre profil. Peux-tu m'envoyer ton CV et la liste des projets réalisés pendant ta formation ? On est une petite équipe de 8 personnes, donc je regarde de près chaque dossier.
+
+À bientôt,
+<PERSONNE>
+Co-fondatrice, <ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Monsieur <ETUDIANT>,
+
+Nous accusons bonne réception de votre candidature et vous en remercions. Elle est actuellement à l'étude auprès de notre direction informatique. Dans l'intervalle, nous vous saurions gré de nous indiquer vos disponibilités et la durée précise de votre stage.
+
+Nous vous prions d'agréer, Monsieur, l'assurance de nos sentiments distingués.
+
+<PERSONNE>
+<ENTREPRISE>
+<ADRESSE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Votre candidature est retenue pour la suite de notre étude des dossiers. Merci de nous envoyer votre lettre de motivation.
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Merci pour votre message. Je vous réponds au nom de <PERSONNE>, absent cette semaine, qui prend en charge les stagiaires. J'ai déposé votre dossier sur son bureau et il l'étudiera à son retour. Pourriez-vous en attendant nous donner vos dates de stage ?
+
+Cordialement,
+<PERSONNE>
+Secrétariat, <ENTREPRISE>
+<TEL>
+=== END ===
+=== EXEMPLE ===
+subject: RE: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Hi <ETUDIANT>,
+
+Thanks for reaching out. We are interested in your profile. Could you send us your resume as a PDF and tell us your preferred start date?
+
+Regards,
+<PERSONNE>
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Nous sommes preneurs de ce type de profil. Il nous faudrait la convention signée par votre établissement et un justificatif d'assurance responsabilité civile.
+
+Cordialement,
+<PERSONNE>
+Responsable RH
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Merci. Avez-vous un permis de conduire ? Certains de nos clients sont en déplacement.
+
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Je reviens vers vous au sujet de votre candidature. Elle est très intéressante, et je souhaite en parler en interne. Pour cela, pouvez-vous m'indiquer :
+- la date de début souhaitée ;
+- si vous êtes à l'aise avec JavaScript côté serveur ;
+- votre établissement et le nom de votre référent.
+
+Merci beaucoup,
+<PERSONNE>
+Directeur d'agence
+<ENTREPRISE> – <LIEU>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Pas de réponse définitive pour le moment : votre candidature est en cours d'examen et plusieurs personnes doivent la lire. Pouvez-vous m'envoyer vos dates, si elles ont évolué depuis votre premier mail ?
+
+Cordialement,
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Je fais suivre votre candidature à la responsable du service numérique. Je vous tiens au courant.
+
+Bien cordialement,
+<PERSONNE>
+Mairie de <LIEU>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Intéressant ! Quelle est votre pile technique préférée ?
+
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Merci pour votre candidature, qui a retenu notre attention. Nous avons plusieurs projets en cours chez <ENTREPRISE> et nous aimerions savoir lequel vous attirerait le plus : une application web pour nos clients, l'automatisation de nos tableaux de bord ou la maintenance de notre intranet ? Vos réponses nous aideront à orienter votre dossier vers le bon responsable.
+
+Cordialement,
+<PERSONNE>
+Responsable des projets informatiques
+<ENTREPRISE>
+<EMAIL>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Nous vous remercions de votre candidature. Pourriez-vous nous faire parvenir un CV mis à jour ainsi qu'une copie de votre carte d'étudiant ?
+
+Cordialement,
+Le service RH
+=== END ===
+=== EXEMPLE ===
+subject: TR: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Votre mail m'a été transféré par l'accueil. Nous avons un besoin en développement web pour l'été. Merci de me dire si vous seriez disponible sur juillet, et si vous avez des références de projets.
+
+<PERSONNE>
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Nous donnons suite à votre candidature : elle est bien prise en charge par notre équipe, qui l'étudie. Nous avons juste besoin d'une lettre de motivation pour compléter le dossier.
+
+<PERSONNE>
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Merci pour votre candidature. Quel langage préférez-vous utiliser en stage ?
+
+Cordialement,
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Votre candidature chez <ENTREPRISE>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Nous avons lu votre candidature avec plaisir. Notre revendeur informatique accueille régulièrement des stagiaires pour le développement d'outils internes. Pourriez-vous nous préciser vos dates de stage et nous envoyer votre convention ?
+
+Bien cordialement,
+<PERSONNE>
+Gérant, <ENTREPRISE>
+<TEL>
+=== END ===
+=== EXEMPLE ===
+subject: RE: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Votre demande est bien arrivée, nous la regardons. Vos dates ?
+
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Je suis le responsable de l'équipe qui accueillerait un stagiaire. Votre candidature m'a été transmise par les ressources humaines, qui prennent en charge la suite du dossier. Pourriez-vous leur envoyer votre convention de stage à <EMAIL> ?
+
+Cordialement,
+<PERSONNE>
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Merci pour votre intérêt pour nos activités. Nous éditons un logiciel de gestion pour les collectivités et nous cherchons du renfort en développement. Avez-vous déjà travaillé avec une base de données relationnelle, et quelles sont vos dates de stage ?
+
+Cordialement,
+<PERSONNE>
+Directeur du développement
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Votre profil est intéressant, nous l'avons transmis à l'équipe projet qui le regarde cette semaine. Nous reviendrons vers vous avec une réponse. Peut-être pouvez-vous nous indiquer d'ici là si vous avez un tuteur pédagogique désigné ?
+
+Belle journée,
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Nous prenons bien en compte votre candidature, merci. Pouvez vous nous envoyer votre lettre de motivation en pdf, merci d avance.
+
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Madame, Monsieur,
+
+Nous avons bien reçu votre candidature et nous vous en remercions. Elle est intéressante pour notre cabinet. Afin de la présenter à nos associés, nous aurions besoin de connaître vos dates de stage, ainsi que de recevoir votre curriculum vitae détaillé.
+
+Cordialement,
+<PERSONNE>
+Expert-comptable associé
+<ENTREPRISE>
+<ADRESSE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Out of office or not, I read your message: we are interested. Please send us your dates and your internship agreement.
+
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Nous avons transmis votre mail à notre prestataire en charge de la sélection des profils. Il vous recontactera sur <EMAIL> si besoin, ne vous adressez plus à nous directement s'il vous plaît.
+
+Cordialement,
+<PERSONNE>
+Cabinet <ENTREPRISE>
+=== END ===

@@ -78,7 +78,37 @@
                                 <li>{{ $sent->sent_at->format('d/m/Y H:i') }} · {{ $sent->type->value === 'application' ? 'Candidature envoyée' : 'Relance envoyée' }} à {{ $sent->recipient }}</li>
                             @endforeach
                             @foreach ($this->selected->replies as $reply)
-                                <li>{{ $reply->received_at->format('d/m/Y H:i') }} · {{ $reply->type->label() }} de {{ $reply->sender }} : {{ $reply->subject }} @if ($reply->draft_created) (brouillon prêt dans Gmail) @endif</li>
+                                <li wire:key="reply-{{ $reply->id }}">
+                                    {{ $reply->received_at->format('d/m/Y H:i') }} · {{ $reply->type->label() }} de {{ $reply->sender }} : {{ $reply->subject }} @if ($reply->draft_created) (brouillon prêt dans Gmail) @endif
+                                    @if ($reply->type !== \App\Enums\ReplyType::Bounce)
+                                        {{-- category predicted by the model (an aid), or chosen by the student --}}
+                                        <div class="mt-1 mb-2 flex flex-wrap items-center gap-2">
+                                            @if ($category = $reply->category())
+                                                <flux:badge size="sm" :color="$category->color()">
+                                                    {{ $category->label() }}
+                                                    @if ($reply->corrected_label === null && $reply->predicted_probability !== null)
+                                                        <span class="ms-1 text-[0.7rem] opacity-70">{{ (int) round($reply->predicted_probability * 100) }} %</span>
+                                                    @endif
+                                                </flux:badge>
+                                            @endif
+                                            @if ($reply->needsReview())
+                                                <flux:badge size="sm" color="amber" icon="exclamation-triangle">À vérifier</flux:badge>
+                                            @endif
+                                            @if ($reply->corrected_label)
+                                                <span class="text-xs text-zinc-500 dark:text-zinc-400">corrigée @if ($reply->predicted_label && $reply->predicted_label !== $reply->corrected_label) (le modèle proposait : {{ $reply->predicted_label->label() }}) @endif</span>
+                                            @endif
+                                            <div class="flex items-center gap-1" x-data="{ category: @js($reply->category()?->value ?? '') }">
+                                                <flux:select size="xs" x-model="category" class="max-w-44" aria-label="Catégorie de la réponse">
+                                                    <option value="" disabled>Catégorie…</option>
+                                                    @foreach (\App\Enums\ReplyCategory::cases() as $choice)
+                                                        <option value="{{ $choice->value }}">{{ $choice->label() }}</option>
+                                                    @endforeach
+                                                </flux:select>
+                                                <flux:button size="xs" variant="ghost" x-on:click="category && $wire.correctReply({{ $reply->id }}, category)">Corriger</flux:button>
+                                            </div>
+                                        </div>
+                                    @endif
+                                </li>
                             @endforeach
                         </ul>
                     </div>

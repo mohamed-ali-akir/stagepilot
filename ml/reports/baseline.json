@@ -1,0 +1,332 @@
+{
+ "modele": "TF-IDF (mots 1-2 + lettres 3-5) + régression logistique, class_weight=balanced",
+ "protocole": "validation croisée 5 plis stratifiée et groupée (data/splits.json), test sur vraies réponses uniquement",
+ "reponses_reelles": 87,
+ "reponses_synthetiques": 300,
+ "experiences": {
+  "regles": {
+   "macro_f1": 0.2673461091753775,
+   "macro_f1_classes_presentes": 0.2673461091753775,
+   "accuracy": 0.6666666666666666,
+   "par_classe": {
+    "entretien": {
+     "precision": 0.0,
+     "rappel": 0.0,
+     "f1": 0.0,
+     "support": 1
+    },
+    "positive": {
+     "precision": 0.0,
+     "rappel": 0.0,
+     "f1": 0.0,
+     "support": 5
+    },
+    "refus": {
+     "precision": 1.0,
+     "rappel": 0.8360655737704918,
+     "f1": 0.9107142857142857,
+     "support": 61
+    },
+    "auto_reply": {
+     "precision": 1.0,
+     "rappel": 0.07142857142857142,
+     "f1": 0.13333333333333333,
+     "support": 14
+    },
+    "autre": {
+     "precision": 0.17142857142857143,
+     "rappel": 1.0,
+     "f1": 0.2926829268292683,
+     "support": 6
+    }
+   },
+   "ic95_macro_f1": [
+    0.2262479871175523,
+    0.3214718687098311
+   ],
+   "remarque": "objet seul : les en-têtes (Auto-Submitted...) n'ont pas été gardés à l'extraction"
+  },
+  "synthetique": {
+   "macro_f1": 0.428145865434001,
+   "macro_f1_classes_presentes": 0.428145865434001,
+   "accuracy": 0.6666666666666666,
+   "par_classe": {
+    "entretien": {
+     "precision": 1.0,
+     "rappel": 1.0,
+     "f1": 1.0,
+     "support": 1
+    },
+    "positive": {
+     "precision": 0.0,
+     "rappel": 0.0,
+     "f1": 0.0,
+     "support": 5
+    },
+    "refus": {
+     "precision": 0.9298245614035088,
+     "rappel": 0.8688524590163934,
+     "f1": 0.8983050847457628,
+     "support": 61
+    },
+    "auto_reply": {
+     "precision": 0.0,
+     "rappel": 0.0,
+     "f1": 0.0,
+     "support": 14
+    },
+    "autre": {
+     "precision": 0.14814814814814814,
+     "rappel": 0.6666666666666666,
+     "f1": 0.24242424242424243,
+     "support": 6
+    }
+   },
+   "ic95_macro_f1": [
+    0.39463185451015065,
+    0.45882707910750503
+   ],
+   "C": [
+    3.0,
+    1.0,
+    0.3,
+    0.3,
+    0.3
+   ]
+  },
+  "reel": {
+   "macro_f1": 0.35410218978102187,
+   "macro_f1_classes_presentes": 0.35410218978102187,
+   "accuracy": 0.8275862068965517,
+   "par_classe": {
+    "entretien": {
+     "precision": 0.0,
+     "rappel": 0.0,
+     "f1": 0.0,
+     "support": 1
+    },
+    "positive": {
+     "precision": 0.0,
+     "rappel": 0.0,
+     "f1": 0.0,
+     "support": 5
+    },
+    "refus": {
+     "precision": 0.8026315789473685,
+     "rappel": 1.0,
+     "f1": 0.8905109489051095,
+     "support": 61
+    },
+    "auto_reply": {
+     "precision": 1.0,
+     "rappel": 0.7857142857142857,
+     "f1": 0.88,
+     "support": 14
+    },
+    "autre": {
+     "precision": 0.0,
+     "rappel": 0.0,
+     "f1": 0.0,
+     "support": 6
+    }
+   },
+   "ic95_macro_f1": [
+    0.31974025974025977,
+    0.382089552238806
+   ],
+   "C": [
+    0.3,
+    0.3,
+    0.3,
+    0.3,
+    0.3
+   ]
+  },
+  "synthetique+reel": {
+   "macro_f1": 0.6127099744245524,
+   "macro_f1_classes_presentes": 0.6127099744245524,
+   "accuracy": 0.8160919540229885,
+   "par_classe": {
+    "entretien": {
+     "precision": 1.0,
+     "rappel": 1.0,
+     "f1": 1.0,
+     "support": 1
+    },
+    "positive": {
+     "precision": 0.0,
+     "rappel": 0.0,
+     "f1": 0.0,
+     "support": 5
+    },
+    "refus": {
+     "precision": 0.90625,
+     "rappel": 0.9508196721311475,
+     "f1": 0.928,
+     "support": 61
+    },
+    "auto_reply": {
+     "precision": 1.0,
+     "rappel": 0.6428571428571429,
+     "f1": 0.782608695652174,
+     "support": 14
+    },
+    "autre": {
+     "precision": 0.2727272727272727,
+     "rappel": 0.5,
+     "f1": 0.35294117647058826,
+     "support": 6
+    }
+   },
+   "ic95_macro_f1": [
+    0.5398747372141913,
+    0.6792780383690312
+   ],
+   "C": [
+    0.3,
+    10.0,
+    0.3,
+    0.3,
+    10.0
+   ]
+  }
+ },
+ "retenu": "synthetique+reel",
+ "matrice_confusion": {
+  "ordre": [
+   "entretien",
+   "positive",
+   "refus",
+   "auto_reply",
+   "autre"
+  ],
+  "valeurs": [
+   [
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    2,
+    0,
+    3
+   ],
+   [
+    0,
+    0,
+    58,
+    0,
+    3
+   ],
+   [
+    0,
+    1,
+    2,
+    9,
+    2
+   ],
+   [
+    0,
+    1,
+    2,
+    0,
+    3
+   ]
+  ]
+ },
+ "macro_f1_sans_entretien": {
+  "regles": 0.33418263646922186,
+  "synthetique": 0.2851823317925013,
+  "reel": 0.44262773722627735,
+  "synthetique+reel": 0.5158874680306905
+ },
+ "seuil_a_verifier": 0.35,
+ "erreurs_au_dessus_du_seuil": 7,
+ "courbe_seuil": [
+  {
+   "seuil": 0.2,
+   "couverture": 1.0,
+   "exactitude": 0.8160919540229885
+  },
+  {
+   "seuil": 0.25,
+   "couverture": 1.0,
+   "exactitude": 0.8160919540229885
+  },
+  {
+   "seuil": 0.3,
+   "couverture": 0.8735632183908046,
+   "exactitude": 0.881578947368421
+  },
+  {
+   "seuil": 0.35,
+   "couverture": 0.8045977011494253,
+   "exactitude": 0.9
+  },
+  {
+   "seuil": 0.4,
+   "couverture": 0.735632183908046,
+   "exactitude": 0.90625
+  },
+  {
+   "seuil": 0.45,
+   "couverture": 0.6436781609195402,
+   "exactitude": 0.9285714285714286
+  },
+  {
+   "seuil": 0.5,
+   "couverture": 0.5057471264367817,
+   "exactitude": 0.9318181818181818
+  },
+  {
+   "seuil": 0.55,
+   "couverture": 0.45977011494252873,
+   "exactitude": 0.925
+  },
+  {
+   "seuil": 0.6,
+   "couverture": 0.27586206896551724,
+   "exactitude": 1.0
+  },
+  {
+   "seuil": 0.65,
+   "couverture": 0.25287356321839083,
+   "exactitude": 1.0
+  },
+  {
+   "seuil": 0.7,
+   "couverture": 0.25287356321839083,
+   "exactitude": 1.0
+  },
+  {
+   "seuil": 0.75,
+   "couverture": 0.25287356321839083,
+   "exactitude": 1.0
+  },
+  {
+   "seuil": 0.8,
+   "couverture": 0.21839080459770116,
+   "exactitude": 1.0
+  },
+  {
+   "seuil": 0.85,
+   "couverture": 0.19540229885057472,
+   "exactitude": 1.0
+  },
+  {
+   "seuil": 0.9,
+   "couverture": 0.1724137931034483,
+   "exactitude": 1.0
+  },
+  {
+   "seuil": 0.95,
+   "couverture": 0.10344827586206896,
+   "exactitude": 1.0
+  }
+ ],
+ "C_final": 0.3
+}

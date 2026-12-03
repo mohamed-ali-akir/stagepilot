@@ -94,6 +94,13 @@ erDiagram
 
 Détail des attributs, cardinalités, règles de gestion et MLD : [docs/MCD.md](docs/MCD.md).
 
+## Classement automatique des réponses (machine learning)
+
+Un module de machine learning classe chaque réponse d'entreprise (entretien, intérêt, refus, réponse automatique,
+autre) : badge dans « Candidatures », « à vérifier » quand le modèle hésite, correction en un clic. Modèle TF-IDF +
+régression logistique servi par un microservice FastAPI ; macro-F1 de 0,61 sur 87 vraies réponses, contre 0,27 pour
+les règles écrites à la main. Données, méthode, résultats et limites : **[ml/README.md](ml/README.md)**.
+
 ## API REST
 
 Une API versionnée `/api/v1` (Laravel Sanctum : cookie de session ou jeton personnel) expose les candidatures, les entreprises et les statistiques, avec pagination, validation, droits par Policy et limite de 60 requêtes par minute. Documentation : [docs/API.md](docs/API.md).
@@ -129,7 +136,7 @@ Une API versionnée `/api/v1` (Laravel Sanctum : cookie de session ou jeton pers
 - L'accroche est revérifiée juste avant chaque envoi.
 - **Texte des sites traité comme non fiable** : dans le prompt, il est balisé comme une donnée et jamais comme une consigne (injection de prompt), et toute accroche écrite par une IA attend la relecture de l'étudiant.
 - **Pages téléchargées** : certificat TLS toujours vérifié ; adresses privées ou locales refusées, redirections comprises (SSRF) ; curl se connecte à l'IP vérifiée, sans redemander au DNS (DNS rebinding) ; taille bornée à 2 Mo, page décompressée comprise, et cache borné.
-- **Boîte Gmail** : lecture bornée aux en-têtes des 300 messages les plus récents ; le corps n'est lu que pour une erreur de remise de moins de 1 Mo.
+- **Boîte Gmail** : lecture bornée aux en-têtes des 300 messages les plus récents. Le corps n'est lu que dans deux cas : une erreur de remise de moins de 1 Mo (pour trouver l'adresse refusée, rien n'est gardé), et une réponse rattachée à une candidature (réponse ou réponse automatique, jamais les autres mails), une seule fois et si elle fait moins de 500 Ko. De cette réponse, seul le texte est gardé : notre candidature citée en dessous est retirée, il est coupé à 10 000 caractères, stocké pour le classement des réponses et supprimé avec le compte. `ml:export-replies` peut le copier vers le poste de l'administrateur pour entraîner le modèle (fichier lisible par son seul propriétaire, jamais versionné) ; un compte supprimé disparaît de l'export suivant.
 - **API** : les jetons personnels expirent (30 jours par défaut) ; la lecture demande le droit `read`, le changement de statut le droit `write` (`--read-only` pour un jeton de lecture seule).
 - **Compte démo** : 4 verrous indépendants empêchent tout envoi (pas de mot de passe Gmail, `canSendEmails()`, tâches du matin qui l'ignorent, `GmailMailbox` qui le refuse) ; paramètres du compte bloqués ; remise à zéro chaque nuit.
 - Protection CSRF, mots de passe hachés, double authentification et clés d'accès (Fortify).
@@ -159,7 +166,9 @@ php artisan schedule:work  # le planning : 8 h préparation, 9 h routine, 2 h 30
 | `php artisan stagepilot:morning --user=1` | Lit les réponses, programme les envois du jour, envoie le résumé |
 | `php artisan stagepilot:demo-reset` | Remet le compte démo à zéro |
 | `php artisan stagepilot:backup` | Sauvegarde la base (fichier `.sql.gz` daté, les 14 derniers sont gardés ; lancée chaque nuit à 2 h 30) |
+| `php artisan ml:classify-replies` | Envoie au service de classement les réponses pas encore classées (`--force` : toutes, sauf les corrigées) |
 | `php artisan stagepilot:api-token etudiant@example.com --read-only` | Crée un jeton d'API personnel (affiché une seule fois, 30 jours par défaut) : voir [docs/API.md](docs/API.md) |
+| `php artisan ml:export-replies --user=1` | Exporte le texte des réponses (hors adresses invalides) en JSON Lines dans `ml/data/raw/replies.jsonl`, ignoré par Git (`--output=` pour un autre fichier) |
 
 Mise en ligne (alwaysdata) : [deploy/README.md](deploy/README.md).
 
