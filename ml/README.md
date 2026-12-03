@@ -34,6 +34,12 @@ confiance à 95 % par bootstrap stratifié :
   sur 16 passent quand même ce seuil ;
 - **faiblesse principale** : les 5 vraies réponses `positive` sont toutes ratées.
 
+**Vérifier ces chiffres** : ils sont dans [`reports/baseline.json`](reports/baseline.json) (écrit par le notebook 01)
+et se recalculent à l'identique avec `make notebooks` (données réelles nécessaires, privées). Sans les données :
+`make check` (132 tests, dont l'égalité entre la prédiction en Python pur et scikit-learn) et
+`python -m stagepilot_ml.export_model --synthetic-only` (modèle de démonstration). La fiche du modèle en production
+(empreinte SHA-256, données, métriques) est dans [`reports/model_metadata.json`](reports/model_metadata.json).
+
 ## Architecture
 
 ```mermaid
@@ -150,7 +156,8 @@ graines, McNemar). Hugging Face étant inaccessible depuis l'environnement de d�
 - **Service** (`service/`) : FastAPI, `POST /predict` et `GET /health`, jeton Bearer obligatoire (sans
   `ML_API_TOKEN`, `/predict` répond 503), textes de 12 000 caractères au plus, masquage des emails, URL et
   téléphones avant de prédire (comme à l'entraînement). Image Docker sans données ni modèle (`service/Dockerfile`).
-- **Modèle exporté en JSON, prédiction en Python pur** : 3,9 Mo, 0,2 ms par réponse, 40 Mo de mémoire, aucune
+- **Modèle exporté en JSON, prédiction en Python pur** : 3,9 Mo, moins de 0,3 ms par réponse et environ 40 Mo de
+  mémoire (mesures locales, de 0,18 à 0,29 ms selon l'exécution), aucune
   dépendance à scikit-learn ; un test vérifie que les probabilités sont celles de scikit-learn à 10⁻⁹ près.
 - **Écart entraînement/service mesuré** : le service ne voit pas les noms remplacés par `<PERSONNE>` comme à
   l'entraînement ; sur les 87 réponses, la classe prédite est la même dans 100 % des cas

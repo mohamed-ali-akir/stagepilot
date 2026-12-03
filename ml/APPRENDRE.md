@@ -187,7 +187,7 @@ def test_relative_cost() -> None:
 
 1. **Pas de scikit-learn en production.** Le modèle est exporté en JSON et la prédiction refaite en Python pur
    (TF-IDF, normalisation, softmax), avec un test qui compare à scikit-learn à 10⁻⁹ près. Résultat : 3,9 Mo,
-   0,2 ms par réponse, 40 Mo de mémoire, de quoi tenir dans un hébergement gratuit. Écarté : `joblib` + scikit-learn
+   moins de 0,3 ms par réponse, environ 40 Mo de mémoire, de quoi tenir dans un hébergement gratuit. Écarté : `joblib` + scikit-learn
    (dépendances lourdes, et un fichier pickle qui peut exécuter du code au chargement).
 2. **Sécurité d'un service exposé** : jeton obligatoire (comparé en temps constant), taille des textes bornée,
    expressions régulières sans retour arrière quadratique (une relecture a trouvé qu'un texte piège de 12 000
