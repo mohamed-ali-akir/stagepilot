@@ -6,7 +6,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>@yield('title') - {{ config('app.name') }}</title>
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-        <style>
+        <style nonce="{{ Vite::cspNonce() }}">
             body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: system-ui, sans-serif; background: #18181b; color: #fafafa; }
             main { max-width: 28rem; padding: 2rem 1rem; text-align: center; }
             .code { font-size: 4rem; font-weight: 600; letter-spacing: -0.02em; margin: 0; }
