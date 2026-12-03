@@ -95,6 +95,9 @@ class FortifyServiceProvider extends ServiceProvider
             $signed = URL::temporarySignedRoute(
                 'verification.verify',
                 now()->addMinutes((int) config('auth.verification.expire', 60)),
+                // Fortify's VerifyEmailRequest compares this value with the same sha1: it only names the address the
+                // link was sent to. What protects the link is its signature (HMAC-SHA256), not this hash.
+                // nosemgrep
                 ['id' => $user->getKey(), 'hash' => sha1($user->getEmailForVerification())],
             );
 
