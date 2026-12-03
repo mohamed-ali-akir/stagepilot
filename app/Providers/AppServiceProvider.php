@@ -10,6 +10,9 @@ use App\Services\Hooks\OllamaHookGenerator;
 use App\Services\Hooks\TemplateHookGenerator;
 use App\Services\Mail\GmailMailbox;
 use App\Services\Mail\Mailbox;
+use App\Services\Ml\HttpReplyClassifier;
+use App\Services\Ml\NullReplyClassifier;
+use App\Services\Ml\ReplyClassifier;
 use App\Services\Web\PageFetcher;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -40,6 +43,10 @@ class AppServiceProvider extends ServiceProvider
             'claude' => new ClaudeHookGenerator(config('stagepilot.anthropic.api_key'), config('stagepilot.anthropic.model')),
             default => new TemplateHookGenerator,
         });
+        // Reply classification: the ML service when ML_SERVICE_URL is set, nothing otherwise (the app works as before).
+        $this->app->bind(ReplyClassifier::class, fn () => filled(config('services.ml.url'))
+            ? new HttpReplyClassifier((string) config('services.ml.url'), config('services.ml.token') ? (string) config('services.ml.token') : null, (float) config('services.ml.timeout'))
+            : new NullReplyClassifier);
         // One page cache per request / job: the same page is often needed twice.
         $this->app->scoped(PageFetcher::class);
 

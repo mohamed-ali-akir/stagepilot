@@ -1,0 +1,669 @@
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Nous avons bien étudié votre candidature. Malheureusement, nous ne sommes pas en mesure d'y donner suite pour le moment.
+
+Nous vous souhaitons une bonne recherche.
+
+Cordialement,
+<PERSONNE>
+Ressources humaines, <ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: RE : Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+Nous ne prenons pas de stagiaire cette année. Bonne continuation.
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Merci pour l'intérêt que vous portez à <ENTREPRISE>. Notre équipe technique est très réduite et nous n'avons pas la disponibilité nécessaire pour encadrer un stagiaire dans de bonnes conditions. Nous ne pourrons donc pas donner une suite favorable à votre demande.
+
+Bien cordialement,
+<PERSONNE>
+Directeur, <ENTREPRISE>
+<TEL>
+=== END ===
+=== EXEMPLE ===
+subject: TR: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Désolé, le poste de stagiaire est déjà pourvu.
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Votre candidature a retenu notre attention mais nous avons déjà recruté nos stagiaires pour la période. Nous conservons votre CV pour une prochaine opportunité.
+
+Bonne journée,
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Candidature stage BTS SIO SLAM
+--- body ---
+Madame, Monsieur,
+
+Nous accusons réception de votre candidature spontanée et vous en remercions. Après examen, nous sommes au regret de vous informer que nous ne pouvons y répondre favorablement, aucun stage n'étant ouvert au sein de nos services pour la période indiquée.
+
+Nous vous prions d'agréer, Madame, Monsieur, l'expression de nos salutations distinguées.
+
+<PERSONNE>
+Direction des ressources humaines
+<ENTREPRISE>
+<ADRESSE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Pas de stage de dev chez nous cette année, désolé. Courage pour la suite !
+
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Merci de votre message. Nous n'accueillons pas de stagiaires en développement : nos applications sont toutes sous-traitées. Je vous conseille de contacter les ESN de <LIEU>, qui recrutent plus régulièrement des stagiaires.
+
+Cordialement,
+<PERSONNE>
+Service informatique, <ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Nous avons le regret de vous annoncer que nous ne sommes pas en mesure de vous accueillir en stage.
+
+Cordialement
+=== END ===
+=== EXEMPLE ===
+subject: RE: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Merci pour votre candidature. Cette année, la collectivité a décidé de ne pas ouvrir de stage dans le service numérique, en raison de la réorganisation en cours. Je suis désolée de ne pouvoir vous répondre positivement.
+
+Nous gardons votre dossier et reviendrons peut-être vers vous l'an prochain.
+
+Cordialement,
+<PERSONNE>
+Direction des systèmes d'information
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Nous avons bien reçu votre candidature et nous vous en remercions. Hélas, nous avons reçu un très grand nombre de demandes et nous n'avons pu en retenir qu'un petit nombre. Nous ne donnerons pas suite à la vôtre.
+
+Nous vous souhaitons de trouver rapidement un stage.
+
+Bien cordialement,
+L'équipe recrutement
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+Non merci, nous ne recrutons pas de stagiaire.
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Je vous remercie de votre candidature. Une durée de 6 semaines est trop courte pour que nous puissions vous confier un vrai projet et vous encadrer correctement : nous ne prenons que des stagiaires de 8 semaines minimum. Nous ne pouvons donc pas retenir votre demande.
+
+Cordialement,
+<PERSONNE>
+Responsable technique
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Merci de l'intérêt porté à notre association. Nous fonctionnons uniquement avec des bénévoles et n'avons personne pour encadrer un stagiaire. Désolés, nous ne pouvons pas vous accueillir.
+
+Bon courage pour vos recherches,
+<PERSONNE>
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Malheureusement nous ne pouvons pas donner suite a votre candidature, nous avons deja un stagiaire sur cette periode et notre equipe n'a pas la place pour en accueillir un second.
+
+Cordialement,
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Réponse à votre candidature
+--- body ---
+Madame, Monsieur,
+
+Par la présente, nous vous informons que votre candidature n'a pas été retenue.
+
+Veuillez agréer nos salutations distinguées.
+
+Le service du personnel
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Votre profil est intéressant mais nous n'avons malheureusement aucun besoin de stagiaire en développement cette saison. Nous conservons précieusement votre CV et nous vous recontacterons si une opportunité se présente.
+
+Bien à vous,
+<PERSONNE>
+<ENTREPRISE>
+<TEL>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Hello <ETUDIANT>,
+
+Thank you for your application. Unfortunately we are not taking interns this year, so we won't be able to follow up.
+
+Best of luck with your search.
+
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Merci pour votre mail. Nous venons de terminer le recrutement de nos stagiaires pour la période de printemps, et toutes les places sont prises. Je vous invite à retenter votre chance l'an prochain, en postulant dès l'automne.
+
+Cordialement,
+<PERSONNE>
+Chef de projet, <ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Nous vous remercions de votre candidature à un stage au sein de <ENTREPRISE>. Après étude de votre dossier, nous sommes au regret de ne pouvoir y réserver une suite favorable. Notre activité actuelle ne nous permet pas de proposer de stage de développement.
+
+Nous vous souhaitons plein succès dans vos démarches et dans la suite de votre cursus.
+
+Cordialement,
+<PERSONNE>
+Responsable des ressources humaines
+<ENTREPRISE>
+<ADRESSE>
+=== END ===
+=== EXEMPLE ===
+subject: RE: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Pas possible chez nous, on est une toute petite structure et personne n'a le temps de s'occuper d'un stagiaire. Désolé.
+
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Merci d'avoir pensé à nous. Notre budget formation est épuisé pour l'année et nous ne pouvons pas accueillir de stagiaire supplémentaire. Peut-être auprès de <ENTREPRISE> ou d'autres sociétés de la région ?
+
+Bonne chance,
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Nous avons bien lu votre candidature avec attention. Nous n'avons pas de stage à proposer dans notre cabinet pour cette période, nos équipes étant très occupées par la clôture des comptes. Nous ne pourrons donc pas vous recevoir.
+
+Bien cordialement,
+<PERSONNE>
+Expert-comptable, <ENTREPRISE>
+<TEL>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+Votre candidature n'est pas retenue. Cordialement
+=== END ===
+=== EXEMPLE ===
+subject: TR: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Je me permets de répondre à la place de <PERSONNE>. Après discussion en interne, nous ne sommes pas en mesure d'accueillir de stagiaire pour le moment. Nous avons gardé votre CV dans nos dossiers.
+
+Cordialement,
+<PERSONNE>
+Assistante de direction, <ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Merci pour votre candidature. Nous sommes une jeune start-up et notre produit n'est pas encore assez stable pour que nous puissions y faire intervenir un stagiaire en toute sérénité. Pas de stage de notre côté pour le moment, donc, mais nous suivons avec intérêt votre parcours.
+
+Bonne chance pour la suite !
+<PERSONNE>
+Cofondateur, <ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Nous avons reçu votre candidature, merci. Nous sommes obligés de décliner : nous n'avons pas de stage en développement cette année.
+
+Cordialement,
+<PERSONNE>
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Nous avons le regret de vous informer que nous ne pourrons pas donner suite à votre candidature, la direction ayant décidé de geler les accueils de stagiaires sur l'exercice en cours.
+
+Nous restons à votre disposition pour toute précision, et vous souhaitons une belle réussite dans votre formation.
+
+Respectueusement,
+<PERSONNE>
+Direction des ressources humaines
+Centre hospitalier de <LIEU>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Merci de votre mail. Malheureusement les stages que nous proposons sont reserves aux etudiants en licence ou en master. Nous ne pouvons pas retenir votre candidature.
+
+Bonne continuation,
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Non, désolé. Pas de stage.
+
+<PERSONNE>
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Votre candidature a bien été examinée par nos équipes. Nous ne disposons pas de poste de stagiaire ouvert dans nos services informatiques sur la période demandée et ne pouvons malheureusement pas y répondre favorablement.
+
+Nous vous remercions de la confiance que vous avez accordée à <ENTREPRISE> et vous souhaitons beaucoup de réussite.
+
+Cordialement,
+<PERSONNE>
+Chargée de recrutement
+<ENTREPRISE>
+<EMAIL>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Merci pour votre candidature, mais nous ne sommes pas en mesure de vous proposer un stage. Nous avons déjà trouvé quelqu'un.
+
+Bonne recherche,
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Le service numérique de la communauté d'agglomération ne dispose pas de place de stage cette année. Votre candidature ne peut donc pas être retenue. Vous pouvez tenter votre chance auprès des communes voisines, qui ont parfois des besoins.
+
+Cordialement,
+<PERSONNE>
+Communauté d'agglomération de <LIEU>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Madame, Monsieur,
+
+Votre candidature nous est bien parvenue. Elle a fait l'objet d'un examen attentif, mais nous ne sommes pas en mesure de la retenir.
+
+Nous vous prions de croire en nos sentiments les meilleurs.
+
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Hi <ETUDIANT>,
+
+Thanks for reaching out. We have no internship openings in the dev team at the moment, and we can't consider your application. We'll keep your CV on file.
+
+Regards,
+<PERSONNE>
+HR, <ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Merci pour votre candidature. Nous sommes revendeur informatique et notre activité est essentiellement de la vente et de la maintenance de matériel : nous n'avons pas de besoin en développement et donc pas de stage à proposer.
+
+Cordialement,
+<PERSONNE>
+Gérant, <ENTREPRISE>
+<TEL>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Nous avons bien reçu votre demande de stage et nous vous en remercions. Cependant notre responsable est parti en congé longue durée et nous ne pouvons pas encadrer de stagiaire cette année. Nous ne pourrons donc pas donner de suite favorable.
+
+Cordialement,
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Désolé mais on ne peut pas. Bonne chance pour trouver ailleurs !
+=== END ===
+=== EXEMPLE ===
+subject: RE: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+J'ai bien lu votre message. Notre éditeur de logiciels n'accueille des stagiaires qu'à partir de la deuxième année de licence, avec des durées de 10 semaines minimum. Votre candidature ne correspond donc pas à nos critères et nous ne pouvons pas la retenir.
+
+Je vous souhaite sincèrement de trouver un stage rapidement.
+
+Cordialement,
+<PERSONNE>
+Responsable du pôle développement
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Merci de votre candidature. Nous avons finalement choisi un autre candidat. Nous ne manquerons pas de conserver votre dossier.
+
+Cordialement,
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Réponse – stage
+--- body ---
+Bonjour <ETUDIANT>,
+
+Votre CV est bien arrivé jusqu'à moi. Je dois malheureusement vous dire que nous ne prenons plus de candidatures de stage : le quota d'accueil de notre site est atteint pour l'année scolaire.
+
+Bonne continuation dans vos études,
+<PERSONNE>
+Site de <LIEU>, <ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Nous sommes sensibles à votre démarche, mais nous ne pouvons pas vous accueillir : nous ne disposons pas de bureau ni de poste informatique disponibles pour un stagiaire, vu les travaux dans nos locaux.
+
+Nous vous souhaitons bonne chance,
+<PERSONNE>
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Nous ne donnerons pas suite. Cordialement,
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Merci pour l'intérêt que vous portez à notre agence web. Nous ne recherchons pas de stagiaire dans l'immédiat. Votre profil est cependant tout à fait cohérent avec ce que nous faisons, et nous garderons votre CV au cas où la situation change dans quelques mois.
+
+Belle journée à vous,
+<PERSONNE>
+Fondatrice, <ENTREPRISE>
+<URL>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Bien reçu votre candidature. Nous ne pouvons pas y répondre favorablement. Si vous cherchez toujours, <ENTREPRISE> recrute souvent des stagiaires en développement, vous pouvez les contacter.
+
+Cordialement,
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Merci pour votre candidature. Je regrette de ne pas pouvoir vous proposer de stage dans notre PME industrielle : notre service informatique se compose d'une seule personne, qui ne peut pas assurer le tutorat. Nous ne retenons donc pas votre demande.
+
+Je vous souhaite une bonne continuation.
+
+<PERSONNE>
+Responsable SI, <ENTREPRISE>
+<TEL>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Nous avons bien reçu votre candidature. Après examen, nous ne sommes malheureusement pas en mesure d'y donner suite. Nous restons ouverts à une prochaine candidature, que nous étudierions volontiers, mais ce sera pour une autre période.
+
+Cordialement,
+<PERSONNE>
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Merci pour votre candidature. Les stages sont attribués par notre direction centrale selon un contingent annuel déjà totalement utilisé. Nous ne pouvons donc pas retenir votre demande.
+
+Cordialement,
+<PERSONNE>
+Service RH, <ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+C'est non pour nous cette année. Merci d'avoir pensé à <ENTREPRISE> et bon courage !
+
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Nous accusons réception de votre candidature de stage. Notre processus est terminé pour cette session et votre dossier n'a pas été retenu. Nous vous remercions de votre intérêt pour <ENTREPRISE>.
+
+Cordialement,
+L'équipe talent, <ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Je vous remercie de votre candidature. Je suis désolé, mais nous ne sommes pas en mesure de proposer un stage de 6 semaines. Je ne peux donc pas donner suite, et je vous souhaite de trouver une entreprise qui vous accueillera.
+
+Bien cordialement,
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Merci pour votre message. Nous n'avons pas de stage à pourvoir. Je transmets toutefois votre CV à un partenaire, mais sans garantie, car de notre côté la réponse est négative.
+
+Cordialement,
+<PERSONNE>
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Nous sommes au regret de ne pouvoir répondre favorablement à votre demande de stage.
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Votre candidature est bien arrivée, merci. Nous ne prenons pas de stagiaires en ce moment, mais nous la gardons dans nos dossiers. Vous pouvez aussi consulter nos offres sur <URL>.
+
+Bonne journée,
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: RE: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+J'ai transmis votre candidature à nos équipes techniques, qui m'indiquent ne pas avoir de besoin cette année. Nous ne pourrons donc pas donner suite.
+
+Cordialement,
+<PERSONNE>
+Ressources humaines, <ENTREPRISE>
+<TEL>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Merci de votre candidature. Pas de stage pour l'instant, desole. N'hesitez pas a repostuler plus tard, nous reverrons peut-etre la situation.
+
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Nous avons bien reçu votre candidature. Elle a été étudiée mais ne peut être retenue, car nous avons déjà pourvu l'ensemble de nos stages. Nous vous souhaitons une belle réussite pour votre BTS.
+
+Cordialement,
+<PERSONNE>
+Responsable du recrutement
+<ENTREPRISE>
+<ADRESSE>
+=== END ===
+=== EXEMPLE ===
+subject: Out of office / Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Hello,
+
+I'm back in the office. Regarding your internship request: we are not hiring any interns this year, sorry.
+
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Merci pour votre candidature, que nous avons lue avec intérêt. Nous ne sommes malheureusement pas en mesure de vous proposer un stage. Nous vous encourageons à poursuivre vos recherches, vous avez un bon profil.
+
+Cordialement,
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Après réflexion, nous préférons ne pas donner suite. Merci de votre démarche et bonne continuation.
+
+<PERSONNE>
+Directeur technique, <ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Nous n'avons pas de stage de 6 semaines à proposer, mais nous pouvons vous recevoir 30 minutes pour échanger sur nos métiers et vous donner des conseils pour votre recherche. Cela vous intéresse ? Écrivez-moi pour fixer un jour.
+
+Cordialement,
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Merci pour votre message. Nous ne recrutons pas de stagiaire en développement pour le moment, mais notre responsable des systèmes d'information serait heureux de vous recevoir pour une visite du service et un échange sur le métier. Si vous êtes intéressé, répondez-moi avec vos disponibilités.
+
+Cordialement,
+<PERSONNE>
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Notre équipe est complète sur la période, hélas. Cependant, j'ai pris le temps de lire votre CV et je voudrais bien discuter de votre projet : j'ai peut-être une piste dans une société partenaire. Auriez-vous 15 minutes pour un appel jeudi ?
+
+<PERSONNE>
+=== END ===

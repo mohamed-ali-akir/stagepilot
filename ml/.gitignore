@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+*.egg-info/
+
+# Personal data: never versioned (the repository is public)
+data/raw/*
+!data/raw/.gitkeep
+data/anonymized/*
+!data/anonymized/.gitkeep
+data/labels/*
+!data/labels/.gitkeep
+
+# Trained models: stored outside Git (see README, "Versionnement du modèle")
+models/*
+!models/.gitkeep

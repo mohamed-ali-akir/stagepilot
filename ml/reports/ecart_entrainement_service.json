@@ -1,0 +1,7 @@
+{
+ "reponses": 87,
+ "meme_classe": 87,
+ "accord": 1.0,
+ "ecart_moyen_probabilite": 0.01,
+ "methode": "modèle de production ; texte anonymisé complet (entraînement) contre texte réel masqué par regex seulement (service). Mesure sur les réponses d'entraînement : elle isole l'effet de l'anonymisation, pas la qualité du modèle."
+}

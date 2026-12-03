@@ -1,0 +1,40 @@
+{
+ "model_version": "tfidf-lr-20261202-1808",
+ "date": "2026-12-02T18:08:06+00:00",
+ "fichier": "model.json",
+ "sha256": "9d1b5eba4f7199ea52874343c6f0cb751b66a6c37351eb9856a59bfb1a2845e3",
+ "taille_octets": 3850323,
+ "algorithme": "TF-IDF (mots 1-2 + lettres 3-5) + régression logistique, class_weight=balanced",
+ "C": 0.3,
+ "classes": [
+  "auto_reply",
+  "autre",
+  "entretien",
+  "positive",
+  "refus"
+ ],
+ "donnees": {
+  "synthetiques": 300,
+  "reelles": 87,
+  "repartition_reelles": {
+   "entretien": 1,
+   "positive": 5,
+   "refus": 61,
+   "auto_reply": 14,
+   "autre": 6
+  },
+  "sha256_decoupage": "e067ff3b77f9bea247646e3eede747d24e8fc0965067e38a5d757e40bf79718d"
+ },
+ "scikit_learn": "1.7.2",
+ "evaluation": {
+  "protocole": "validation croisée 5 plis stratifiée et groupée (data/splits.json), test sur vraies réponses uniquement",
+  "macro_f1": 0.6127099744245524,
+  "ic95_macro_f1": [
+   0.5398747372141913,
+   0.6792780383690312
+  ],
+  "macro_f1_sans_entretien": 0.5158874680306905,
+  "accuracy": 0.8160919540229885
+ },
+ "seuil_a_verifier": 0.35
+}

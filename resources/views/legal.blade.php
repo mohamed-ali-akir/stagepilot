@@ -35,7 +35,7 @@
                     <li>ton compte : nom, email, mot de passe (stocké sous forme d'empreinte, illisible) ;</li>
                     <li>ton profil : formation, établissement, dates de stage, adresse ou ville (pour calculer les distances), expériences, compétences, téléphone, liens GitHub et portfolio, CV en PDF ;</li>
                     <li>le mot de passe d'application Gmail, chiffré dans la base, pour envoyer depuis ta boîte et y lire les réponses des entreprises (lecture seule, plus un brouillon de réponse) ;</li>
-                    <li>tes candidatures : entreprises, accroches, dates d'envoi, réponses repérées ;</li>
+                    <li>tes candidatures : entreprises, accroches, dates d'envoi, réponses repérées (expéditeur, objet et texte de la réponse, sans ta candidature citée en dessous, pour les classer). Pour améliorer ce classement, l'administrateur peut exporter ces textes vers son poste ; l'export n'est jamais publié, et un compte supprimé n'apparaît plus dans l'export suivant ;</li>
                     <li>les entreprises : données publiques (répertoire SIRENE de l'État) et informations publiées sur leur propre site.</li>
                 </ul>
                 <flux:text>Rien n'est revendu, il n'y a ni publicité ni outil de mesure d'audience.</flux:text>

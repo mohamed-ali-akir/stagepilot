@@ -1,0 +1,593 @@
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Je suis actuellement absent du bureau jusqu'au lundi suivant et n'ai pas accès à ma messagerie. Je prendrai connaissance de votre message à mon retour.
+
+Cordialement,
+<PERSONNE>
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Réponse automatique : Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Nous avons bien reçu votre candidature et nous vous en remercions. Ceci est un message automatique, merci de ne pas y répondre.
+
+L'équipe Recrutement
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bien reçu, merci.
+=== END ===
+=== EXEMPLE ===
+subject: Out of office: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Hello,
+
+I am out of the office with limited access to email and will return on the 8th. I will reply to your message upon my return.
+
+Best regards,
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Accusé de réception de votre candidature
+--- body ---
+Madame, Monsieur,
+
+<ENTREPRISE> vous confirme la bonne réception de votre candidature spontanée.
+
+Votre dossier a été enregistré dans notre base de candidatures. Les candidatures retenues seront contactées directement par nos équipes.
+
+Ceci est un message généré automatiquement, merci de ne pas répondre à cet email.
+
+Service Ressources Humaines
+<ENTREPRISE>
+<URL>
+=== END ===
+=== EXEMPLE ===
+subject: RE : Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Je suis en congés du 23 décembre au 5 janvier inclus. Pour toute urgence, merci de contacter le standard au <TEL>.
+
+Bonnes fêtes de fin d'année.
+
+<PERSONNE>
+Responsable technique – <ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Cette adresse électronique n'est plus utilisée. Merci de votre compréhension.
+=== END ===
+=== EXEMPLE ===
+subject: Votre candidature a bien été enregistrée
+--- body ---
+Bonjour <ETUDIANT>,
+
+Merci d'avoir postulé chez <ENTREPRISE>. Votre candidature a bien été enregistrée dans notre outil de recrutement.
+
+Vous pouvez suivre son état d'avancement à tout moment depuis votre espace candidat : <URL>
+
+Cet e-mail est envoyé automatiquement, merci de ne pas y répondre.
+=== END ===
+=== EXEMPLE ===
+subject: TR: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bien reçu.
+
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Réponse automatique – absence
+--- body ---
+Bonjour,
+
+Je suis absente du bureau et reviendrai le 14. Mon message ne sera pas lu avant cette date.
+
+Cordialement,
+<PERSONNE>
+Cabinet <ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Nous accusons réception de votre mail. Nous reviendrons éventuellement vers vous si votre profil correspond à nos besoins.
+
+Bien cordialement,
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Auto-reply: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Thank you for your email. I am currently away from the office and will have limited access to my messages. I will get back to you as soon as possible after my return on Monday.
+
+Kind regards,
+<PERSONNE>
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Candidature reçue – <ENTREPRISE>
+--- body ---
+Bonjour,
+
+Votre candidature a bien été prise en compte par la Direction des Ressources Humaines de <ENTREPRISE>.
+
+Compte tenu du nombre important de candidatures reçues, nous ne pouvons pas garantir de réponse individuelle. Si votre profil correspond à un besoin, nous reviendrons vers vous.
+
+Cordialement,
+La DRH
+=== END ===
+=== EXEMPLE ===
+subject: RE: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Message bien reçu, merci. Bonne journée.
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Je suis en déplacement professionnel jusqu'à jeudi et je consulte peu mes mails. Je lirai votre message dès mon retour.
+
+Bien à vous,
+<PERSONNE>
+<TEL>
+=== END ===
+=== EXEMPLE ===
+subject: Accusé de réception
+--- body ---
+Bonjour,
+
+Nous avons bien reçu votre email du jour. Il sera traité dans les meilleurs délais.
+
+Mairie de <LIEU>
+Service Informatique
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Votre message a bien été réceptionné par la communauté d'agglomération <ENTREPRISE>. Il a été enregistré sous le numéro 2024-0457 et sera traité par le service concerné.
+
+Nous vous remercions de votre démarche.
+
+Direction des Systèmes d'Information
+<ADRESSE>
+=== END ===
+=== EXEMPLE ===
+subject: Absence du bureau
+--- body ---
+Bonjour,
+
+Actuellement en congés, je serai de retour le 3 du mois prochain. En mon absence, mes messages ne sont pas relevés.
+
+Cordialement
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Merci pour votre candidature, bien recue. Ceci est un message automatique.
+
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: [Ne pas répondre] Confirmation de dépôt de candidature
+--- body ---
+Bonjour <ETUDIANT>,
+
+Nous confirmons la réception de votre candidature pour une offre de stage au sein de <ENTREPRISE>.
+
+Votre candidature est en cours d'examen. Vous recevrez une notification par e-mail dès qu'une décision aura été prise.
+
+Merci de ne pas répondre à ce message, cette boîte n'est pas surveillée.
+
+Plateforme de recrutement <ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Je suis actuellement absent et n'ai pas accès à ma messagerie. Pour toute question relative au support, vous pouvez écrire à <EMAIL>. Je répondrai à mon retour à tous les autres messages.
+
+Cordialement,
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+ok bien reçu
+=== END ===
+=== EXEMPLE ===
+subject: Réponse automatique
+--- body ---
+Madame, Monsieur,
+
+Notre établissement est fermé pour congés annuels du 5 au 25 août. Votre courriel sera traité à la réouverture de nos services.
+
+Nous vous prions d'agréer, Madame, Monsieur, l'expression de nos salutations distinguées.
+
+Le Secrétariat de Direction
+Centre Hospitalier de <LIEU>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Votre mail est bien arrivé chez <ENTREPRISE>.
+
+À bientôt peut-être,
+L'équipe
+=== END ===
+=== EXEMPLE ===
+subject: Nous avons bien reçu votre candidature
+--- body ---
+Bonjour,
+
+Merci pour l'intérêt que vous portez à <ENTREPRISE>.
+
+Ce message confirme que votre candidature a été reçue. Elle sera transmise aux managers concernés et étudiée en fonction des besoins en cours. Seules les candidatures retenues feront l'objet d'une réponse.
+
+Cordialement,
+Le service Talent Acquisition
+<ENTREPRISE> – <URL>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Je suis en formation toute cette semaine et ne répondrai pas à mes mails avant lundi.
+
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Réponse automatique : Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Cette boîte aux lettres n'existe plus ou n'est plus consultée. Votre message n'a pas été lu par un destinataire. Merci d'utiliser le formulaire de contact de notre site : <URL>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Merci, c'est bien noté.
+
+Bonne continuation
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Réponse automatique : Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Je suis en congé maternité jusqu'à nouvel ordre. Vos messages ne seront pas lus pendant cette période.
+
+Merci de votre compréhension,
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Accusé de réception – Candidature stage
+--- body ---
+Bonjour,
+
+Nous accusons réception de votre candidature de stage et vous remercions de la confiance que vous accordez à notre agence.
+
+Votre dossier sera conservé dans notre vivier pendant 12 mois conformément à notre politique de protection des données (RGPD). Vous pouvez demander sa suppression à tout moment en écrivant à <EMAIL>.
+
+Ce message est envoyé automatiquement.
+
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: RE: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Mail bien réceptionné, nous vous remercions.
+
+Cordialement,
+Secrétariat – <ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Absence – réponse automatique
+--- body ---
+Bonjour,
+
+Je serai absent du 12 au 16 inclus. Je répondrai à votre message à mon retour, le 19.
+
+Si votre demande est urgente, vous pouvez joindre mon collègue <PERSONNE> au <TEL>.
+
+Cordialement,
+<PERSONNE>
+Chef de projet – <ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Ceci est un accusé de réception automatique. Votre message a bien été transmis à notre équipe.
+
+Merci.
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bjr,
+
+Pas là cette semaine, je vous lis dès que possible.
+
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Votre message à <ENTREPRISE>
+--- body ---
+Bonjour,
+
+Nous avons bien reçu votre message et nous vous en remercions. Notre équipe vous répondra dans un délai de 5 jours ouvrés si votre demande nécessite une réponse.
+
+Cordialement,
+Le Service Client
+<ENTREPRISE>
+<TEL> – <URL>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Madame, Monsieur,
+
+Je vous informe que je suis absent de l'entreprise du 2 au 20 inclus. Je ne pourrai pas consulter mes courriels pendant cette période et y répondrai dès mon retour.
+
+Veuillez agréer, Madame, Monsieur, mes salutations distinguées.
+
+<PERSONNE>
+Directeur – <ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Reçu !
+=== END ===
+=== EXEMPLE ===
+subject: [Candidature] Confirmation d'envoi
+--- body ---
+Bonjour <ETUDIANT>,
+
+Votre candidature a bien été transmise à <ENTREPRISE>.
+
+Récapitulatif :
+- Poste : Stage développement (6 semaines)
+- Date de réception : aujourd'hui
+
+Vous pouvez compléter votre profil sur <URL>. Message automatique, merci de ne pas répondre.
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM - 6 semaines - <ETUDIANT>
+--- body ---
+Bonjour,
+
+Je suis actuellement en vacances et reviens le 6. Pendant mon absence, je ne consulte pas ma boite mail. A mon retour je prendrai connaissance de votre message.
+
+Cordialement
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Nous accusons bonne réception de votre candidature. Elle est enregistrée et sera étudiée par nos équipes. Sans retour de notre part sous un mois, nous vous invitons à considérer que nous ne sommes pas en mesure d'y donner suite.
+
+Cordialement,
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Bien reçu, je note votre message.
+
+Bonne journée,
+<PERSONNE>
+Cabinet <ENTREPRISE>, expertise comptable
+=== END ===
+=== EXEMPLE ===
+subject: Message automatique – Fermeture exceptionnelle
+--- body ---
+Bonjour,
+
+Nos bureaux sont exceptionnellement fermés jusqu'au 4 janvier. L'équipe de <ENTREPRISE> vous souhaite d'excellentes fêtes et vous répondra à la reprise.
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Je suis absente jusqu'au 10. Ce message est une réponse automatique. Merci d'écrire à <EMAIL> pour toute demande concernant une candidature ; elle sera lue par l'équipe RH.
+
+Cordialement,
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: TR: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Votre mail a été reçu. Nous vous répondrons si votre candidature est retenue.
+
+Cordialement,
+L'association <ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Je vous remercie pour votre message. Je suis en rendez-vous clients toute la journée et ne peux pas le traiter immédiatement.
+
+<PERSONNE>
+<TEL>
+=== END ===
+=== EXEMPLE ===
+subject: Candidature stage – accusé de réception automatique
+--- body ---
+Bonjour,
+
+Votre candidature pour un stage chez <ENTREPRISE> est bien arrivée dans notre boîte de réception. Elle sera examinée par le service concerné.
+
+Nous vous remercions de votre intérêt pour notre entreprise et vous souhaitons une bonne continuation dans vos recherches.
+
+Message automatique
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Hi,
+
+Thanks for your message, it has been received. This mailbox is monitored only occasionally.
+
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Nous avons bien reçu votre candidature. Elle fera l'objet d'un examen attentif.
+
+Cordialement,
+<PERSONNE>
+Assistante RH, <ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: RE: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Le responsable de cette boîte est actuellement en congés. Pour les demandes urgentes concernant nos produits, contactez notre support au <TEL>. Les autres messages seront lus à son retour le 17.
+
+Cordialement,
+L'équipe <ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Message bien reçu et transmis pour enregistrement. Ceci est un accusé automatique, aucune réponse n'est attendue de votre part.
+
+Le service du personnel
+<ENTREPRISE>
+<ADRESSE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+bonjour, bien reçu merci
+=== END ===
+=== EXEMPLE ===
+subject: Réponse automatique
+--- body ---
+Bonjour,
+
+Je suis absent du bureau jusqu'au 28. Je lirai votre message à mon retour et reviendrai vers vous si nécessaire.
+
+Cordialement,
+<PERSONNE>
+Responsable développement
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Accusé de réception
+--- body ---
+Madame, Monsieur,
+
+Nous accusons réception de votre candidature et de votre lettre de motivation, reçues ce jour par la Direction des ressources humaines de <ENTREPRISE>.
+
+Cet accusé de réception ne vaut pas acceptation de votre demande. Les candidatures retenues seront contactées par téléphone ou par courriel.
+
+Nous vous prions de recevoir, Madame, Monsieur, nos salutations distinguées.
+
+Service Recrutement
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Merci pour votre mail, nous l'avons bien recu. Il sera lu par l'équipe des que possible.
+
+<ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Je suis actuellement en arrêt et injoignable par mail. Message automatique.
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Je suis absent jusqu'à la fin de la semaine, sans accès à mes mails. Je vous répondrai à mon retour.
+
+Bien cordialement,
+<PERSONNE>
+Développeur – <ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Confirmation de réception
+--- body ---
+Bonjour <ETUDIANT>,
+
+Votre candidature a bien été reçue par notre start-up. Nous sommes une petite équipe : le traitement peut prendre du temps, merci de votre patience !
+
+Ceci est un mail automatique.
+
+L'équipe <ENTREPRISE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Accusé de réception : votre message est bien arrivé à destination. Il est maintenant dans la file de traitement du service informatique.
+
+Cordialement,
+Revendeur <ENTREPRISE>, <LIEU>
+<TEL>
+=== END ===
+=== EXEMPLE ===
+subject: RE: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Nous sommes fermés pour inventaire du lundi au mercredi. Votre mail sera lu à la réouverture.
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour,
+
+Je suis en télétravail et en réunion la majeure partie de la journée, ma réponse peut tarder. Ceci est un message automatique.
+
+Bonne journée,
+<PERSONNE>
+=== END ===
+=== EXEMPLE ===
+subject: Re: Candidature stage BTS SIO SLAM – 6 semaines – <ETUDIANT>
+--- body ---
+Bonjour <ETUDIANT>,
+
+Votre candidature est bien arrivée au service concerné, nous l'avons mise à l'étude.
+
+Bonne fin de semaine
+=== END ===
