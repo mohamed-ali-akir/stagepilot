@@ -16,7 +16,9 @@ if ($value === '' || preg_match('/\s|"|\'/', $value)) {
 
 $file = __DIR__.'/../.env';
 $env = file_get_contents($file);
-$line = $name.'='.$value;
+// Between single quotes, phpdotenv reads the value as it is. Without quotes, « ${OTHER} » would be replaced by
+// another variable and everything after a « # » would be dropped as a comment (a password can hold both).
+$line = $name."='".$value."'";
 $env = preg_match('/^'.$name.'=.*$/m', $env)
     ? preg_replace('/^'.$name.'=.*$/m', str_replace(['\\', '$'], ['\\\\', '\\$'], $line), $env)
     : rtrim($env)."\n".$line."\n";
