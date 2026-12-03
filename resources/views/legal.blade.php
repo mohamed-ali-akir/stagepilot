@@ -76,6 +76,6 @@
             </section>
         </main>
 
-        @fluxScripts
+        @fluxScripts(['nonce' => Vite::cspNonce()])
     </body>
 </html>

@@ -127,6 +127,11 @@ return [
     |
     */
 
+    // Semgrep reads this file as a whole and reports two rules on this line. Both are false positives here:
+    //  - "domain" (below) is null unless SESSION_DOMAIN is set: the cookie stays on this host only;
+    //  - "secure" (below) is true in production (SESSION_SECURE_COOKIE=true, deploy/env.production) and follows
+    //    the request elsewhere, so that http://localhost keeps working.
+    // nosemgrep
     'cookie' => env(
         'SESSION_COOKIE',
         Str::slug((string) env('APP_NAME', 'StagePilot')).'-session',

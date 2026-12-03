@@ -20,6 +20,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Renderless;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -31,7 +32,9 @@ use Livewire\WithFileUploads;
 #[Title('Questionnaire')]
 class Onboarding extends Component
 {
-    use WithFileUploads;
+    use WithFileUploads {
+        _startUpload as protected startTemporaryUpload;
+    }
 
     public const STEPS = [1 => 'Formation', 2 => 'Localisation', 3 => 'Expériences', 4 => 'Compétences', 5 => 'Contact et envois'];
 
@@ -288,6 +291,24 @@ class Onboarding extends Component
     {
         unset($this->skills[$index]);
         $this->skills = array_values($this->skills) ?: [['name' => '', 'level' => SkillLevel::Good->value]];
+    }
+
+    /**
+     * Called by the browser when a CV is chosen: Livewire answers with a signed address the file is then sent to.
+     * The demo account is shared and open to anybody: it gets no address, so it cannot store files on the server.
+     *
+     * @param  array<int, array<string, mixed>>  $fileInfo
+     */
+    #[Renderless]
+    public function _startUpload(string $name, array $fileInfo, bool $isMultiple): void
+    {
+        if ($this->refuseInDemo()) {
+            // ends the « envoi du fichier… » state the browser started
+            $this->dispatch('upload:errored', name: $name)->self();
+
+            return;
+        }
+        $this->startTemporaryUpload($name, $fileInfo, $isMultiple);
     }
 
     public function testGmail(Mailbox $mailbox): void

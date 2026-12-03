@@ -18,6 +18,7 @@ class DeleteUserForm extends Component
      */
     public function deleteUser(Logout $logout): void
     {
+        $this->limitCurrentPasswordTries('password');
         $this->validate([
             'password' => $this->currentPasswordRules(),
         ]);
