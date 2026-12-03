@@ -204,12 +204,12 @@ Mise en ligne (alwaysdata) : [deploy/README.md](deploy/README.md).
 ## Tests et qualité
 
 ```bash
-php artisan test        # 403 tests Pest, dont 68 de sécurité (Gmail, les IA et le DNS sont simulés)
+php artisan test        # 491 tests Pest, dont 68 de sécurité (Gmail, les IA et le DNS sont simulés)
 composer lint:check     # style de code (Laravel Pint)
 composer types:check    # analyse statique (PHPStan / Larastan, niveau 7)
 ```
 
-**GitHub Actions** lance à chaque push sur `main` et sur chaque pull request : les tests sur SQLite, **les mêmes tests sur MariaDB 11.8** (la base de la production), le style de code, l'analyse statique et l'audit des dépendances (`composer audit`, `npm audit`) (badge en haut de page). Un workflow de sécurité tourne en parallèle (voir « Sécurité »). Quand tout est vert sur `main`, un second workflow publie le site sur alwaysdata (le front est construit dans un job sans secret, voir `deploy/README.md`).
+**GitHub Actions** lance à chaque push sur `main` et sur chaque pull request : les tests sur SQLite, **les mêmes tests sur MariaDB 11.8** (la base de la production), le style de code, l'analyse statique et l'audit des dépendances (`composer audit`, `npm audit`) (badge en haut de page). Un workflow de sécurité tourne en parallèle (voir « Sécurité »), et le module `ml/` a le sien (ruff, mypy, pytest, image Docker du service) dès qu'un de ses fichiers change. Quand tout est vert sur `main`, un second workflow publie le site sur alwaysdata (le front est construit dans un job sans secret, voir `deploy/README.md`).
 
 ## Structure
 
@@ -219,6 +219,8 @@ composer types:check    # analyse statique (PHPStan / Larastan, niveau 7)
 | `app/Services` | La logique métier, dont `DemoAccount` (le compte démo) |
 | `app/Services/Hooks` | Les accroches : `HookRules` (règles d'honnêteté), `HookVerifier` (preuve sur le site), un `HookGenerator` par moteur |
 | `app/Services/Mail` | L'accès à Gmail derrière l'interface `Mailbox` |
+| `app/Services/Ml` | L'appel au service de classement des réponses, derrière l'interface `ReplyClassifier` |
+| `ml` | Le module de machine learning (Python) : données, entraînement, service FastAPI, voir [ml/README.md](ml/README.md) |
 | `app/Jobs`, `app/Console/Commands`, `routes/console.php` | Les tâches de fond et le planning |
 | `app/Enums` | Statuts et types (candidature, expérience, réponse…) |
 | `tests` | Les tests Pest : règles, vérification, recherche, envoi, réponses, écrans, démo |

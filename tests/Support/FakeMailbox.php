@@ -12,7 +12,7 @@ use Carbon\CarbonInterface;
  */
 class FakeMailbox implements Mailbox
 {
-    /** @var list<array{to: string, subject: string, body: string, attachment: ?string, messageId: string}> */
+    /** @var list<array{to: string, subject: string, body: string, attachment: ?string, messageId: string, inReplyTo: ?string}> */
     public array $sent = [];
 
     /** @var list<array{to: string, subject: string, body: string, inReplyTo: string}> */
@@ -33,12 +33,12 @@ class FakeMailbox implements Mailbox
     /** When set, downloading a text fails with this error. */
     public ?\Throwable $bodyFailure = null;
 
-    public function send(User $user, string $to, string $subject, string $body, ?string $attachmentPath, string $messageId): void
+    public function send(User $user, string $to, string $subject, string $body, ?string $attachmentPath, string $messageId, ?string $inReplyTo = null): void
     {
         if (in_array($to, $this->refused, true)) {
             throw new \RuntimeException("550 adresse inconnue : $to");
         }
-        $this->sent[] = ['to' => $to, 'subject' => $subject, 'body' => $body, 'attachment' => $attachmentPath, 'messageId' => $messageId];
+        $this->sent[] = ['to' => $to, 'subject' => $subject, 'body' => $body, 'attachment' => $attachmentPath, 'messageId' => $messageId, 'inReplyTo' => $inReplyTo];
     }
 
     public function messagesSince(User $user, CarbonInterface $since): array

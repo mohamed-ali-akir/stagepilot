@@ -137,6 +137,19 @@ it('sends one follow-up after 7 days, then never again', function () {
     expect(SentEmail::where('job_application_id', $old->id)->count())->toBe(1, 'one follow-up only');
 });
 
+it('sends the follow-up in the thread of the first email (In-Reply-To), never the first email itself', function () {
+    $old = JobApplication::factory()->sent(7)->for($this->user)->create();
+    $old->sentEmails()->create(['type' => SentEmailType::Application, 'recipient' => $old->company->email,
+        'message_id' => '<premier@gmail.com>', 'sent_at' => $old->sent_at]);
+    $ready = readyApplications($this->user, 1)->first();
+
+    app(ApplicationSender::class)->send($old->fresh(), SentEmailType::FollowUp);
+    app(ApplicationSender::class)->send($ready, SentEmailType::Application);
+
+    expect($this->mailbox->sent[0]['inReplyTo'])->toBe('<premier@gmail.com>')
+        ->and($this->mailbox->sent[1]['inReplyTo'])->toBeNull();
+});
+
 it('does not send a queued follow-up once the company is set to « do not contact »', function () {
     $old = JobApplication::factory()->sent(7)->for($this->user)->create();
     // queued in the morning, the company is blocked before the job runs

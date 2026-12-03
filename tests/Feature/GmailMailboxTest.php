@@ -227,3 +227,20 @@ it('never downloads a text for the demo account', function () {
 
     expect(fn () => (new GmailMailbox)->fetchBody($demo, incomingReply(1)))->toThrow(LogicException::class);
 });
+
+it('puts In-Reply-To and References on a follow-up only', function () {
+    $mailbox = new class extends GmailMailbox
+    {
+        public function build(?string $inReplyTo): string
+        {
+            return $this->message(User::factory()->make(), 'rh@kiwo.test', 'Re: Candidature', 'Bonjour', '<relance@gmail.com>', $inReplyTo)
+                ->getHeaders()->toString();
+        }
+    };
+
+    expect($mailbox->build('<premier@gmail.com>'))
+        ->toContain('Message-ID: <relance@gmail.com>')
+        ->toContain('In-Reply-To: <premier@gmail.com>')
+        ->toContain('References: <premier@gmail.com>')
+        ->and($mailbox->build(null))->not->toContain('In-Reply-To')->not->toContain('References');
+});

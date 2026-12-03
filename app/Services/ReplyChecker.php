@@ -88,7 +88,8 @@ class ReplyChecker
             $application->status = ApplicationStatus::ReplyReceived;
             $application->addNote('réponse de '.$message->from.' : '.mb_substr($message->subject, 0, 80));
             $application->save();
-            ActivityLog::record($user, 'reply_received', $message->from.' : '.$message->subject, $application);
+            // the subject is written by the sender: bounded like the stored reply (record())
+            ActivityLog::record($user, 'reply_received', mb_substr($message->from, 0, 250).' : '.mb_substr($message->subject, 0, 250), $application);
             $this->storeBody($user, $message, $reply);
             $this->classify($reply);
             $this->saveDraft($user, $message, $reply);

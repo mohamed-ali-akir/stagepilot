@@ -1,8 +1,10 @@
 <?php
 
+use App\Enums\ApplicationStatus;
 use App\Jobs\PrepareApplicationsJob;
 use App\Livewire\Dashboard;
 use App\Models\ActivityLog;
+use App\Models\Company;
 use App\Models\JobApplication;
 use App\Models\User;
 use Illuminate\Support\Facades\Queue;
@@ -123,4 +125,22 @@ it('sends at most 3 test emails every 10 minutes', function () {
     }
 
     expect($mailbox->sent)->toHaveCount(3);
+});
+
+it('lists the companies to call from their data, never from the text of a note', function () {
+    $user = student();
+    $ignored = fn (array $company, string $notes) => JobApplication::factory()->for($user)->create([
+        'company_siren' => Company::factory()->create($company)->siren,
+        'status' => ApplicationStatus::Ignored,
+        'notes' => $notes,
+    ]);
+    $toCall = $ignored(['name' => 'Sans Email', 'email' => null], '[13/10] aucun email trouvé : à appeler');
+    // the « hors sujet » reason is written by the AI from the company's site: it can say anything
+    $ignored(['name' => 'Hors Sujet'], '[13/10] hors sujet : à appeler au standard');
+    $ignored(['name' => 'Sans Telephone', 'email' => null, 'phone' => null], '[13/10] aucun email trouvé');
+    $ignored(['name' => 'Bloquee', 'email' => null, 'blocked' => true], '[13/10] aucun email trouvé : à appeler');
+
+    $listed = Livewire::actingAs($user)->test(Dashboard::class)->instance()->toCall;
+
+    expect($listed->pluck('id')->all())->toBe([$toCall->id]);
 });

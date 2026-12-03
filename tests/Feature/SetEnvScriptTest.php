@@ -1,5 +1,6 @@
 <?php
 
+use Dotenv\Dotenv;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 
@@ -21,14 +22,24 @@ it('replaces an existing variable and adds a new one', function () {
     expect(($this->setEnv)('GROQ_API_KEY', "gsk_nouvelle\n")->successful())->toBeTrue()
         ->and(($this->setEnv)('TRUSTED_PROXIES', '10.0.0.0/8')->successful())->toBeTrue();
 
-    expect(File::get($this->dir.'/.env'))->toBe("APP_NAME=StagePilot\nGROQ_API_KEY=gsk_nouvelle\nTRUSTED_PROXIES=10.0.0.0/8\n");
+    expect(File::get($this->dir.'/.env'))->toBe("APP_NAME=StagePilot\nGROQ_API_KEY='gsk_nouvelle'\nTRUSTED_PROXIES='10.0.0.0/8'\n");
 });
 
 it('keeps $ and backslashes as they are, and removes the BOM added by PowerShell', function () {
     ($this->setEnv)('GROQ_API_KEY', "\u{FEFF}a\$1b\c");
 
-    expect(File::get($this->dir.'/.env'))->toContain("GROQ_API_KEY=a\$1b\c\n")->not->toContain("\u{FEFF}");
+    expect(File::get($this->dir.'/.env'))->toContain("GROQ_API_KEY='a\$1b\c'\n")->not->toContain("\u{FEFF}");
 });
+
+it('writes a value that Laravel reads back exactly, ${...} and # included', function (string $value) {
+    expect(($this->setEnv)('GROQ_API_KEY', $value)->successful())->toBeTrue();
+
+    expect(Dotenv::parse(File::get($this->dir.'/.env')))->toMatchArray(['APP_NAME' => 'StagePilot', 'GROQ_API_KEY' => $value]);
+})->with([
+    'another variable' => ['a${APP_NAME}b'],
+    'a comment sign' => ['mot#passe'],
+    'a backslash' => ['a\b$1'],
+]);
 
 it('refuses an invalid name or value without touching the file', function (string $name, string $value) {
     $result = ($this->setEnv)($name, $value);

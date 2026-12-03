@@ -62,3 +62,26 @@ updates:
       interval: "monthly"
     cooldown:
       default-days: 5
+
+  # Classification service (ml/service): its pinned packages and the Python image it is built from.
+  - package-ecosystem: "pip"
+    directory: "/ml/service"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 5
+    groups:
+      ml-service:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "docker"
+    directory: "/ml/service"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 5
+    # Python 3.12, the version the tests and the ML CI run with: a new Python is a choice, not an update
+    ignore:
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
