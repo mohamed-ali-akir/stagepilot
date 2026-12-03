@@ -39,13 +39,18 @@ class Profile extends Component
 
         $user->fill($validated);
 
-        if ($user->isDirty('email')) {
+        $emailChanged = $user->isDirty('email');
+        if ($emailChanged) {
             $user->email_verified_at = null;
+            // a Gmail app password belongs to one Google account: the old one must not be used with the new address
+            $user->gmail_app_password = null;
         }
 
         $user->save();
 
-        Flux::toast(variant: 'success', text: __('Profile updated.'));
+        Flux::toast(variant: 'success', text: $emailChanged
+            ? 'Profil mis à jour. Ton mot de passe d\'application Gmail a été retiré : ajoute celui de la nouvelle adresse dans le questionnaire.'
+            : __('Profile updated.'));
     }
 
     /**

@@ -55,6 +55,37 @@ class ProfileUpdateTest extends TestCase
         $this->assertNotNull($user->refresh()->email_verified_at);
     }
 
+    public function test_changing_the_email_address_removes_the_gmail_app_password_of_the_old_one(): void
+    {
+        $user = User::factory()->create(['gmail_app_password' => 'abcdabcdabcdabcd']);
+
+        $this->actingAs($user);
+
+        Livewire::test(Profile::class)
+            ->set('email', 'nouvelle.adresse@example.com')
+            ->call('updateProfileInformation')
+            ->assertHasNoErrors();
+
+        $user->refresh();
+        $this->assertNull($user->gmail_app_password);
+        $this->assertFalse($user->canSendEmails());
+    }
+
+    public function test_the_gmail_app_password_is_kept_when_the_email_address_is_unchanged(): void
+    {
+        $user = User::factory()->create(['gmail_app_password' => 'abcdabcdabcdabcd']);
+
+        $this->actingAs($user);
+
+        Livewire::test(Profile::class)
+            ->set('name', 'Autre Nom')
+            ->set('email', $user->email)
+            ->call('updateProfileInformation')
+            ->assertHasNoErrors();
+
+        $this->assertSame('abcdabcdabcdabcd', $user->refresh()->gmail_app_password);
+    }
+
     public function test_user_can_delete_their_account(): void
     {
         $user = User::factory()->create();
