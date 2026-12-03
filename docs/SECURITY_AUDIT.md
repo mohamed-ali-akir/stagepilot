@@ -46,13 +46,13 @@ mode production, compte de démonstration et un compte d'essai).
 | Revue de code manuelle | Les dix catégories OWASP, fichier par fichier | 12 failles |
 | Analyse statique (SAST) | Semgrep 1.187.0 : règles communautaires en local (PHP, Laravel, JavaScript, secrets, GitHub Actions), puis jeux de règles du registre dans la CI | Aucun résultat bloquant après tri (section 8) |
 | Dépendances (SCA) | `composer audit --locked`, `npm audit` | 0 vulnérabilité |
-| Secrets | Gitleaks 8.30.1 sur tout l'historique (135 commits au moment du scan) | 0 secret |
+| Secrets | Gitleaks 8.30.1 sur tout l'historique (151 commits au 3 décembre 2026) | 0 secret |
 | Analyse dynamique (DAST) | OWASP ZAP 2.17.1, scan « baseline » (passif) | 0 alerte haute (section 8) |
-| Vérification dans un navigateur | Chromium piloté par Playwright : 20 pages, deux sessions simultanées | CSP sans violation, sessions fermées |
+| Vérification dans un navigateur | Chromium piloté par Playwright : 15 pages distinctes, deux sessions simultanées (script non versionné) | CSP sans violation, sessions fermées |
 | Relecture indépendante | Second relecteur sur les correctifs, sans le raisonnement de l'auteur | 8 remarques, intégrées |
 
 Chaque faille corrigée a suivi le même cycle : écrire un test qui prouve la faille (il échoue), corriger,
-vérifier que le test passe, relancer toute la suite (`composer test` : Pint, PHPStan niveau 7, plus de 400 tests Pest).
+vérifier que le test passe, relancer toute la suite (`composer test` : Pint, PHPStan niveau 7, 403 tests Pest dont 68 dans `tests/Feature/Security/`).
 
 ## 4. Cartographie
 
@@ -177,7 +177,7 @@ d'application, certificat TLS vérifié.
   `public/.htaccess` ajoute `nosniff` aux fichiers servis directement par Apache. L'en-tête `X-Powered-By`,
   par lequel PHP annonce sa version, est retiré (vérifié à la main avec `expose_php=On` : un en-tête natif de
   PHP ne se teste pas dans Pest). `CSP_REPORT_ONLY=true` passe la politique en mode rapport, sans rien bloquer.
-- **Vérification.** Chromium a parcouru 20 pages (public, démo, compte réel, fenêtre 2FA, pages Vue, navigation
+- **Vérification.** Chromium a parcouru 15 pages distinctes (public, démo, compte réel, fenêtre 2FA, pages Vue, navigation
   Livewire, `npm run dev`) : 0 violation. À l'inverse, un `<script>` injecté, un `onerror=` et un script d'un
   autre site ont été bloqués tous les trois.
 - **Limites, assumées.** `'unsafe-eval'` est nécessaire à Alpine (dans Livewire et Flux). Du HTML injecté
@@ -338,7 +338,7 @@ d'application, certificat TLS vérifié.
 
 ### Semgrep
 
-Aucun résultat bloquant. En local, les règles communautaires ont donné six résultats, dont deux de gravité
+Aucun résultat bloquant. En local, les règles communautaires ont donné sept résultats, dont trois de gravité
 `ERROR`, justifiés sur place par un commentaire `nosemgrep`. Dans la CI, les jeux de règles du registre
 (`p/php`, `r/php.laravel`, `p/javascript`, `p/owasp-top-ten`) en donnent neuf, tous de gravité moyenne.
 
@@ -346,6 +346,7 @@ Aucun résultat bloquant. En local, les règles communautaires ont donné six r�
 |---|---|---|
 | `laravel-cookie-secure-set` (ERROR, local) | `config/session.php` | Faux positif : `Secure` vaut `true` en production par `SESSION_SECURE_COOKIE` |
 | `laravel-cookie-null-domain` (ERROR, local) | `config/session.php` | Faux positif : le domaine est `null` sauf variable explicite |
+| `weak-crypto` (ERROR, local) | `app/Providers/FortifyServiceProvider.php` | Faux positif : ce `sha1` de l'adresse est imposé par Fortify, qui le compare tel quel ; le lien est protégé par sa signature HMAC-SHA256 |
 | `workflow-run-target-code-checkout` ×2 (WARNING) | `.github/workflows/deploy.yml` | Maîtrisé : le workflow ne s'exécute que pour un push sur `main` de ce dépôt |
 | `symfony-non-literal-redirect` (WARNING, local) | `Settings/DeleteUserForm.php` | Faux positif : la cible est la chaîne `'/'` |
 | `no-stringify-keys` (WARNING, local) | `resources/js/vue/api.js` | Faux positif : aucune clé d'objet n'est produite |
@@ -375,7 +376,7 @@ le workflow vérifie d'abord que ce formulaire ouvre bien le compte démo. Dans 
 
 ### Gitleaks, composer audit, npm audit
 
-Aucun secret sur 135 commits. Aucune vulnérabilité connue dans les paquets verrouillés. Contrôle du
+Aucun secret sur 151 commits (`gitleaks git --log-opts="--all"`). Aucune vulnérabilité connue dans les paquets verrouillés. Contrôle du
 détecteur : un jeton factice ajouté puis supprimé dans un dépôt d'essai est bien retrouvé dans l'historique.
 
 ## 9. Recommandations restantes

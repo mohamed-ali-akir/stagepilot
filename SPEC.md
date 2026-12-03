@@ -78,7 +78,7 @@ serveur alwaysdata, le dépôt `stage-bts` (prototype Python).
 - Effort conseillé : high (sessions, authentification, téléversement)
 - Preuve : `composer test` → code 0, `Tests: 1 skipped, 403 passed (1340 assertions)`, PHPStan `[OK] No errors`.
 - Corrigées (9) :
-  - [x] SP-01 En-têtes de sécurité et CSP (Chromium : 0 violation sur 20 pages, scripts injectés bloqués)
+  - [x] SP-01 En-têtes de sécurité et CSP (Chromium : 0 violation sur 15 pages distinctes, scripts injectés bloqués)
   - [x] SP-02 Téléversement temporaire Livewire non restreint, atteignable depuis le compte démo
   - [x] SP-03 Formulaires de compte sans limitation de débit
   - [x] SP-04 Énumération de comptes par la réinitialisation du mot de passe
