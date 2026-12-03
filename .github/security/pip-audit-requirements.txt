@@ -1,0 +1,3 @@
+# pip-audit (known vulnerabilities of the Python packages of ml/, "dependencies" job of .github/workflows/security.yml).
+# Pinned: Dependabot proposes the new versions.
+pip-audit==2.10.1

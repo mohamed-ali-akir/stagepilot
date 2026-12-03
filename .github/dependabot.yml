@@ -63,15 +63,18 @@ updates:
     cooldown:
       default-days: 5
 
-  # Classification service (ml/service): its pinned packages and the Python image it is built from.
+  # ML module (ml/requirements-lock.txt, the tests and the CI) and classification service (ml/service, the image):
+  # exact versions in both files, updated together in one pull request; then the Python image of the service.
   - package-ecosystem: "pip"
-    directory: "/ml/service"
+    directories:
+      - "/ml"
+      - "/ml/service"
     schedule:
       interval: "monthly"
     cooldown:
       default-days: 5
     groups:
-      ml-service:
+      ml:
         patterns:
           - "*"
 

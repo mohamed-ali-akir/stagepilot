@@ -153,7 +153,7 @@ ou critique. Leurs rapports sont publiés en artefacts.
 | Contrôle | Outil | Ce qu'il cherche |
 |---|---|---|
 | Analyse statique (SAST) | Semgrep | Injections, XSS, configuration risquée dans le code PHP et JavaScript |
-| Dépendances (SCA) | `composer audit`, `npm audit` | Vulnérabilités connues dans les paquets |
+| Dépendances (SCA) | `composer audit`, `npm audit`, `pip-audit` (module `ml/`) | Vulnérabilités connues dans les paquets (toute faille Python connue bloque : `pip-audit` ne donne pas de gravité) |
 | Secrets | Gitleaks | Clés ou mots de passe dans les fichiers et dans tout l'historique git |
 | Analyse dynamique (DAST) | OWASP ZAP baseline | En-têtes, cookies et formulaires de l'application démarrée dans la CI (jamais le site en ligne) |
 

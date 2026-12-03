@@ -416,8 +416,8 @@ quatre jobs sont verts.
 | Job | Outil | Seuil d'échec |
 |---|---|---|
 | `semgrep` | Semgrep (règles PHP, Laravel, JavaScript, OWASP Top 10) | Un résultat `ERROR` (haut ou critique) |
-| `dependencies` | `composer audit`, `npm audit` | Une vulnérabilité haute ou critique, ou sans gravité connue |
+| `dependencies` | `composer audit`, `npm audit`, `pip-audit` (paquets de `ml/`, versions exactes) | Une vulnérabilité haute ou critique, ou sans gravité connue ; pour Python, toute vulnérabilité connue |
 | `secrets` | Gitleaks, historique complet | Tout secret |
 | `zap` | OWASP ZAP baseline sur l'application démarrée dans le job | Une alerte de risque « High », le niveau maximal de ZAP |
 
-Les versions de Semgrep, Gitleaks et ZAP sont épinglées dans `.github/security/` et suivies par Dependabot.
+Les versions de Semgrep, pip-audit, Gitleaks et ZAP sont épinglées dans `.github/security/` et suivies par Dependabot.

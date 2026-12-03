@@ -64,9 +64,9 @@ jobs:
           path: reports/
           if-no-files-found: warn
 
-  # SCA: known vulnerabilities in the locked PHP and JavaScript packages.
+  # SCA: known vulnerabilities in the locked PHP, JavaScript and Python packages.
   dependencies:
-    name: Dependencies (composer audit + npm audit)
+    name: Dependencies (composer, npm and pip audit)
     timeout-minutes: 10
     runs-on: ubuntu-latest
 
@@ -88,26 +88,38 @@ jobs:
         with:
           node-version: '22'
 
-      # The exit codes are not used: the JSON reports are read below, so that both audits always run and are published.
-      - name: Composer audit and npm audit
+      - name: Install pip-audit
+        run: |
+          python3 -m venv "$RUNNER_TEMP/pip-audit"
+          "$RUNNER_TEMP/pip-audit/bin/pip" install --quiet --requirement .github/security/pip-audit-requirements.txt
+
+      # The exit codes are not used: the JSON reports are read below, so that every audit always runs and is published.
+      # Python: the ML module and its service (ml/), every package pinned to an exact version, read without pip.
+      - name: Composer, npm and pip audits
         run: |
           mkdir -p reports
           composer audit --locked --format=json > reports/composer-audit.json || true
           npm audit --json > reports/npm-audit.json || true
+          "$RUNNER_TEMP/pip-audit/bin/pip-audit" --requirement ml/requirements-lock.txt --requirement ml/service/requirements.txt \
+            --no-deps --disable-pip --progress-spinner off --format json --output reports/pip-audit.json || true
 
-      # An advisory without a severity is counted as blocking: unknown is not the same as harmless.
+      # An advisory without a severity is counted as blocking: unknown is not the same as harmless. pip-audit gives
+      # no severity: every known vulnerability of a Python package is blocking.
       - name: Fail on high or critical vulnerabilities
         run: |
           # a report that is not the expected JSON means the audit itself did not run
           jq -e 'has("advisories")' reports/composer-audit.json > /dev/null
           jq -e '.metadata.vulnerabilities | has("high")' reports/npm-audit.json > /dev/null
+          jq -e 'has("dependencies")' reports/pip-audit.json > /dev/null
           composer=$(jq '[.advisories[]?[]? | select((.severity // "") | ascii_downcase | IN("high", "critical", ""))] | length' reports/composer-audit.json)
           npm=$(jq '.metadata.vulnerabilities.high + .metadata.vulnerabilities.critical' reports/npm-audit.json)
+          pip=$(jq '[.dependencies[].vulns[]?] | length' reports/pip-audit.json)
           {
             echo "Composer: $(jq '[.advisories[]?[]?] | length' reports/composer-audit.json) advisory(ies), $composer high, critical or unrated."
             echo "npm: $(jq '.metadata.vulnerabilities.total' reports/npm-audit.json) vulnerability(ies), $npm high or critical."
+            echo "pip: $(jq '.dependencies | length' reports/pip-audit.json) package(s), $pip vulnerability(ies)."
           } | tee -a "$GITHUB_STEP_SUMMARY"
-          test "$composer" -eq 0 && test "$npm" -eq 0
+          test "$composer" -eq 0 && test "$npm" -eq 0 && test "$pip" -eq 0
 
       - name: Publish the reports
         if: always()
