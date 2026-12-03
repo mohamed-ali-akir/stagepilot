@@ -113,6 +113,15 @@ it('records the reply type', function () {
     expect($this->spmi->replies()->first()->type)->toBe(ReplyType::Bounce);
 });
 
+it('bounds the subject written in the activity log, as in the stored reply', function () {
+    $this->mailbox->inbox = [new IncomingMessage('marie.durand@kiwo.test', 'Re: '.str_repeat('x', 100_000), $this->yesterday, '<long@kiwo.test>')];
+
+    app(ReplyChecker::class)->check($this->user);
+
+    expect(mb_strlen(ActivityLog::where('action', 'reply_received')->sole()->details))->toBeLessThanOrEqual(503)
+        ->and(mb_strlen(Reply::sole()->subject))->toBe(250);
+});
+
 it('stores a Message-ID longer than its column, and still recognises it the next time', function () {
     $longId = '<'.str_repeat('a', 400).'@kiwo.test>';
     $this->mailbox->inbox = [new IncomingMessage('info@divioseo.test', 'Out of office', $this->yesterday, $longId, automatic: true)];
