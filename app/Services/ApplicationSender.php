@@ -164,9 +164,13 @@ class ApplicationSender
 
         $messageId = '<'.Str::uuid().'@'.Str::after($user->email, '@').'>';
         $cv = $user->profile->cv_path ? Storage::disk('local')->path($user->profile->cv_path) : null;
+        // a follow-up « Re: » answers our first email: same thread in the company's mailbox
+        $inReplyTo = $type === SentEmailType::FollowUp
+            ? $application->sentEmails()->where('type', SentEmailType::Application->value)->value('message_id')
+            : null;
 
         try {
-            $this->mailbox->send($user, $application->company->email, $email['subject'], $email['body'], $cv, $messageId);
+            $this->mailbox->send($user, $application->company->email, $email['subject'], $email['body'], $cv, $messageId, $inReplyTo);
         } catch (\Throwable $e) {
             $application->addNote('envoi refusé : '.mb_substr($e->getMessage(), 0, 120));
             $application->save();

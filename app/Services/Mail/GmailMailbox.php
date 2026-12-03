@@ -30,15 +30,10 @@ class GmailMailbox implements Mailbox
 
     private const EMAIL = '/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/';
 
-    public function send(User $user, string $to, string $subject, string $body, ?string $attachmentPath, string $messageId): void
+    public function send(User $user, string $to, string $subject, string $body, ?string $attachmentPath, string $messageId, ?string $inReplyTo = null): void
     {
         $this->refuseDemo($user);
-        $email = (new Email)
-            ->from(new Address($user->email, $user->name))
-            ->to($to)
-            ->subject($subject)
-            ->text($body);
-        $email->getHeaders()->addIdHeader('Message-ID', trim($messageId, '<>'));
+        $email = $this->message($user, $to, $subject, $body, $messageId, $inReplyTo);
         if ($attachmentPath && is_file($attachmentPath)) {
             $email->attachFromPath($attachmentPath, basename($attachmentPath), 'application/pdf');
         }
@@ -137,6 +132,26 @@ class GmailMailbox implements Mailbox
         } catch (\Throwable) {
             return false;
         }
+    }
+
+    /**
+     * The email as it leaves. A follow-up carries In-Reply-To and References (the Message-ID of our first email):
+     * without them, the company's mail client shows a second, unrelated email instead of the same thread.
+     */
+    protected function message(User $user, string $to, string $subject, string $body, string $messageId, ?string $inReplyTo): Email
+    {
+        $email = (new Email)
+            ->from(new Address($user->email, $user->name))
+            ->to($to)
+            ->subject($subject)
+            ->text($body);
+        $email->getHeaders()->addIdHeader('Message-ID', trim($messageId, '<>'));
+        if ($inReplyTo !== null && $inReplyTo !== '') {
+            $email->getHeaders()->addIdHeader('In-Reply-To', trim($inReplyTo, '<>'));
+            $email->getHeaders()->addIdHeader('References', trim($inReplyTo, '<>'));
+        }
+
+        return $email;
     }
 
     /** Last lock: even if everything else failed, the demo account never reaches Gmail. */

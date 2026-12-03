@@ -13,8 +13,9 @@ interface Mailbox
 {
     /**
      * @param  string  $messageId  "<...@gmail.com>", stored so replies can be linked back
+     * @param  string|null  $inReplyTo  Message-ID of our first email, for a follow-up: the company sees one thread
      */
-    public function send(User $user, string $to, string $subject, string $body, ?string $attachmentPath, string $messageId): void;
+    public function send(User $user, string $to, string $subject, string $body, ?string $attachmentPath, string $messageId, ?string $inReplyTo = null): void;
 
     /**
      * @return list<IncomingMessage>
