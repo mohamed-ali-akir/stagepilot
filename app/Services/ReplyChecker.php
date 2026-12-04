@@ -115,7 +115,9 @@ class ReplyChecker
         $domain = substr(strrchr($message->from, '@') ?: '', 1);
         foreach ($byEmail as $email => $application) {
             $companyDomain = substr(strrchr($email, '@') ?: '', 1);
-            $isProvider = in_array($companyDomain, ['gmail.com', 'hotmail.fr', 'hotmail.com', 'outlook.fr', 'outlook.com', 'orange.fr', 'wanadoo.fr', 'free.fr', 'yahoo.fr', 'laposte.net'], true);
+            // the same list as the one that let the company's address be kept (EmailFinder): a company reached on
+            // sfr.fr or icloud.com must not get every email from that provider as its reply
+            $isProvider = in_array($companyDomain, EmailFinder::PROVIDERS, true);
             if ($message->from === $email || (! $isProvider && $domain !== '' && ($domain === $companyDomain || str_ends_with($domain, '.'.$companyDomain)))) {
                 return $application;
             }

@@ -60,6 +60,17 @@ it('recognises replies, automatic replies and bounces', function () {
         ->and($this->refused->refresh()->status)->toBe(ApplicationStatus::Negative, 'a status set by the student is never changed');
 });
 
+it('never takes an email from a public mailbox provider as the reply of a company that uses it', function (string $provider) {
+    $company = Company::factory()->create(['name' => 'Plomberie Martin', 'email' => "plomberie.martin@$provider"]);
+    $application = JobApplication::factory()->sent(3)->for($this->user)->create(['company_siren' => $company->siren]);
+    $this->mailbox->inbox = [new IncomingMessage("quelquun@$provider", 'Re: rien à voir', $this->yesterday, "<x@$provider>")];
+
+    app(ReplyChecker::class)->check($this->user);
+
+    expect($application->refresh()->status)->toBe(ApplicationStatus::Sent)
+        ->and($application->replies()->count())->toBe(0);
+})->with(['sfr.fr', 'icloud.com', 'yahoo.com', 'live.fr', 'gmx.fr']);
+
 it('saves a reply draft to complete, never sends it', function () {
     $this->mailbox->inbox = [new IncomingMessage('marie.durand@kiwo.test', 'Candidature stage', $this->yesterday, '<r1@kiwo.test>')];
 
