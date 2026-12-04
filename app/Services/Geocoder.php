@@ -28,7 +28,12 @@ class Geocoder
             return null;
         }
 
-        [$longitude, $latitude] = $feature['geometry']['coordinates'];
+        // an answer of another shape (API changed, proxy page) is "not found", never an error on the page
+        $coordinates = is_array($feature) ? ($feature['geometry']['coordinates'] ?? null) : null;
+        if (! is_array($coordinates) || ! is_numeric($coordinates[0] ?? null) || ! is_numeric($coordinates[1] ?? null)) {
+            return null;
+        }
+        [$longitude, $latitude] = $coordinates;
 
         return [
             'latitude' => (float) $latitude,
