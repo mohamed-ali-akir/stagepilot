@@ -36,7 +36,7 @@ confiance à 95 % par bootstrap stratifié :
 
 **Vérifier ces chiffres** : ils sont dans [`reports/baseline.json`](reports/baseline.json) (écrit par le notebook 01)
 et se recalculent à l'identique avec `make notebooks` (données réelles nécessaires, privées). Sans les données :
-`make check` (132 tests, dont l'égalité entre la prédiction en Python pur et scikit-learn) et
+`make check` (137 tests, dont l'égalité entre la prédiction en Python pur et scikit-learn) et
 `python -m stagepilot_ml.export_model --synthetic-only` (modèle de démonstration). La fiche du modèle en production
 (empreinte SHA-256, données, métriques) est dans [`reports/model_metadata.json`](reports/model_metadata.json).
 

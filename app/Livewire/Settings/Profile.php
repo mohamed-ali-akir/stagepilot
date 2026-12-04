@@ -6,6 +6,7 @@ use App\Concerns\ProfileValidationRules;
 use Flux\Flux;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -62,6 +63,14 @@ class Profile extends Component
 
         if ($user->hasVerifiedEmail()) {
             $this->redirectIntended(default: route('dashboard', absolute: false));
+
+            return;
+        }
+
+        // each click sends a real email, to an address the student just typed (maybe somebody else's):
+        // 3 every 10 minutes at most, like the test email of the dashboard
+        if (! RateLimiter::attempt('verification-resend:'.$user->id, 3, fn () => true, 600)) {
+            Flux::toast(variant: 'warning', text: 'Déjà 3 liens envoyés : réessaie dans 10 minutes.');
 
             return;
         }

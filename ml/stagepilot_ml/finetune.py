@@ -31,6 +31,9 @@ from stagepilot_ml.io import Row
 @dataclass(frozen=True)
 class FinetuneConfig:
     model_name: str = "almanach/camembert-base"  # CamemBERT on the Hugging Face hub (formerly "camembert-base")
+    # commit of that model on the hub (read on https://huggingface.co/api/models/almanach/camembert-base, "sha"):
+    # the weights and the tokenizer stay the ones the scores were measured with, even if the repository changes
+    model_revision: str = "a75967561c78f2aa81cc41045378d3b4ee25af9e"
     max_length: int = 256  # tokens; a reply is about 70 words, the signature is cut first when it is longer
     learning_rate: float = 2e-5
     batch_size: int = 16
@@ -127,11 +130,17 @@ def train(
     )
 
     set_seed(seed)
-    tokenizer = load_tokenizer() if load_tokenizer else AutoTokenizer.from_pretrained(config.model_name)
+    tokenizer = (
+        load_tokenizer()
+        if load_tokenizer
+        else AutoTokenizer.from_pretrained(config.model_name, revision=config.model_revision)
+    )
     model = (
         load_model()
         if load_model
-        else AutoModelForSequenceClassification.from_pretrained(config.model_name, num_labels=len(LABELS))
+        else AutoModelForSequenceClassification.from_pretrained(
+            config.model_name, revision=config.model_revision, num_labels=len(LABELS)
+        )
     )
     freeze(model, config.frozen_layers)
     model.to(device)

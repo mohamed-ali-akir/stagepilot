@@ -122,8 +122,9 @@ job reste vert, et qu'il devient rouge si tu retires le middleware dans une bran
 - *`SECURITY.md` : où signaler, quoi attendre, quoi ne pas faire.* Sans lui, un chercheur ouvre une issue
   publique, et la faille est connue de tous avant d'être corrigée.
 
-**À coder toi-même** : applique la recommandation R7 (planifier `sanctum:prune-expired --hours=24` une fois par
-jour dans `routes/console.php`) et ajoute le test correspondant dans `tests/Feature/ScheduleTest.php`.
+**À relire toi-même** : la recommandation R7 est appliquée (`sanctum:prune-expired --hours=24` une fois par jour
+dans `routes/console.php`, testé dans `tests/Feature/ScheduleTest.php`). Explique pourquoi la tâche peut partir de
+4 h à 4 h 59 plutôt qu'à une minute précise, et pourquoi un jeton expiré est gardé encore 24 heures.
 
 **Questions d'entretien**
 

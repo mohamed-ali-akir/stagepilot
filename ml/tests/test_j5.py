@@ -2,6 +2,7 @@
 
 import ast
 import json
+import re
 
 import pytest
 
@@ -23,6 +24,31 @@ def test_default_config_protects_against_overfitting() -> None:
     config = FinetuneConfig()
     assert config.frozen_layers > 0 and config.patience >= 1 and config.weight_decay > 0
     assert len(config.seeds) >= 3
+
+
+def _from_pretrained_calls(source: str) -> list[ast.Call]:
+    tree = ast.parse("\n".join(line for line in source.splitlines() if not line.lstrip().startswith("%")))
+    return [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "from_pretrained"
+    ]
+
+
+def test_the_pretrained_model_is_pinned_to_one_commit_of_the_hub() -> None:
+    """Without a revision, from_pretrained takes whatever the repository holds that day: other weights, other
+    tokenizer, or a file changed by whoever controls the repository."""
+    assert re.fullmatch(r"[0-9a-f]{40}", FinetuneConfig().model_revision)
+    sources = {
+        "finetune.py": (ML_DIR / "stagepilot_ml" / "finetune.py").read_text(encoding="utf-8"),
+        "02_camembert.ipynb": "\n".join(_code_cells()),
+    }
+    for name, source in sources.items():
+        calls = _from_pretrained_calls(source)
+        assert calls, name
+        for call in calls:
+            revision = [k.value for k in call.keywords if k.arg == "revision"]
+            assert revision and ast.unparse(revision[0]) == "config.model_revision", f"{name}:{call.lineno}"
 
 
 def _code_cells() -> list[str]:

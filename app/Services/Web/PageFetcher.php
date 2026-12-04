@@ -73,7 +73,7 @@ class PageFetcher
                 ->withMiddleware(self::boundedSink())
                 ->get($url);
             $finalUrl = (string) ($response->effectiveUri() ?? $url);
-            $result = ['url' => $finalUrl, 'html' => $response->successful() ? self::boundedBody($response->toPsrResponse()->getBody()) : ''];
+            $result = ['url' => $finalUrl, 'html' => $response->successful() ? self::toUtf8(self::boundedBody($response->toPsrResponse()->getBody())) : ''];
         } catch (\Throwable) {
             // unreachable page, invalid certificate, redirect refused or page too big: an empty result
         }
@@ -211,7 +211,8 @@ class PageFetcher
     /**
      * False for private (10/8, 192.168/16...), loopback, link-local (cloud metadata 169.254.169.254), shared
      * (100.64/10) and reserved IPs. An IPv6 address that carries an IPv4 one (NAT64 64:ff9b::/96, ::/96,
-     * ::ffff:0:0/96) is judged on that IPv4: PHP sees 64:ff9b::7f00:1 as public, but a NAT64 gateway on the way
+     * translated ::ffff:0:0:0/96; the mapped ::ffff:0:0/96 is already refused by PHP's filter) is judged on that
+     * IPv4: PHP sees 64:ff9b::7f00:1 as public, but a NAT64 gateway on the way
      * sends it to 127.0.0.1. The local NAT64 range 64:ff9b:1::/48 is refused whole.
      */
     private static function isPublicIp(string $ip): bool
@@ -233,6 +234,21 @@ class PageFetcher
         }
 
         return true;
+    }
+
+    /**
+     * The page in UTF-8. Many small company sites are still served in ISO-8859-1 / Windows-1252: one « é » in
+     * that encoding is an invalid UTF-8 byte, every regular expression in /u mode then fails, and the whole
+     * page was read as empty (no text, no email, no proof for a hook). Browsers read both labels as
+     * Windows-1252, so that is what is assumed when the bytes are not valid UTF-8.
+     */
+    public static function toUtf8(string $html): string
+    {
+        if ($html === '' || mb_check_encoding($html, 'UTF-8')) {
+            return $html;
+        }
+
+        return mb_convert_encoding($html, 'UTF-8', 'Windows-1252');
     }
 
     /** Visible text of a page (no scripts, styles or tags). */

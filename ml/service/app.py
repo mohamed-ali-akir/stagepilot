@@ -2,6 +2,7 @@
 
     POST /predict  {"text": "..."}  ->  {"label", "probability", "probabilities", "model_version"}
     GET  /health                    ->  {"status": "ok", "model_version": "..."}
+    (nothing else: the generated /docs, /redoc and /openapi.json pages are turned off)
 
 Settings (environment variables):
     MODEL_PATH          exported model (stagepilot_ml.export_model), default ml/models/model.json
@@ -59,7 +60,16 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-app = FastAPI(title="StagePilot — classement des réponses", version="1.0", lifespan=lifespan)
+# No /docs, /redoc nor /openapi.json: FastAPI serves them without any token, and the service is on the Internet.
+# They would tell anybody the routes, the fields and the limits of the service; the contract is in ml/SPEC.md.
+app = FastAPI(
+    title="StagePilot — classement des réponses",
+    version="1.0",
+    lifespan=lifespan,
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+)
 
 
 class PredictRequest(BaseModel):

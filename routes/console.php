@@ -31,3 +31,6 @@ $oncePerDay('stagepilot:backup', '30-59 2 * * *');  // any minute from 02:30 to 
 // 03:00 the public demo account is rebuilt, whatever visitors did with it
 $oncePerDay('stagepilot:demo-reset', '* 3 * * *')    // any minute from 03:00 to 03:59
     ->when(fn () => config('stagepilot.demo_enabled'));
+// 04:00 API tokens expired for more than 24 hours are deleted (they are refused anyway: this only keeps the
+// personal_access_tokens table from growing without end); same rule of the first free cron run
+$oncePerDay('sanctum:prune-expired --hours=24', '* 4 * * *');  // any minute from 04:00 to 04:59

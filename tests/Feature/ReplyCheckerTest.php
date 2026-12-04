@@ -60,6 +60,36 @@ it('recognises replies, automatic replies and bounces', function () {
         ->and($this->refused->refresh()->status)->toBe(ApplicationStatus::Negative, 'a status set by the student is never changed');
 });
 
+it('never takes an email from a public mailbox provider as the reply of a company that uses it', function (string $provider) {
+    $company = Company::factory()->create(['name' => 'Plomberie Martin', 'email' => "plomberie.martin@$provider"]);
+    $application = JobApplication::factory()->sent(3)->for($this->user)->create(['company_siren' => $company->siren]);
+    $this->mailbox->inbox = [new IncomingMessage("quelquun@$provider", 'Re: rien à voir', $this->yesterday, "<x@$provider>")];
+
+    app(ReplyChecker::class)->check($this->user);
+
+    expect($application->refresh()->status)->toBe(ApplicationStatus::Sent)
+        ->and($application->replies()->count())->toBe(0);
+})->with(['sfr.fr', 'icloud.com', 'yahoo.com', 'live.fr', 'gmx.fr']);
+
+it('sees, in the same check, the reply found by its Message-ID before a second email of the company', function () {
+    $this->mailbox->inbox = [
+        // linked by the Message-ID of our email (personal address)
+        new IncomingMessage('marie.perso@perso.test', 'Re: Candidature stage', $this->yesterday, '<p1@perso.test>', references: ['<Kiwo@stagepilot.test>']),
+        // then, same morning, a second email from the company's domain and a delivery error on its address
+        new IncomingMessage('rh@kiwo.test', 'Complément', $this->yesterday, '<p2@kiwo.test>'),
+        new IncomingMessage('mailer-daemon@googlemail.com', 'Undeliverable', $this->yesterday, '<p3@google.com>', failedRecipients: ['service.client@kiwo.test']),
+    ];
+
+    $stats = app(ReplyChecker::class)->check($this->user);
+
+    $this->kiwo->refresh();
+    expect($stats)->toBe(['replies' => 1, 'automatic' => 0, 'bounces' => 0])
+        ->and($this->kiwo->status)->toBe(ApplicationStatus::ReplyReceived)
+        ->and($this->kiwo->notes)->toContain('marie.perso@perso.test')
+        ->and($this->kiwo->replies()->count())->toBe(1)
+        ->and($this->mailbox->drafts)->toHaveCount(1);
+});
+
 it('saves a reply draft to complete, never sends it', function () {
     $this->mailbox->inbox = [new IncomingMessage('marie.durand@kiwo.test', 'Candidature stage', $this->yesterday, '<r1@kiwo.test>')];
 

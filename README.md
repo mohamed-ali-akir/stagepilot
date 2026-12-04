@@ -188,7 +188,7 @@ Dans `.env` : `HOOK_PROVIDER` (et la clé du moteur choisi), `INVITED_EMAILS` (a
 ```bash
 php artisan serve          # l'application, sur http://localhost:8000
 php artisan queue:work     # les tâches en arrière-plan (préparation, envois espacés)
-php artisan schedule:work  # le planning : 8 h préparation, 9 h routine, 2 h 30 sauvegarde, 3 h démo
+php artisan schedule:work  # le planning : 8 h préparation, 9 h routine, 2 h 30 sauvegarde, 3 h démo, 4 h jetons expirés
 ```
 
 | Commande | Effet |
@@ -206,7 +206,7 @@ Mise en ligne (alwaysdata) : [deploy/README.md](deploy/README.md).
 ## Tests et qualité
 
 ```bash
-php artisan test        # 510 tests Pest, dont 68 de sécurité (Gmail, les IA et le DNS sont simulés)
+php artisan test        # 538 tests Pest, dont 68 de sécurité (Gmail, les IA et le DNS sont simulés)
 composer lint:check     # style de code (Laravel Pint)
 composer types:check    # analyse statique (PHPStan / Larastan, niveau 7)
 ```

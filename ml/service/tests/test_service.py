@@ -100,6 +100,17 @@ def test_token_is_required_when_configured(client: TestClient, monkeypatch: pyte
     assert client.get("/health").status_code == 200  # nothing secret there
 
 
+@pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"])
+def test_the_generated_documentation_is_not_served(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, path: str
+) -> None:
+    """FastAPI would serve these pages to anybody, token or not: the service is on the Internet."""
+    assert client.get(path).status_code == 404
+    monkeypatch.setenv("ML_API_TOKEN", "secret-de-test")
+    assert client.get(path).status_code == 404
+    assert client.get(path, headers={"Authorization": "Bearer secret-de-test"}).status_code == 404
+
+
 def test_without_a_configured_token_predict_is_closed(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("ML_ALLOW_NO_TOKEN")
     response = client.post("/predict", json={"text": "Bonjour"})

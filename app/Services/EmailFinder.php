@@ -26,7 +26,8 @@ class EmailFinder
 
     private const EXCLUDED_LOCALS = '/^(dpo|rgpd|gdpr|privacy|cnil|abuse|no-?reply|donotreply|postmaster|mailer-daemon|hostmaster|unsubscribe|desinscription|newsletter)/i';
 
-    private const PROVIDERS = ['gmail.com', 'hotmail.com', 'hotmail.fr', 'outlook.com', 'outlook.fr', 'live.fr', 'yahoo.fr',
+    /** Public mailbox providers: their domain says nothing about the company (also used by ReplyChecker). */
+    public const PROVIDERS = ['gmail.com', 'hotmail.com', 'hotmail.fr', 'outlook.com', 'outlook.fr', 'live.fr', 'yahoo.fr',
         'yahoo.com', 'orange.fr', 'wanadoo.fr', 'free.fr', 'sfr.fr', 'laposte.net', 'icloud.com', 'gmx.fr'];
 
     private const HOST_CONTEXT = '/h[ée]berg|hosted|r[ée]alis[ée] par|con[cç]u par|cr[ée]ation du site|webmaster|agence web|d[ée]velopp[ée] par|design par/iu';
