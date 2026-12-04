@@ -73,7 +73,7 @@ class PageFetcher
                 ->withMiddleware(self::boundedSink())
                 ->get($url);
             $finalUrl = (string) ($response->effectiveUri() ?? $url);
-            $result = ['url' => $finalUrl, 'html' => $response->successful() ? self::boundedBody($response->toPsrResponse()->getBody()) : ''];
+            $result = ['url' => $finalUrl, 'html' => $response->successful() ? self::toUtf8(self::boundedBody($response->toPsrResponse()->getBody())) : ''];
         } catch (\Throwable) {
             // unreachable page, invalid certificate, redirect refused or page too big: an empty result
         }
@@ -233,6 +233,21 @@ class PageFetcher
         }
 
         return true;
+    }
+
+    /**
+     * The page in UTF-8. Many small company sites are still served in ISO-8859-1 / Windows-1252: one « é » in
+     * that encoding is an invalid UTF-8 byte, every regular expression in /u mode then fails, and the whole
+     * page was read as empty (no text, no email, no proof for a hook). Browsers read both labels as
+     * Windows-1252, so that is what is assumed when the bytes are not valid UTF-8.
+     */
+    public static function toUtf8(string $html): string
+    {
+        if ($html === '' || mb_check_encoding($html, 'UTF-8')) {
+            return $html;
+        }
+
+        return mb_convert_encoding($html, 'UTF-8', 'Windows-1252');
     }
 
     /** Visible text of a page (no scripts, styles or tags). */

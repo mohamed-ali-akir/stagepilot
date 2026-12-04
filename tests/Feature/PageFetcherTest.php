@@ -221,6 +221,20 @@ it('keeps a page right at the limit', function () {
     expect(strlen((new PageFetcher)->fetch('https://93.184.215.14/')['html']))->toBe(PageFetcher::MAX_PAGE_BYTES);
 });
 
+it('reads a page served in ISO-8859-1 / Windows-1252 instead of losing all its text', function () {
+    // « Société Kiwo, créée en 1998 » with é as the single byte E9: invalid UTF-8
+    Http::fake(['*' => Http::response("<html><body><p>Soci\xE9t\xE9 Kiwo, cr\xE9\xE9e en 1998 \x80 contact@kiwo.test</p></body></html>")]);
+
+    $html = (new PageFetcher)->fetch('https://93.184.215.14/')['html'];
+
+    expect(mb_check_encoding($html, 'UTF-8'))->toBeTrue()
+        ->and(PageFetcher::visibleText($html))->toBe('Société Kiwo, créée en 1998 € contact@kiwo.test');
+});
+
+it('leaves a UTF-8 page as it is', function () {
+    expect(PageFetcher::toUtf8('Société – « été » 😀'))->toBe('Société – « été » 😀');
+});
+
 it('bounds the size of the cache', function () {
     Http::fake(fn ($request) => Http::response(str_repeat('a', 1_000_000)));
     $fetcher = new PageFetcher;
