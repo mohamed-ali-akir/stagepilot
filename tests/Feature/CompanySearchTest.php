@@ -4,6 +4,7 @@ use App\Enums\ApplicationStatus;
 use App\Models\Company;
 use App\Services\CompanySearch;
 use Database\Seeders\ReferenceDataSeeder;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
@@ -65,6 +66,24 @@ it('keeps the data found outside within their columns', function () {
         ->and(mb_strlen($company->address))->toBe(255)
         ->and($company->email)->toBeNull('an address cut in the middle would be wrong')
         ->and($company->website)->toBeNull();
+});
+
+it('keeps a company name longer than its column, cut to 255 characters, without stopping the search', function () {
+    Http::swap(new Factory);
+    Http::fake(['recherche-entreprises.api.gouv.fr/*' => Http::response([
+        'total_pages' => 1,
+        'results' => [
+            ['siren' => '666666666', 'nom_complet' => str_repeat('GROUPE ACME ', 30), 'nature_juridique' => '5710',
+                'matching_etablissements' => [['activite_principale' => '62.01Z', 'tranche_effectif_salarie' => '12',
+                    'adresse' => str_repeat('1 RUE DE LA PAIX ', 20), 'latitude' => '46.79', 'longitude' => '4.86']]],
+            ['siren' => '777777777', 'nom_complet' => 'APRES', 'nature_juridique' => '5710',
+                'matching_etablissements' => [['activite_principale' => '62.01Z', 'latitude' => '46.79', 'longitude' => '4.86']]],
+        ],
+    ])]);
+
+    expect(app(CompanySearch::class)->searchFor($this->user))->toBe(2)
+        ->and(mb_strlen(Company::find('666666666')->name))->toBe(255)
+        ->and(mb_strlen(Company::find('666666666')->address))->toBe(255);
 });
 
 it('skips companies that asked not to be contacted', function () {
