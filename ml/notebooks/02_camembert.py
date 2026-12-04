@@ -236,8 +236,10 @@ print(f"sans gel : macro-F1 = {report(unfrozen.truth, unfrozen.predicted)['macro
 # %%
 from transformers import AutoModelForSequenceClassification, AutoTokenizer  # noqa: E402
 
-model = AutoModelForSequenceClassification.from_pretrained(config.model_name, num_labels=len(LABELS))
-tokenizer = AutoTokenizer.from_pretrained(config.model_name)
+model = AutoModelForSequenceClassification.from_pretrained(
+    config.model_name, revision=config.model_revision, num_labels=len(LABELS)
+)
+tokenizer = AutoTokenizer.from_pretrained(config.model_name, revision=config.model_revision)
 parameters = sum(p.numel() for p in model.parameters())
 trainable = freeze(model, config.frozen_layers)
 sample = [r["text"] for r in real[:32]]
