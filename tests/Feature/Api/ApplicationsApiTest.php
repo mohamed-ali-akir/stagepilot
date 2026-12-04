@@ -114,6 +114,11 @@ describe('GET /api/v1/applications', function () {
 
         expect($listed['replies_count'])->toBe(1);
         $this->getJson("/api/v1/applications/{$application->id}")->assertJsonPath('data.replies_count', 1);
+
+        // the answer to a status change describes the application the same way
+        Sanctum::actingAs($this->student, ['read', 'write']);
+        $this->patchJson("/api/v1/applications/{$application->id}/status", ['status' => 'interview'])
+            ->assertOk()->assertJsonPath('data.replies_count', 1);
     });
 
     it('rejects an unknown status filter with HTTP 422', function () {

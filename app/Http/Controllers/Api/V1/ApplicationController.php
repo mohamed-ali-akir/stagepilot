@@ -66,6 +66,6 @@ class ApplicationController extends Controller
     {
         $changer->change($application->load('company', 'user.profile'), $request->status());
 
-        return new JobApplicationResource($application->fresh('company'));
+        return new JobApplicationResource($application->fresh('company')->loadCount(self::realReplies()));
     }
 }
