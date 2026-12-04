@@ -6,7 +6,7 @@ Plan, jalons, décisions : `SPEC.md`. Règles sur les données : `.claude/rules/
 
 | But | Linux / macOS | Windows (PowerShell) |
 |---|---|---|
-| Installer | `make install` | `py -m venv .venv; .venv\Scripts\pip install -e ".[service,dev]"` puis le modèle spaCy (URL dans `Makefile`) |
+| Installer | `make install` | `py -m venv .venv; .venv\Scripts\pip install -r requirements-lock.txt; .venv\Scripts\pip install --no-deps -e .` puis le modèle spaCy (URL et empreinte dans `Makefile`) |
 | Vérifier | `make check` | `py check.py` |
 | Un test | `.venv/bin/python -m pytest tests/test_x.py -k nom` | `.venv\Scripts\python -m pytest tests\test_x.py -k nom` |
 

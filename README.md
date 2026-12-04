@@ -47,14 +47,16 @@ flowchart LR
         S --> H["HookGenerator<br/>(patron Strategy)"]
         S --> M["Mailbox<br/>(interface)"]
         S --> DB[("MariaDB<br/>Eloquent")]
+        J --> C["ClassifyReplyJob → ReplyClassifier<br/>(interface)"]
     end
     S --> GOUV["API de l'État<br/>recherche-entreprises · api-adresse"]
     H --> IA["Modèle de phrases · Groq · Ollama · Mistral · Claude"]
     M --> G["Gmail<br/>SMTP + IMAP"]
+    C -- "HTTPS · POST /predict<br/>(jeton Bearer)" --> ML["Service de classement<br/>FastAPI (ml/service), facultatif"]
 ```
 
 - **Services** : toute la logique métier est dans `app/Services`, les écrans Livewire ne font qu'appeler ces services.
-- **Interfaces** : Gmail (`Mailbox`) et l'écriture des accroches (`HookGenerator`) sont derrière des interfaces. En test, on les remplace par des faux : aucun mail n'est envoyé, aucune IA n'est appelée.
+- **Interfaces** : Gmail (`Mailbox`), l'écriture des accroches (`HookGenerator`) et le classement des réponses (`ReplyClassifier`) sont derrière des interfaces. En test, on les remplace par des faux : aucun mail n'est envoyé, aucune IA n'est appelée.
 - **Deux fronts** : Livewire pour les formulaires et les listes (rendu côté serveur), Vue 3 pour le suivi en colonnes et les statistiques (rendu côté navigateur, données via l'API).
 - **Tâches de fond** : la préparation et les envois espacés passent par la file d'attente de Laravel, déclenchée par le planificateur (une tâche cron toutes les 10 minutes en production). Si une longue préparation occupe la tâche à 8 h ou à 9 h, l'étape part au passage suivant, une seule fois par jour ; la sauvegarde (2 h 30) et la remise à zéro de la démo (3 h) suivent la même règle.
 
@@ -153,7 +155,7 @@ ou critique. Leurs rapports sont publiés en artefacts.
 | Contrôle | Outil | Ce qu'il cherche |
 |---|---|---|
 | Analyse statique (SAST) | Semgrep | Injections, XSS, configuration risquée dans le code PHP et JavaScript |
-| Dépendances (SCA) | `composer audit`, `npm audit` | Vulnérabilités connues dans les paquets |
+| Dépendances (SCA) | `composer audit`, `npm audit`, `pip-audit` (module `ml/`) | Vulnérabilités connues dans les paquets (toute faille Python connue bloque : `pip-audit` ne donne pas de gravité) |
 | Secrets | Gitleaks | Clés ou mots de passe dans les fichiers et dans tout l'historique git |
 | Analyse dynamique (DAST) | OWASP ZAP baseline | En-têtes, cookies et formulaires de l'application démarrée dans la CI (jamais le site en ligne) |
 
@@ -204,7 +206,7 @@ Mise en ligne (alwaysdata) : [deploy/README.md](deploy/README.md).
 ## Tests et qualité
 
 ```bash
-php artisan test        # 491 tests Pest, dont 68 de sécurité (Gmail, les IA et le DNS sont simulés)
+php artisan test        # 510 tests Pest, dont 68 de sécurité (Gmail, les IA et le DNS sont simulés)
 composer lint:check     # style de code (Laravel Pint)
 composer types:check    # analyse statique (PHPStan / Larastan, niveau 7)
 ```

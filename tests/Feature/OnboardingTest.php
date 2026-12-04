@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\Geocoder;
 use Database\Seeders\ReferenceDataSeeder;
 use Illuminate\Foundation\Console\ServeCommand;
+use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -103,6 +104,27 @@ it('refuses an address that cannot be found', function () {
         ->assertHasErrors('address')
         ->assertSet('step', 2);
 });
+
+it('takes an answer of the address API without coordinates for an address not found', function (mixed $feature) {
+    // a new client: the answer faked in beforeEach would be found first
+    Http::swap(new HttpFactory);
+    Http::fake(['api-adresse.data.gouv.fr/*' => Http::response(['features' => [$feature]])]);
+
+    expect(app(Geocoder::class)->locate('1 place de l\'Hôtel de Ville, Chalon'))->toBeNull();
+
+    Livewire::actingAs($this->user)->test(Onboarding::class)
+        ->set('step', 2)
+        ->set('address', '1 place de l\'Hôtel de Ville, Chalon')
+        ->call('next')
+        ->assertHasErrors('address')
+        ->assertSet('step', 2);
+})->with([
+    'no geometry' => [['properties' => ['city' => 'Chalon-sur-Saône']]],
+    'coordinates not a list' => [['geometry' => ['coordinates' => 'x']]],
+    'one coordinate only' => [['geometry' => ['coordinates' => [4.8539]]]],
+    'not numbers' => [['geometry' => ['coordinates' => ['a', 'b']]]],
+    'not an object' => ['texte'],
+]);
 
 it('limits the address and Gmail checks, which call outside services', function () {
     $this->mock(Geocoder::class, fn ($mock) => $mock->shouldReceive('locate')->times(10)->andReturn(null));

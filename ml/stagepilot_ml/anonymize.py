@@ -522,7 +522,8 @@ def published_leaks(
             content = _published_text(path)
             hits = sum(1 for s in shingles if s in content)
             if hits:
-                found.append((str(path.relative_to(root)), hits))
+                # same separator on Windows as on Linux: the report names the file as Git does
+                found.append((path.relative_to(root).as_posix(), hits))
     return found
 
 
