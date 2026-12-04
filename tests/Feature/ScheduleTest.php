@@ -1,8 +1,10 @@
 <?php
 
+use App\Models\User;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Carbon;
+use Laravel\Sanctum\PersonalAccessToken;
 
 /** The scheduled task that runs this artisan command. */
 function scheduledTask(string $command): Event
@@ -111,4 +113,27 @@ it('never rebuilds the demo account when the demo is turned off', function () {
     config(['stagepilot.demo_enabled' => false]);
 
     expect(startsAt('stagepilot:demo-reset', '2026-10-13 03:00'))->toBeFalse();
+});
+
+it('deletes the expired API tokens from 04:00, or at the first cron run after it, once a day', function () {
+    expect(startsAt('sanctum:prune-expired --hours=24', '2026-10-13 03:50'))->toBeFalse()
+        ->and(startsAt('sanctum:prune-expired --hours=24', '2026-10-13 04:20'))->toBeTrue();
+
+    finishes('sanctum:prune-expired --hours=24');
+
+    expect(startsAt('sanctum:prune-expired --hours=24', '2026-10-13 04:30'))->toBeFalse()
+        ->and(startsAt('sanctum:prune-expired --hours=24', '2026-10-14 04:00'))->toBeTrue();
+});
+
+it('really deletes a token expired for more than a day, and keeps the others', function () {
+    $user = User::factory()->create();
+    $expired = $user->createToken('ancien', ['read'], now()->subDays(2))->accessToken;
+    $recent = $user->createToken('récent', ['read'], now()->subHours(2))->accessToken;
+    $valid = $user->createToken('valide', ['read'], now()->addDays(30))->accessToken;
+
+    $this->artisan('sanctum:prune-expired --hours=24')->assertSuccessful();
+
+    expect(PersonalAccessToken::whereKey($expired->id)->exists())->toBeFalse()
+        ->and(PersonalAccessToken::whereKey($recent->id)->exists())->toBeTrue()
+        ->and(PersonalAccessToken::whereKey($valid->id)->exists())->toBeTrue();
 });

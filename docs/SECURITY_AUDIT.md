@@ -389,7 +389,7 @@ détecteur : un jeton factice ajouté puis supprimé dans un dépôt d'essai est
 | R4 | Sauvegardes chiffrées et copiées hors du serveur. | SP-12 |
 | R5 | Passer Livewire en `csp_safe` pour retirer `'unsafe-eval'` : demande de réécrire les expressions Alpine des composants passkeys. | SP-01 |
 | R6 | Vérifier en production que l'application voit la vraie adresse IP du visiteur et le HTTPS (`TRUSTED_PROXIES`). Sinon tous les visiteurs partagent les compteurs de débit (un seul robot peut alors bloquer l'inscription ou « mot de passe oublié » pour tous), et HSTS n'est pas envoyé. | SP-01, SP-03 |
-| R7 | Planifier `sanctum:prune-expired` pour supprimer les jetons expirés. | SP-08 |
+| R7 | Appliquée : `sanctum:prune-expired --hours=24` tourne une fois par jour, de 4 h à 4 h 59 (`routes/console.php`, test dans `tests/Feature/ScheduleTest.php`). Les jetons expirés depuis plus d'un jour sont supprimés de la base. | SP-08 |
 | R8 | Répondre 404 plutôt que 403 sur la candidature d'un autre, pour ne pas confirmer qu'un identifiant existe. | — |
 | R9 | Proposer, voire imposer, l'authentification à deux facteurs : le compte donne accès à l'envoi de mails depuis Gmail. | — |
 | R10 | Faire dépendre la mise en ligne du workflow `security` : aujourd'hui `deploy.yml` n'attend que `tests`. Un push sur `main` avec une faille haute rend `security` rouge, mais le site est déployé quand même. Le plus simple : protéger `main` et exiger les deux workflows sur chaque Pull Request. | — |
