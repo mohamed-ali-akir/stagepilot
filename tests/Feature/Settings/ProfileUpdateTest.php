@@ -4,7 +4,9 @@ namespace Tests\Feature\Settings;
 
 use App\Livewire\Settings\Profile;
 use App\Models\User;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -117,5 +119,19 @@ class ProfileUpdateTest extends TestCase
         $response->assertHasErrors(['password']);
 
         $this->assertNotNull($user->fresh());
+    }
+
+    public function test_the_verification_link_is_sent_again_3_times_in_10_minutes_at_most(): void
+    {
+        Notification::fake();
+        $user = User::factory()->unverified()->create();
+        $this->actingAs($user);
+
+        $component = Livewire::test(Profile::class);
+        foreach (range(1, 5) as $click) {
+            $component->call('resendVerificationNotification');
+        }
+
+        Notification::assertSentToTimes($user, VerifyEmail::class, 3);
     }
 }
