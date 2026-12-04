@@ -58,14 +58,15 @@ class ReplyChecker
 
             if ($message->isBounce()) {
                 foreach (array_intersect($message->failedRecipients, $byEmail->keys()->all()) as $address) {
-                    $this->bounce($user, $byEmail[$address], $message);
-                    $stats['bounces']++;
+                    if ($this->bounce($user, $byEmail[$address], $message)) {
+                        $stats['bounces']++;
+                    }
                 }
 
                 continue;
             }
 
-            $application = $this->match($message, $byMessageId, $byEmail);
+            $application = $this->match($message, $byMessageId, $byEmail, $waiting);
             if (! $application || ! in_array($application->status, ApplicationStatus::awaitingReply(), true)) {
                 continue;
             }
@@ -103,12 +104,15 @@ class ReplyChecker
     /**
      * @param  Collection<string, int>  $byMessageId  Message-ID of our emails => application id
      * @param  EloquentCollection<string, JobApplication>  $byEmail  company email => application
+     * @param  EloquentCollection<int, JobApplication>  $waiting  the applications read at the start of the check
      */
-    private function match(IncomingMessage $message, Collection $byMessageId, EloquentCollection $byEmail): ?JobApplication
+    private function match(IncomingMessage $message, Collection $byMessageId, EloquentCollection $byEmail, EloquentCollection $waiting): ?JobApplication
     {
         foreach ($message->references as $reference) {
             if (isset($byMessageId[$reference])) {
-                return JobApplication::with('company')->find($byMessageId[$reference]);
+                // the same object as in $byEmail, never a second copy: a status changed by a first message must be
+                // seen by the next one (a second reply, or a bounce, of the same company in the same check)
+                return $waiting->firstWhere('id', $byMessageId[$reference]);
             }
         }
 
@@ -126,16 +130,19 @@ class ReplyChecker
         return null;
     }
 
-    private function bounce(User $user, JobApplication $application, IncomingMessage $message): void
+    /** @return bool true if the delivery error was recorded (false: the application no longer waits for a reply) */
+    private function bounce(User $user, JobApplication $application, IncomingMessage $message): bool
     {
         if (! in_array($application->status, ApplicationStatus::awaitingReply(), true)) {
-            return;
+            return false;
         }
         $this->record($application, $message, ReplyType::Bounce);
         $application->status = ApplicationStatus::DoNotContact;
         $application->addNote('adresse invalide (mail revenu en erreur)');
         $application->save();
         ActivityLog::record($user, 'bounce', $application->company->email, $application);
+
+        return true;
     }
 
     private function record(JobApplication $application, IncomingMessage $message, ReplyType $type): Reply
