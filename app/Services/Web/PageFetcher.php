@@ -211,7 +211,8 @@ class PageFetcher
     /**
      * False for private (10/8, 192.168/16...), loopback, link-local (cloud metadata 169.254.169.254), shared
      * (100.64/10) and reserved IPs. An IPv6 address that carries an IPv4 one (NAT64 64:ff9b::/96, ::/96,
-     * ::ffff:0:0/96) is judged on that IPv4: PHP sees 64:ff9b::7f00:1 as public, but a NAT64 gateway on the way
+     * translated ::ffff:0:0:0/96; the mapped ::ffff:0:0/96 is already refused by PHP's filter) is judged on that
+     * IPv4: PHP sees 64:ff9b::7f00:1 as public, but a NAT64 gateway on the way
      * sends it to 127.0.0.1. The local NAT64 range 64:ff9b:1::/48 is refused whole.
      */
     private static function isPublicIp(string $ip): bool
