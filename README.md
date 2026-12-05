@@ -144,6 +144,9 @@ L'application a fait l'objet d'un **audit de sécurité** selon l'OWASP Top 10 (
 recommandation. Rapport complet : [docs/OWASP.md](docs/OWASP.md). Pour signaler une
 vulnérabilité : [SECURITY.md](SECURITY.md).
 
+Audit OWASP Top 10 (2025) assisté par IA : [docs/OWASP.md](docs/OWASP.md), revue IA sur chaque PR
+([`.github/workflows/audit-ia.yml`](.github/workflows/audit-ia.yml)).
+
 - **En-têtes HTTP** sur chaque réponse : Content-Security-Policy avec un nonce par requête (compatible
   Livewire et Vue), HSTS, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`.
 - **Comptes** : limitation de débit sur tous les formulaires (connexion, inscription, réinitialisation,
