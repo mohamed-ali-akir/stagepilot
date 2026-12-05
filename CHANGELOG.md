@@ -6,6 +6,10 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Non publié]
 
+### Ajouté
+
+- **Surveillance de la démo** : workflow planifié (toutes les heures) qui appelle `/up` et la page d'accueil avec un délai maximal ; badge d'état dans le README.
+
 ## [1.0.0] - 2026-12-05
 
 Première version publiée. Elle regroupe tout l'historique du dépôt depuis le 9 octobre 2026.

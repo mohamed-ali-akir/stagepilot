@@ -2,6 +2,7 @@
 
 [![tests](https://github.com/mohamed-ali-akir/stagepilot/actions/workflows/tests.yml/badge.svg)](https://github.com/mohamed-ali-akir/stagepilot/actions/workflows/tests.yml)
 [![security](https://github.com/mohamed-ali-akir/stagepilot/actions/workflows/security.yml/badge.svg)](https://github.com/mohamed-ali-akir/stagepilot/actions/workflows/security.yml)
+[![démo en ligne](https://github.com/mohamed-ali-akir/stagepilot/actions/workflows/surveillance.yml/badge.svg)](https://github.com/mohamed-ali-akir/stagepilot/actions/workflows/surveillance.yml)
 
 [![Parcours de la démo : accueil, tableau de bord, accroches à valider, candidatures, suivi, statistiques](docs/captures/stagepilot-demo.gif)](https://akir.alwaysdata.net)
 
@@ -220,7 +221,7 @@ composer lint:check     # style de code (Laravel Pint)
 composer types:check    # analyse statique (PHPStan / Larastan, niveau 7)
 ```
 
-**GitHub Actions** lance à chaque push sur `main` et sur chaque pull request : les tests sur SQLite, **les mêmes tests sur MariaDB 11.8** (la base de la production), le style de code, l'analyse statique et l'audit des dépendances (`composer audit`, `npm audit`) (badge en haut de page). Un workflow de sécurité tourne en parallèle (voir « Sécurité »), et le module `ml/` a le sien (ruff, mypy, pytest, image Docker du service) dès qu'un de ses fichiers change. Quand tout est vert sur `main`, un second workflow publie le site sur alwaysdata (le front est construit dans un job sans secret, voir `deploy/README.md`).
+**GitHub Actions** lance à chaque push sur `main` et sur chaque pull request : les tests sur SQLite, **les mêmes tests sur MariaDB 11.8** (la base de la production), le style de code, l'analyse statique et l'audit des dépendances (`composer audit`, `npm audit`) (badge en haut de page). Un workflow de surveillance interroge la démo (`/up` et la page d'accueil) toutes les heures et passe au rouge si elle ne répond pas. Un workflow de sécurité tourne en parallèle (voir « Sécurité »), et le module `ml/` a le sien (ruff, mypy, pytest, image Docker du service) dès qu'un de ses fichiers change. Quand tout est vert sur `main`, un second workflow publie le site sur alwaysdata (le front est construit dans un job sans secret, voir `deploy/README.md`).
 
 ## Structure
 
