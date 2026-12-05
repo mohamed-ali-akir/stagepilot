@@ -7,6 +7,7 @@ use Flux\Flux;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -35,6 +36,8 @@ class Profile extends Component
     public function updateProfileInformation(): void
     {
         $user = Auth::user();
+        // one address, one account: « Prenom@Gmail.com » is the same mailbox as « prenom@gmail.com »
+        $this->email = Str::lower(trim($this->email));
 
         $validated = $this->validate($this->profileRules($user->id));
 
