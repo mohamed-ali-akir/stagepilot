@@ -32,6 +32,20 @@ describe('authentication', function () {
         expect($this->mine[0]->refresh()->status)->toBe(ApplicationStatus::Sent);
     });
 
+    it('answers 403 in JSON to an unverified account even without "Accept: application/json"', function () {
+        $this->student->forceFill(['email_verified_at' => null])->save();
+        $token = $this->student->createToken('test')->plainTextToken;
+
+        // a plain curl call: no Accept header, so Laravel's "verified" would redirect (302) to an HTML page
+        $this->withToken($token)->get('/api/v1/applications')
+            ->assertForbidden()
+            ->assertJson(['message' => 'Your email address is not verified.']);
+        $this->withToken($token)->patch("/api/v1/applications/{$this->mine[0]->id}/status", ['status' => 'interview'])
+            ->assertForbidden()
+            ->assertHeader('Content-Type', 'application/json');
+        expect($this->mine[0]->refresh()->status)->toBe(ApplicationStatus::Sent);
+    });
+
     it('accepts a personal token (Authorization: Bearer)', function () {
         $token = $this->student->createToken('test')->plainTextToken;
 
