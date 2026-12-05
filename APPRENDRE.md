@@ -1,7 +1,7 @@
 # Ce qu'il faut savoir expliquer
 
 Notes de l'audit de sécurité, jalon par jalon : les choix importants, une tâche à coder soi-même, et des
-questions d'entretien. Le rapport complet est dans [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md).
+questions d'entretien. Le rapport complet est dans [docs/OWASP.md](docs/OWASP.md).
 
 ## J1 — Socle et outillage
 

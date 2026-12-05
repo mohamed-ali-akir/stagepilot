@@ -58,12 +58,12 @@ Si vous accédez à une donnée personnelle par accident, arrêtez-vous là, ne 
 - Les failles des services tiers (alwaysdata, Gmail, API de l'État, fournisseurs d'IA) : à signaler à leur éditeur.
 - Les constats sans conséquence exploitable : absence d'un en-tête facultatif, version d'un logiciel affichée,
   bonnes pratiques non suivies sans scénario d'attaque.
-- Les limites connues et documentées dans [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md), section
+- Les limites connues et documentées dans [docs/OWASP.md](docs/OWASP.md), section
   « Recommandations restantes ».
 
 ## Ce qui est déjà en place
 
-Un audit OWASP Top 10 a été mené sur le code : [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md). À chaque
+Un audit OWASP Top 10 a été mené sur le code : [docs/OWASP.md](docs/OWASP.md). À chaque
 modification, un pipeline (`.github/workflows/security.yml`) relance l'analyse statique (Semgrep), l'audit des
 dépendances, la recherche de secrets dans l'historique (Gitleaks) et un scan dynamique (OWASP ZAP) sur une
 copie de l'application démarrée dans l'intégration continue.
