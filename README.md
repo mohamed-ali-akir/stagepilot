@@ -12,7 +12,7 @@ Application web Laravel qui automatise la recherche de stage d'un étudiant : el
 
 Projet de BTS SIO option SLAM.
 
-[![démo en ligne](https://github.com/mohamed-ali-akir/stagepilot/actions/workflows/surveillance.yml/badge.svg)](https://github.com/mohamed-ali-akir/stagepilot/actions/workflows/surveillance.yml) **▶ Essayer : https://akir.alwaysdata.net** → bouton « Essayer la démo » (sans inscription, données fictives, aucun mail envoyé).
+**▶ Essayer : https://akir.alwaysdata.net** → bouton « Essayer la démo » (sans inscription, données fictives, aucun mail envoyé).
 
 ![Page d'accueil](docs/screenshots/accueil.png)
 

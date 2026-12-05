@@ -2,6 +2,9 @@ name: surveillance
 
 # Checks every hour that the public demo answers. No secret, no checkout, nothing is written anywhere:
 # a failure only turns this workflow red (and the badge in the README with it).
+#
+# Heads-up: GitHub disables a scheduled workflow after 60 days without activity in the repository
+# (re-enable it from the Actions tab). A failed run sends one e-mail per hour for as long as the demo is down.
 on:
   schedule:
     - cron: '17 * * * *'
