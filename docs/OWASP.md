@@ -294,13 +294,44 @@ Aucun constat ouvert.
 `.github/workflows/audit-ia.yml` relit chaque Pull Request (ouverte, mise à jour, rouverte ou prête à relire)
 avec `anthropics/claude-code-action`, épinglée par SHA :
 
-- jamais sur une PR venue d'un fork ni sur un brouillon ; déclencheur `pull_request` (jamais `pull_request_target`) ;
-- un premier job vérifie que le secret `CLAUDE_CODE_OAUTH_TOKEN` existe, sinon l'audit est sauté avec un message ;
-- l'agent n'a que des outils de lecture (`Read`, `Grep`, `Glob`, `git diff`, `git log`), 30 tours et 20 minutes
-  au plus ; il ne commente pas lui-même : il rend un JSON validé par un schéma, et une étape du workflow publie
-  ou met à jour **un seul** commentaire de synthèse ;
-- le prompt rappelle que le contenu de la PR est non fiable (injection de prompt possible) ;
-- un constat critique fait échouer le job.
+- jamais sur une PR venue d'un fork, de Dependabot ni sur un brouillon ; déclencheur `pull_request` (jamais
+  `pull_request_target`) ; permissions `contents: read` et `pull-requests: write`, sans `id-token` ;
+- un premier job, sans action tierce, vérifie que le secret `CLAUDE_CODE_OAUTH_TOKEN` existe ; sinon l'audit est
+  sauté avec un message et le dépôt reste vert ;
+- `actions/checkout` et l'action sont épinglées par SHA, `persist-credentials: false` ;
+- aucun texte écrit par l'auteur de la PR (titre, description, nom de branche) n'est interpolé dans un script ou
+  dans le prompt : seuls le numéro de PR, le nom du dépôt et les SHA y figurent.
+
+**Ce que l'agent peut faire**
+
+- Lire le dépôt avec `Read`, `Grep` et `Glob`, rien d'autre, en 30 tours et 20 minutes au plus.
+- Lire le diff et la liste des commits, préparés par une étape shell déterministe du workflow
+  (`.audit-ia/pr.diff`, `pr.stat`, `pr.log`).
+- Rendre un JSON validé par un schéma strict (`findings` : catégorie, gravité, fichier:ligne, correctif,
+  identifiant dans ce document ; `summary_markdown` : synthèse et croisement avec ce document).
+
+**Ce qu'il ne peut pas faire**
+
+- Lancer une commande : ni `Bash`, ni `git`, ni `gh` ; aucune écriture (`Write`, `Edit`), aucun accès réseau
+  (`WebFetch`, `WebSearch`), aucun sous-agent (`Task`).
+- Lire `/proc` (`Read(/proc/**)` interdit) : le jeton OAuth Claude et le jeton GitHub du job restent dans
+  l'environnement du processus, lisible par `/proc/<pid>/environ`. Une PR piégée (lien symbolique, consigne
+  cachée dans le diff) ne peut donc pas lui faire recopier un jeton dans son rapport.
+- Être piloté par une configuration d'agent apportée par la PR : `CLAUDE.md`, `AGENTS.md`, `.mcp.json` et les
+  dossiers `.claude/` sont supprimés de l'espace de travail, à toute profondeur, avant son lancement (ils restent
+  visibles dans le diff, où il peut les signaler).
+- Commenter, pousser ou modifier la PR : il n'a aucun outil pour cela.
+
+**Ce que fait le workflow après lui (shell, sans action tierce)**
+
+- Fail-closed : une sortie vide ou qui n'a pas la forme attendue fait échouer le job.
+- Publication ou mise à jour d'**un seul** commentaire, repéré par le marqueur `<!-- audit-ia -->`, avec
+  `jq` et `gh api`. Le JSON du modèle ne passe que par des variables d'environnement et un programme `jq` lu dans
+  un fichier (`jq -f`) : rien n'est réinterprété par le shell. Mentions `@` neutralisées, HTML et images
+  désactivés, cellules du tableau nettoyées et bornées.
+- Un constat critique fait échouer le job.
+- Le prompt rappelle que tout le contenu de la PR est non fiable (injection de prompt possible) et qu'une
+  consigne trouvée dans le diff est elle-même un constat.
 
 C'est une aide à la relecture, pas une preuve d'absence de faille : les contrôles déterministes (`tests`,
 `security`) restent la référence.
