@@ -9,7 +9,7 @@ sur un CV de BTS SIO SLAM et doit pouvoir être expliqué à l'oral (entretien, 
 ## Utilisateurs et cas d'usage
 
 - L'auteur du projet : il relit la Pull Request, la fusionne, et présente le travail à l'oral.
-- Un recruteur ou un jury : il lit `docs/SECURITY_AUDIT.md`, `SECURITY.md` et la section « Sécurité » du README.
+- Un recruteur ou un jury : il lit `docs/OWASP.md`, `SECURITY.md` et la section « Sécurité » du README.
 - Un chercheur en sécurité : il suit `SECURITY.md` pour signaler une vulnérabilité.
 
 ## Périmètre (inclus / exclu)
@@ -36,7 +36,7 @@ serveur alwaysdata, le dépôt `stage-bts` (prototype Python).
 3. `.github/workflows/security.yml` lance Semgrep, composer audit, npm audit, Gitleaks (historique inclus) et
    OWASP ZAP baseline contre l'application démarrée dans la CI ; il échoue sur les failles hautes et critiques
    et publie les rapports en artefacts (preuve : exécution de la CI sur la Pull Request).
-4. `docs/SECURITY_AUDIT.md`, `SECURITY.md` et la section « Sécurité » du README existent ; chaque faille a un
+4. `docs/OWASP.md`, `SECURITY.md` et la section « Sécurité » du README existent ; chaque faille a un
    identifiant, une gravité, un score CVSS 3.1, un fichier, un statut.
 5. La Pull Request est ouverte avec un résumé clair.
 6. Le message final donne le nombre de failles par gravité, 2 ou 3 lignes de CV, et les points à savoir expliquer.
@@ -108,7 +108,7 @@ serveur alwaysdata, le dépôt `stage-bts` (prototype Python).
 
 ### J5 — Livrables ✅
 
-- Livrable : `docs/SECURITY_AUDIT.md`, `SECURITY.md`, section « Sécurité » du README, APPRENDRE.md complet.
+- Livrable : `docs/OWASP.md`, `SECURITY.md`, section « Sécurité » du README, APPRENDRE.md complet.
 - Critères vérifiables : chaque faille du tableau renvoie à un fichier et à un test ; les nombres par gravité
   sont cohérents entre le rapport, le README et la Pull Request.
 - Commande de vérification : relecture par un agent neuf ; `composer test`.
@@ -131,7 +131,7 @@ serveur alwaysdata, le dépôt `stage-bts` (prototype Python).
 ### Ce qui reste à l'auteur
 
 - Relire la Pull Request et la fusionner (personne d'autre ne le fera).
-- Après la mise en ligne : les quatre points « Après la fusion » de `docs/SECURITY_AUDIT.md`.
+- Après la mise en ligne : les quatre points « Après la fusion » de `docs/OWASP.md`.
 - Dans les réglages du dépôt : activer le signalement privé des vulnérabilités, protéger `main` (R10).
 - Décider si `SPEC.md` et `APPRENDRE.md` restent dans le dépôt public.
 
