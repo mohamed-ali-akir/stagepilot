@@ -3,6 +3,10 @@
 [![tests](https://github.com/mohamed-ali-akir/stagepilot/actions/workflows/tests.yml/badge.svg)](https://github.com/mohamed-ali-akir/stagepilot/actions/workflows/tests.yml)
 [![security](https://github.com/mohamed-ali-akir/stagepilot/actions/workflows/security.yml/badge.svg)](https://github.com/mohamed-ali-akir/stagepilot/actions/workflows/security.yml)
 
+[![Parcours de la démo : accueil, tableau de bord, accroches à valider, candidatures, suivi, statistiques](docs/captures/stagepilot-demo.gif)](https://akir.alwaysdata.net)
+
+*Parcours de la [démo publique](https://akir.alwaysdata.net) en 15 secondes (données fictives).*
+
 Application web Laravel qui automatise la recherche de stage d'un étudiant : elle trouve les entreprises autour de lui, prépare une candidature personnalisée **et vérifiée** pour chacune, l'envoie depuis son Gmail après validation, puis suit les réponses.
 
 Projet de BTS SIO option SLAM.
@@ -29,6 +33,8 @@ L'étudiant remplit un questionnaire (formation, dates de stage, adresse, expér
 4. **9 h – envoi** depuis son Gmail : 20 par jour au maximum, 1 à 3 minutes d'écart, jamais le week-end ni les jours fériés (calculés pour chaque année), une seule relance à 7 jours ;
 5. **réponses** : lecture IMAP (en lecture seule), tri des réponses automatiques et des adresses invalides, **brouillon de réponse** préparé dans Gmail (jamais envoyé) ;
 6. un **résumé** par mail chaque matin.
+
+![Liste des candidatures de la démo, avec leur statut](docs/captures/stagepilot-candidatures.png)
 
 ## Architecture
 
