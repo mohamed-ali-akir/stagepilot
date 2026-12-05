@@ -320,6 +320,9 @@ avec `anthropics/claude-code-action`, épinglée par SHA :
 - Être piloté par une configuration d'agent apportée par la PR : `CLAUDE.md`, `AGENTS.md`, `.mcp.json` et les
   dossiers `.claude/` sont supprimés de l'espace de travail, à toute profondeur, avant son lancement (ils restent
   visibles dans le diff, où il peut les signaler).
+- Suivre un lien symbolique apporté par la PR : tous les liens symboliques de l'espace de travail sont supprimés
+  avant son lancement (`find . -type l -delete`, hors `.git`), le bloc `run:` étant vérifié avec `bash -n` et le YAML
+  avec `yaml.safe_load`.
 - Commenter, pousser ou modifier la PR : il n'a aucun outil pour cela.
 - Demander une autorisation : le mode de permissions est fixé à `dontAsk` (tout outil non listé est refusé, l'action
   ne passe pas en mode automatique), et `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` retire les secrets de l'environnement

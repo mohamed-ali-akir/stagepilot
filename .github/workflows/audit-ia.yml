@@ -80,6 +80,8 @@ jobs:
           # (it stays visible in the diff, where the agent can report it).
           find . \( -name CLAUDE.md -o -name AGENTS.md -o -name .mcp.json \) -not -path './.git/*' -delete
           find . -type d -name .claude -not -path './.git/*' -prune -exec rm -rf {} +
+          # Symbolic links brought by the PR could point outside the workspace (secrets, /proc): delete them all.
+          find . -type l -not -path "./.git/*" -delete
           rm -rf .audit-ia
           mkdir .audit-ia
           git diff --no-ext-diff --no-textconv --no-color "$BASE_SHA...$HEAD_SHA" > .audit-ia/pr.diff
