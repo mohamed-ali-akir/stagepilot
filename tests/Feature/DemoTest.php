@@ -4,6 +4,10 @@ use App\Enums\ApplicationStatus;
 use App\Enums\SentEmailType;
 use App\Livewire\Dashboard;
 use App\Livewire\Onboarding;
+use App\Livewire\Settings\DeleteUserForm;
+use App\Livewire\Settings\Profile;
+use App\Livewire\Settings\Security;
+use App\Livewire\Settings\TwoFactor\RecoveryCodes;
 use App\Models\Company;
 use App\Models\JobApplication;
 use App\Models\User;
@@ -11,6 +15,7 @@ use App\Services\ApplicationSender;
 use App\Services\DemoAccount;
 use App\Services\Mail\GmailMailbox;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 
@@ -132,6 +137,25 @@ describe('the shared demo account cannot be taken over', function () {
     it('cannot open the account settings', function (string $route) {
         $this->actingAs($this->demo)->get(route($route))->assertRedirect(route('dashboard'));
     })->with(['profile.edit', 'security.edit']);
+
+    it('cannot use the account settings components either', function (string $component) {
+        Livewire::actingAs($this->demo)->test($component)->assertForbidden();
+    })->with([Profile::class, Security::class, DeleteUserForm::class, RecoveryCodes::class]);
+
+    it('cannot change its email with a settings component replayed from another account', function () {
+        Notification::fake();
+        // the component is loaded by a real student (allowed), then the clicks are sent while logged into the demo
+        $component = Livewire::actingAs(student())->test(Profile::class);
+        $this->actingAs($this->demo);
+
+        $component->set('email', 'victime@example.com')
+            ->call('updateProfileInformation')
+            ->assertForbidden();
+
+        expect($this->demo->fresh()->email)->toBe(DemoAccount::EMAIL)
+            ->and($this->demo->fresh()->email_verified_at)->not->toBeNull();
+        Notification::assertNothingSent();
+    });
 
     it('can look at the questionnaire but never save it (nor a Gmail password)', function () {
         Livewire::actingAs($this->demo)->test(Onboarding::class)

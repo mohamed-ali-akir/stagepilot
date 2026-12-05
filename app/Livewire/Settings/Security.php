@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Settings;
 
+use App\Concerns\BlocksDemoAccount;
 use App\Concerns\PasswordValidationRules;
 use Exception;
 use Flux\Flux;
@@ -22,7 +23,7 @@ use Livewire\Component;
 #[Title('Paramètres de sécurité')]
 class Security extends Component
 {
-    use PasswordValidationRules;
+    use BlocksDemoAccount, PasswordValidationRules;
 
     public string $current_password = '';
 

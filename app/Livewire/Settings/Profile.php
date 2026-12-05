@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Settings;
 
+use App\Concerns\BlocksDemoAccount;
 use App\Concerns\ProfileValidationRules;
 use Flux\Flux;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -14,7 +15,7 @@ use Livewire\Component;
 #[Title('Paramètres du profil')]
 class Profile extends Component
 {
-    use ProfileValidationRules;
+    use BlocksDemoAccount, ProfileValidationRules;
 
     public string $name = '';
 
