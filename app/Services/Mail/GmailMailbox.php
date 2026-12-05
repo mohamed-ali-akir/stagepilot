@@ -33,8 +33,12 @@ class GmailMailbox implements Mailbox
     public function send(User $user, string $to, string $subject, string $body, ?string $attachmentPath, string $messageId, ?string $inReplyTo = null): void
     {
         $this->refuseDemo($user);
+        // a CV that was asked for but is missing: refused before connecting, never sent without it
+        if ($attachmentPath !== null && $attachmentPath !== '' && ! is_file($attachmentPath)) {
+            throw new \RuntimeException('Pièce jointe introuvable : '.basename($attachmentPath));
+        }
         $email = $this->message($user, $to, $subject, $body, $messageId, $inReplyTo);
-        if ($attachmentPath && is_file($attachmentPath)) {
+        if ($attachmentPath) {
             $email->attachFromPath($attachmentPath, basename($attachmentPath), 'application/pdf');
         }
 

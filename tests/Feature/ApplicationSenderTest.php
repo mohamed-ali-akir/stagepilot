@@ -12,6 +12,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
     onAWeekday();
@@ -76,6 +77,8 @@ it('does not send again an application sent by another worker since it was read'
 });
 
 it('writes the hook, the CV and a unique Message-ID in each email', function () {
+    Storage::fake('local');
+    Storage::disk('local')->put('cvs/cv-1.pdf', '%PDF-1.4');
     $application = readyApplications($this->user, 1)->first();
     $this->user->profile->update(['cv_path' => 'cvs/cv-1.pdf']);
 
@@ -87,6 +90,16 @@ it('writes the hook, the CV and a unique Message-ID in each email', function () 
         ->and($email['body'])->not->toContain('{')
         ->and($email['attachment'])->toEndWith('cv-1.pdf')
         ->and(SentEmail::first()->message_id)->toBe($email['messageId']);
+});
+
+it('never sends an application without its CV when the file is missing', function () {
+    Storage::fake('local');
+    $application = readyApplications($this->user, 1)->first();
+    $this->user->profile->update(['cv_path' => 'cvs/cv-1.pdf']);
+
+    expect(app(ApplicationSender::class)->send($application, SentEmailType::Application))->toContain('CV introuvable')
+        ->and($this->mailbox->sent)->toBe([])
+        ->and($application->refresh()->status)->toBe(ApplicationStatus::Ready);
 });
 
 it('respects the daily quota over several runs', function () {

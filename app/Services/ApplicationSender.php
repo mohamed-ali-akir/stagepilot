@@ -180,6 +180,12 @@ class ApplicationSender
 
         $messageId = '<'.Str::uuid().'@'.Str::after($user->email, '@').'>';
         $cv = $user->profile->cv_path ? Storage::disk('local')->path($user->profile->cv_path) : null;
+        if ($cv !== null && ! is_file($cv)) {
+            // never an application without its CV: the student sends it again in the questionnaire
+            ActivityLog::record($user, 'send_failed', 'CV introuvable', $application);
+
+            return 'CV introuvable : renvoie-le dans le questionnaire';
+        }
         // a follow-up « Re: » answers our first email: same thread in the company's mailbox
         $inReplyTo = $type === SentEmailType::FollowUp
             ? $application->sentEmails()->where('type', SentEmailType::Application->value)->value('message_id')
