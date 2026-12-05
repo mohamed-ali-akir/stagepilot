@@ -11,9 +11,12 @@ use App\Models\User;
  */
 class HookPrompt
 {
+    /**
+     * Read from the user's relations, loaded once: the preparation asks for it for every company of the day.
+     */
     public static function system(User $user): string
     {
-        $profile = $user->profile()->with('program')->first();
+        $profile = $user->loadMissing('profile.program', 'experiences', 'skills')->profile;
         $experiences = $user->experiences->map(fn ($e) => '- '.$e->factsForPrompt())->implode("\n");
         $skills = $user->skills->map(fn ($s) => $s->name.' ('.SkillLevel::from($s->pivot->level)->label().')')->implode(', ');
 

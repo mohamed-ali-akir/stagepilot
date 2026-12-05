@@ -73,6 +73,9 @@ class ReplyChecker
             if ($message->date->lt($application->sent_at->startOfDay())) {
                 continue;
             }
+            if ($messageId === null && $this->alreadyRecorded($application, $message)) {
+                continue;
+            }
 
             if ($message->automatic) {
                 $reply = $this->record($application, $message, ReplyType::AutoReply);
@@ -154,6 +157,20 @@ class ReplyChecker
             'message_id' => self::storedId($message),
             'received_at' => $message->date,
         ]);
+    }
+
+    /**
+     * An email without Message-ID cannot be recognised by it: an automatic reply (the application keeps waiting)
+     * would be recorded again every morning. It is recognised by its sender, subject and date, as stored.
+     */
+    private function alreadyRecorded(JobApplication $application, IncomingMessage $message): bool
+    {
+        return $application->replies()
+            ->whereNull('message_id')
+            ->where('sender', mb_substr($message->from, 0, 250))
+            ->where('subject', mb_substr($message->subject, 0, 250))
+            ->where('received_at', $message->date)
+            ->exists();
     }
 
     /**

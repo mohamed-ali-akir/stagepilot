@@ -27,7 +27,7 @@ Limite : **60 requêtes par minute** et par étudiant.
 |---|---|
 | `200` | OK |
 | `401` | pas connecté / jeton absent ou invalide |
-| `403` | la candidature appartient à un autre étudiant (Policy `JobApplicationPolicy`), ou le jeton n'a pas le droit `read` (lecture) ou `write` (changement de statut) |
+| `403` | la candidature appartient à un autre étudiant (Policy `JobApplicationPolicy`), ou le jeton n'a pas le droit `read` (lecture) ou `write` (changement de statut), ou l'adresse e-mail du compte n'est pas vérifiée |
 | `404` | la candidature n'existe pas |
 | `422` | données invalides (le détail est dans `errors`) |
 | `429` | plus de 60 requêtes dans la minute |

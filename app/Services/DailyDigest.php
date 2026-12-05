@@ -31,7 +31,10 @@ class DailyDigest
         }
         $lines[] = $blockedReason ? "Pas d'envoi aujourd'hui : $blockedReason." : "$queued mail(s) programmé(s) aujourd'hui.";
         $lines[] = '';
-        $lines[] = 'À valider : '.$count(ApplicationStatus::PendingReview);
+        // as on the « À valider » page: only the applications whose hook is written (or could not be)
+        $toReview = $user->jobApplications()->withStatus(ApplicationStatus::PendingReview)
+            ->where(fn ($q) => $q->whereNotNull('hook')->orWhereNotNull('hook_error'))->count();
+        $lines[] = 'À valider : '.$toReview;
         $lines[] = 'Prêtes : '.$count(ApplicationStatus::Ready);
         $lines[] = 'En attente de réponse : '.$count(...ApplicationStatus::awaitingReply());
         $lines[] = 'Entretiens : '.$count(ApplicationStatus::Interview);

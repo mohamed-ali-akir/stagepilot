@@ -69,6 +69,44 @@ it('dumps MariaDB without putting the password on the command line', function ()
         ->and(gzdecode(File::get($files[0])))->toStartWith('-- MariaDB dump');
 });
 
+it('keeps the dump and fails when the archive cannot be written whole (disk full)', function () {
+    $this->travelTo(now()->setTime(3, 0));
+    fakeDump('-- MariaDB dump');
+    config(['database.connections.backup_test' => [
+        'driver' => 'mariadb', 'host' => 'h', 'port' => 3306, 'database' => 'd', 'username' => 'u', 'password' => 'p',
+    ]]);
+    // the archive lands on /dev/full: every write to it fails with "no space left on device"
+    $base = $this->backups.'/stagepilot-'.now()->format('Y-m-d-Hi');
+    File::ensureDirectoryExists($this->backups);
+    symlink('/dev/full', $base.'.sql.gz');
+    // the dump kept by the failure of the night before
+    File::put($this->backups.'/stagepilot-2026-09-01-0230.sql', '-- older dump');
+
+    $this->artisan('stagepilot:backup', ['--connection' => 'backup_test'])
+        ->expectsOutputToContain('La compression a échoué')
+        ->assertFailed();
+    expect(File::get($base.'.sql'))->toBe('-- MariaDB dump')
+        ->and(is_link($base.'.sql.gz'))->toBeFalse()
+        // night after night, only the latest dump is kept
+        ->and(File::glob($this->backups.'/stagepilot-*.sql'))->toBe([$base.'.sql']);
+})->skip(! is_writable('/dev/full'), '/dev/full is a Linux device');
+
+it('deletes the dumps kept by earlier failures once an archive is whole again', function () {
+    fakeDump('-- MariaDB dump');
+    config(['database.connections.backup_test' => [
+        'driver' => 'mariadb', 'host' => 'h', 'port' => 3306, 'database' => 'd', 'username' => 'u', 'password' => 'p',
+    ]]);
+    File::ensureDirectoryExists($this->backups);
+    File::put($this->backups.'/stagepilot-2026-09-01-0230.sql', '-- older dump');
+    File::put($this->backups.'/stagepilot-2026-09-02-0230.sqlite', 'older copy');
+
+    $this->artisan('stagepilot:backup', ['--connection' => 'backup_test'])->assertSuccessful();
+
+    expect(File::glob($this->backups.'/stagepilot-*.sql'))->toBeEmpty()
+        ->and(File::glob($this->backups.'/stagepilot-*.sqlite'))->toBeEmpty()
+        ->and(File::glob($this->backups.'/stagepilot-*.sql.gz'))->toHaveCount(1);
+});
+
 it('fails loudly when the dump fails', function () {
     Process::fake(['*' => Process::result(errorOutput: 'Access denied', exitCode: 2)]);
     config(['database.connections.backup_test' => [

@@ -27,6 +27,18 @@ it('lists hooks to review and approves one', function () {
         ->and($application->hook_generated)->toBeTrue();
 });
 
+it('refuses to approve the hook of a company set to « do not contact » in the meantime', function () {
+    $application = JobApplication::factory()->for($this->user)->create(['hook' => $this->hook]);
+    $application->company->update(['blocked' => true]);
+
+    Livewire::actingAs($this->user)->test(Review::class)
+        ->call('approve', $application->id)
+        ->assertHasErrors("drafts.{$application->id}");
+
+    expect($application->refresh()->status)->toBe(ApplicationStatus::PendingReview)
+        ->and($application->approved_at)->toBeNull();
+});
+
 it('refuses an edited hook that breaks the rules', function () {
     $application = JobApplication::factory()->for($this->user)->create(['hook' => $this->hook]);
 

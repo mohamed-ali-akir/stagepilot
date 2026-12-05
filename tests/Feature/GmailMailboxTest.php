@@ -222,6 +222,12 @@ it('refuses to download the text of a reply without Message-ID, before connectin
         ->toThrow(RuntimeException::class, 'sans Message-ID');
 });
 
+it('refuses to send without the attachment asked for, before connecting', function () {
+    // no SMTP double: the refusal must come before any connection to Gmail
+    expect(fn () => (new GmailMailbox)->send(User::factory()->create(), 'rh@kiwo.test', 'Candidature', 'Bonjour', '/nulle/part/cv-1.pdf', '<id@gmail.com>'))
+        ->toThrow(RuntimeException::class, 'Pièce jointe introuvable');
+});
+
 it('never downloads a text for the demo account', function () {
     $demo = User::factory()->create(['is_demo' => true]);
 

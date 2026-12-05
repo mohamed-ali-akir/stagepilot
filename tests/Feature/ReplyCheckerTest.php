@@ -114,6 +114,18 @@ it('does nothing twice when run again', function () {
         ->and(substr_count($this->divioseo->refresh()->notes, 'réponse automatique'))->toBe(1);
 });
 
+it('does nothing twice when run again, for an automatic reply without a Message-ID', function () {
+    $this->mailbox->inbox = [new IncomingMessage('info@divioseo.test', 'Out of office', $this->yesterday, '', automatic: true)];
+
+    $first = app(ReplyChecker::class)->check($this->user);
+    $second = app(ReplyChecker::class)->check($this->user);
+
+    expect($first['automatic'])->toBe(1)
+        ->and($second['automatic'])->toBe(0)
+        ->and($this->divioseo->replies()->count())->toBe(1)
+        ->and(substr_count($this->divioseo->refresh()->notes, 'réponse automatique'))->toBe(1);
+});
+
 it('ignores old newsletters and delay notices', function () {
     $this->mailbox->inbox = [
         new IncomingMessage('news@kiwo.test', 'Notre newsletter', Carbon::now()->subDays(10), '<n@kiwo.test>'),

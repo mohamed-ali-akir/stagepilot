@@ -31,8 +31,9 @@ class ApplicationStats
             'sent' => $sent->count(),
             'answered' => $answered->count(),
             'reply_rate' => $this->rate($answered->count(), $sent->count()),
+            // a reply dated earlier the same day than our email (the sender's clock) counts as immediate, not negative
             'average_reply_days' => $answered->isEmpty() ? null : round($answered->avg(
-                fn (JobApplication $a) => $a->sent_at->diffInHours($a->replies->first()->received_at) / 24
+                fn (JobApplication $a) => max(0, $a->sent_at->diffInHours($a->replies->first()->received_at)) / 24
             ), 1),
             'by_week' => $this->byWeek($sent, $weeks),
             'by_sector' => $this->bySector($sent),

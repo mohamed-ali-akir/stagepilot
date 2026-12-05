@@ -73,6 +73,56 @@ class ProfileUpdateTest extends TestCase
         $this->assertFalse($user->canSendEmails());
     }
 
+    public function test_the_email_address_is_stored_in_lower_case(): void
+    {
+        $user = User::factory()->create(['email' => 'prenom.nom@example.com', 'gmail_app_password' => 'abcdabcdabcdabcd']);
+
+        $this->actingAs($user);
+
+        Livewire::test(Profile::class)
+            ->set('email', ' Prenom.Nom@Example.COM ')
+            ->call('updateProfileInformation')
+            ->assertHasNoErrors();
+
+        $user->refresh();
+        $this->assertSame('prenom.nom@example.com', $user->email);
+        // the same address: still verified, the app password still belongs to it
+        $this->assertNotNull($user->email_verified_at);
+        $this->assertSame('abcdabcdabcdabcd', $user->gmail_app_password);
+    }
+
+    public function test_an_address_saved_with_capitals_keeps_its_verification_when_only_the_name_changes(): void
+    {
+        // saved as typed, before addresses were put in lower case
+        $user = User::factory()->create(['email' => 'Prenom.Nom@Ecole.fr', 'gmail_app_password' => 'abcdabcdabcdabcd']);
+
+        $this->actingAs($user);
+
+        Livewire::test(Profile::class)
+            ->set('name', 'Nouveau Nom')
+            ->call('updateProfileInformation')
+            ->assertHasNoErrors();
+
+        $user->refresh();
+        $this->assertSame('Nouveau Nom', $user->name);
+        $this->assertSame('prenom.nom@ecole.fr', $user->email);
+        $this->assertNotNull($user->email_verified_at);
+        $this->assertSame('abcdabcdabcdabcd', $user->gmail_app_password);
+    }
+
+    public function test_the_address_of_another_account_is_refused_whatever_its_case(): void
+    {
+        User::factory()->create(['email' => 'deja.pris@example.com']);
+        $user = User::factory()->create();
+
+        $this->actingAs($user);
+
+        Livewire::test(Profile::class)
+            ->set('email', 'Deja.Pris@example.com')
+            ->call('updateProfileInformation')
+            ->assertHasErrors('email');
+    }
+
     public function test_the_gmail_app_password_is_kept_when_the_email_address_is_unchanged(): void
     {
         $user = User::factory()->create(['gmail_app_password' => 'abcdabcdabcdabcd']);

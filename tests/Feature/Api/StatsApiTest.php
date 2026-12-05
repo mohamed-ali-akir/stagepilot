@@ -39,6 +39,16 @@ it('computes the reply rate, the average reply delay, and the numbers per week a
         ->and(collect($data['by_sector'])->firstWhere('sector', 'Édition de logiciels'))->toMatchArray(['sent' => 2, 'answered' => 0]);
 });
 
+it('never gives a negative reply time for a reply dated before our email, the same day', function () {
+    $student = student();
+    $application = JobApplication::factory()->for($student)->create(['status' => ApplicationStatus::ReplyReceived, 'sent_at' => now()->setTime(10, 0)]);
+    $application->replies()->create(['type' => ReplyType::Reply, 'sender' => 'x@web.fr', 'received_at' => now()->setTime(8, 0)]);
+
+    Sanctum::actingAs($student, ['read']);
+
+    expect($this->getJson('/api/v1/stats')->assertOk()->json('data.average_reply_days'))->toEqual(0);
+});
+
 it('gives empty rates rather than dividing by zero when nothing was sent', function () {
     Sanctum::actingAs(student(), ['read']);
 

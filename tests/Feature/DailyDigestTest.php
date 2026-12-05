@@ -10,7 +10,10 @@ beforeEach(function () {
 });
 
 it('sums up the replies, the day\'s emails and the applications by stage', function () {
-    JobApplication::factory()->count(2)->for($this->user)->create(['status' => ApplicationStatus::PendingReview]);
+    JobApplication::factory()->for($this->user)->create(['status' => ApplicationStatus::PendingReview, 'hook' => 'Une accroche à relire.']);
+    JobApplication::factory()->for($this->user)->create(['status' => ApplicationStatus::PendingReview, 'hook_error' => 'texte du site vide']);
+    // found this morning, hook not written yet: nothing to review on the page
+    JobApplication::factory()->count(3)->for($this->user)->create(['status' => ApplicationStatus::PendingReview]);
     JobApplication::factory()->for($this->user)->create(['status' => ApplicationStatus::Interview]);
 
     $text = app(DailyDigest::class)->build($this->user, ['replies' => 1, 'bounces' => 2, 'automatic' => 0], 4, null);

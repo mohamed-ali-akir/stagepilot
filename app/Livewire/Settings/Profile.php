@@ -8,6 +8,7 @@ use Flux\Flux;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -36,12 +37,16 @@ class Profile extends Component
     public function updateProfileInformation(): void
     {
         $user = Auth::user();
+        // one address, one account: « Prenom@Gmail.com » is the same mailbox as « prenom@gmail.com »
+        $this->email = Str::lower(trim($this->email));
 
         $validated = $this->validate($this->profileRules($user->id));
 
         $user->fill($validated);
 
-        $emailChanged = $user->isDirty('email');
+        // an address saved before it was put in lower case (« Prenom.Nom@Ecole.fr ») is the same mailbox once
+        // lowered: it is stored in lower case, but the verification and the app password stay
+        $emailChanged = Str::lower((string) $user->getOriginal('email')) !== $user->email;
         if ($emailChanged) {
             $user->email_verified_at = null;
             // a Gmail app password belongs to one Google account: the old one must not be used with the new address

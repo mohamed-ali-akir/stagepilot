@@ -12,10 +12,15 @@ use App\Models\SentEmail;
 use App\Models\User;
 use App\Services\Hooks\HookRules;
 use App\Services\Mail\Mailbox;
+use Illuminate\Bus\UniqueLock;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Sends applications and follow-ups from the student's Gmail, with every safeguard of the prototype:
@@ -116,12 +121,37 @@ class ApplicationSender
         $tasks = $this->dueTasks($user)->take($this->remainingQuota($user));
         [$min, $max] = config('stagepilot.pause_between_emails');
         $delay = 0;
+        $queued = 0;
         foreach ($tasks as $task) {
-            SendApplicationJob::dispatch($task['application']->id, $task['type'])->delay(now()->addSeconds($delay));
-            $delay += random_int($min, $max);
+            $job = (new SendApplicationJob($task['application']->id, $task['type']))->delay(now()->addSeconds($delay));
+            if ($this->queueOnce($job)) {
+                $queued++;
+                $delay += random_int($min, $max);
+            }
         }
 
-        return $tasks->count();
+        return $queued;
+    }
+
+    /**
+     * Queues the job unless the same email already waits in the queue (ShouldBeUnique). dispatch() skips such
+     * a job without telling: its uniqueness lock is taken here, as dispatch() would, to know whether it was queued.
+     */
+    private function queueOnce(SendApplicationJob $job): bool
+    {
+        $lock = new UniqueLock(app(CacheRepository::class));
+        if (! $lock->acquire($job)) {
+            return false;
+        }
+        try {
+            Bus::dispatch($job);
+        } catch (Throwable $e) {
+            $lock->release($job);
+
+            throw $e;
+        }
+
+        return true;
     }
 
     /**
@@ -130,6 +160,21 @@ class ApplicationSender
      * @return string|null error, or null if sent
      */
     public function send(JobApplication $application, SentEmailType $type): ?string
+    {
+        // two workers (or a job and a manual run) on the same application: only one checks and sends at a time
+        $lock = Cache::lock('send-application:'.$application->id, 120);
+        if (! $lock->get()) {
+            return 'envoi déjà en cours';
+        }
+        try {
+            // read again under the lock: the other sender may have just sent it
+            return $this->sendLocked($application->refresh(), $type);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function sendLocked(JobApplication $application, SentEmailType $type): ?string
     {
         $user = $application->user;
         $application->loadMissing('company');
@@ -164,6 +209,12 @@ class ApplicationSender
 
         $messageId = '<'.Str::uuid().'@'.Str::after($user->email, '@').'>';
         $cv = $user->profile->cv_path ? Storage::disk('local')->path($user->profile->cv_path) : null;
+        if ($cv !== null && ! is_file($cv)) {
+            // never an application without its CV: the student sends it again in the questionnaire
+            ActivityLog::record($user, 'send_failed', 'CV introuvable', $application);
+
+            return 'CV introuvable : renvoie-le dans le questionnaire';
+        }
         // a follow-up « Re: » answers our first email: same thread in the company's mailbox
         $inReplyTo = $type === SentEmailType::FollowUp
             ? $application->sentEmails()->where('type', SentEmailType::Application->value)->value('message_id')
@@ -171,7 +222,7 @@ class ApplicationSender
 
         try {
             $this->mailbox->send($user, $application->company->email, $email['subject'], $email['body'], $cv, $messageId, $inReplyTo);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $application->addNote('envoi refusé : '.mb_substr($e->getMessage(), 0, 120));
             $application->save();
             ActivityLog::record($user, 'send_failed', $e->getMessage(), $application);
