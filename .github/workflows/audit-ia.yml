@@ -8,7 +8,7 @@ name: audit-ia
 # - Inactive until the repository secret CLAUDE_CODE_OAUTH_TOKEN exists (created with `claude setup-token`):
 #   the "check" job then skips the review with a notice, and the workflow stays green.
 # - A plain shell step writes the PR's diff and commit list to files; the agent can ONLY read (Read, Grep, Glob):
-#   no shell, no git, no gh, no writing, no network, and not /proc (the tokens live in the process environment).
+#   no shell, no git, no gh, no writing, no network, and not /proc nor /sys (the tokens live in the process environment).
 #   Agent configuration brought by the PR (CLAUDE.md, AGENTS.md, .mcp.json, .claude/) is deleted before it starts.
 # - The agent answers a JSON validated by a strict schema. Plain shell steps check it (fail-closed), post or update
 #   ONE summary comment (the text only goes through environment variables and a jq program file), and fail the
@@ -90,6 +90,9 @@ jobs:
       - name: Review the diff
         id: review
         uses: anthropics/claude-code-action@55f40d5a5f8e26ab89392273c9ba4aa91db07a19 # v1.0.295
+        env:
+          # the agent's subprocesses do not inherit the job's secrets
+          CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # the job's own token (contents: read, pull-requests: write), so no OIDC exchange and no id-token
@@ -143,8 +146,9 @@ jobs:
             Ne publie rien toi-même : le workflow publie un seul commentaire à partir de ce JSON.
           claude_args: >-
             --max-turns 30
+            --permission-mode dontAsk
             --allowedTools "Read,Grep,Glob"
-            --disallowedTools "Bash,Edit,MultiEdit,Write,NotebookEdit,WebFetch,WebSearch,Task,Read(/proc/**)"
+            --disallowedTools "Bash,Edit,MultiEdit,Write,NotebookEdit,WebFetch,WebSearch,Task" "Read(//proc/**)" "Read(//sys/**)"
             --json-schema '{"type":"object","additionalProperties":false,"required":["findings","summary_markdown"],"properties":{"findings":{"type":"array","maxItems":40,"items":{"type":"object","additionalProperties":false,"required":["category","severity","file","line","title","fix","owasp_md"],"properties":{"category":{"type":"string","enum":["A01","A02","A03","A04","A05","A06","A07","A08","A09","A10","LLM01","LLM02","LLM05","LLM06","LLM10"]},"severity":{"type":"string","enum":["critique","elevee","moyenne","faible"]},"file":{"type":"string","maxLength":300},"line":{"type":"integer","minimum":0},"title":{"type":"string","maxLength":500},"fix":{"type":"string","maxLength":500},"owasp_md":{"type":"string","maxLength":40}}}},"summary_markdown":{"type":"string","maxLength":4000}}}'
 
       # Fail-closed: no result, or a result that does not have the expected shape, fails the job.
@@ -174,6 +178,11 @@ jobs:
           SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
+          # Never publish a comment that contains something that looks like a token (the text is not printed).
+          if grep -qE 'sk-ant-|ghp_|ghs_|gho_|github_pat_' <<<"$RESULT"; then
+            echo "::error::The review result contains something that looks like a token: nothing is published."
+            exit 1
+          fi
           marker='<!-- audit-ia -->'
           program="$RUNNER_TEMP/audit-ia-comment.jq"
           body="$RUNNER_TEMP/audit-ia.md"

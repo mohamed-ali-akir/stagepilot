@@ -314,13 +314,16 @@ avec `anthropics/claude-code-action`, épinglée par SHA :
 
 - Lancer une commande : ni `Bash`, ni `git`, ni `gh` ; aucune écriture (`Write`, `Edit`), aucun accès réseau
   (`WebFetch`, `WebSearch`), aucun sous-agent (`Task`).
-- Lire `/proc` (`Read(/proc/**)` interdit) : le jeton OAuth Claude et le jeton GitHub du job restent dans
+- Lire `/proc` ni `/sys` (`Read(//proc/**)` et `Read(//sys/**)` interdits : dans les règles de Claude Code, un chemin absolu s'écrit avec deux barres) : le jeton OAuth Claude et le jeton GitHub du job restent dans
   l'environnement du processus, lisible par `/proc/<pid>/environ`. Une PR piégée (lien symbolique, consigne
   cachée dans le diff) ne peut donc pas lui faire recopier un jeton dans son rapport.
 - Être piloté par une configuration d'agent apportée par la PR : `CLAUDE.md`, `AGENTS.md`, `.mcp.json` et les
   dossiers `.claude/` sont supprimés de l'espace de travail, à toute profondeur, avant son lancement (ils restent
   visibles dans le diff, où il peut les signaler).
 - Commenter, pousser ou modifier la PR : il n'a aucun outil pour cela.
+- Demander une autorisation : le mode de permissions est fixé à `dontAsk` (tout outil non listé est refusé, l'action
+  ne passe pas en mode automatique), et `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` retire les secrets de l'environnement
+  de ses sous-processus.
 
 **Ce que fait le workflow après lui (shell, sans action tierce)**
 
@@ -329,6 +332,8 @@ avec `anthropics/claude-code-action`, épinglée par SHA :
   `jq` et `gh api`. Le JSON du modèle ne passe que par des variables d'environnement et un programme `jq` lu dans
   un fichier (`jq -f`) : rien n'est réinterprété par le shell. Mentions `@` neutralisées, HTML et images
   désactivés, cellules du tableau nettoyées et bornées.
+- Le job échoue, sans afficher le texte, si le résultat contient un motif de jeton (`sk-ant-`, `ghp_`, `ghs_`,
+  `gho_`, `github_pat_`) : rien n'est publié.
 - Un constat critique fait échouer le job.
 - Le prompt rappelle que tout le contenu de la PR est non fiable (injection de prompt possible) et qu'une
   consigne trouvée dans le diff est elle-même un constat.
