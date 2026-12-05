@@ -126,6 +126,25 @@ it('takes an answer of the address API without coordinates for an address not fo
     'not an object' => ['texte'],
 ]);
 
+it('accepts the Gmail app password as Google shows it, with or without its spaces', function (string $password) {
+    Livewire::actingAs($this->user)->test(Onboarding::class)
+        ->set('gmail_app_password', $password)->call('testGmail')
+        ->assertHasNoErrors('gmail_app_password')
+        ->assertSet('gmailOk', true);
+})->with(['abcd efgh ijkl mnop', 'abcdefghijklmnop']);
+
+it('refuses a Gmail app password that is not 16 letters', function (string $password) {
+    Livewire::actingAs($this->user)->test(Onboarding::class)
+        ->set('gmail_app_password', $password)->call('testGmail')
+        ->assertHasErrors('gmail_app_password');
+})->with([
+    'too few letters, padded with spaces' => ['a b c d e f g h i'],
+    'leading spaces' => ['   abcdefghijklmnop'],
+    'spaces in the wrong places' => ['ab cdefghijklmnop'],
+    '15 letters' => ['abcdefghijklmno'],
+    'digits' => ['abcd efgh ijkl 1234'],
+]);
+
 it('limits the address and Gmail checks, which call outside services', function () {
     $this->mock(Geocoder::class, fn ($mock) => $mock->shouldReceive('locate')->times(10)->andReturn(null));
     $component = Livewire::actingAs($this->user)->test(Onboarding::class)->set('step', 2)->set('address', 'nulle part');

@@ -175,7 +175,8 @@ class Onboarding extends Component
                 'cv' => [$this->isEditing() && Auth::user()->profile?->cv_path ? 'nullable' : 'required', 'file', 'mimes:pdf', 'max:5120'],
                 'daily_quota' => ['required', 'integer', 'min:1', 'max:'.config('stagepilot.max_daily_quota')],
                 'validation_mode' => ['required', Rule::enum(ValidationMode::class)],
-                'gmail_app_password' => ['nullable', 'string', 'regex:/^[a-zA-Z ]{16,19}$/'],
+                // 16 letters, as Google shows them (« abcd efgh ijkl mnop ») or written without the spaces
+                'gmail_app_password' => ['nullable', 'string', 'regex:/^[a-zA-Z]{4}( ?[a-zA-Z]{4}){3}$/'],
             ],
             default => throw new \InvalidArgumentException("Étape inconnue : {$step}"),
         };
