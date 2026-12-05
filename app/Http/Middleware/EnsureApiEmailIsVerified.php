@@ -3,7 +3,6 @@
 namespace App\Http\Middleware;
 
 use Closure;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -16,8 +15,7 @@ class EnsureApiEmailIsVerified
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $user = $request->user();
-        if (! $user || ($user instanceof MustVerifyEmail && ! $user->hasVerifiedEmail())) {
+        if (! $request->user()?->hasVerifiedEmail()) {
             abort(403, 'Your email address is not verified.');
         }
 
