@@ -8,9 +8,10 @@ use Illuminate\Support\Facades\Route;
 /*
  * REST API, version 1 (documented in docs/API.md).
  * Authentication with Laravel Sanctum: the session cookie (Vue module inside the app) or a personal token
- * ("Authorization: Bearer ..."). Limited to 60 requests a minute (HTTP 429 beyond).
+ * ("Authorization: Bearer ..."). Same rule as the web pages: the email address must be verified (HTTP 403).
+ * Limited to 60 requests a minute (HTTP 429 beyond).
  */
-Route::prefix('v1')->name('api.v1.')->middleware(['auth:sanctum', 'throttle:api'])->group(function () {
+Route::prefix('v1')->name('api.v1.')->middleware(['auth:sanctum', 'verified', 'throttle:api'])->group(function () {
     // reading needs the "read" right of the token (the session cookie of the Vue module always has it)
     Route::middleware('abilities:read')->group(function () {
         Route::get('applications', [ApplicationController::class, 'index'])->name('applications.index');

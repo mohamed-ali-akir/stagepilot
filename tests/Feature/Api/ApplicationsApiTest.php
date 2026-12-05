@@ -22,6 +22,16 @@ describe('authentication', function () {
         ['PATCH', '/api/v1/applications/1/status'],
     ]);
 
+    it('refuses an account whose email is not verified, as the web pages do', function () {
+        $this->student->forceFill(['email_verified_at' => null])->save();
+        $token = $this->student->createToken('test')->plainTextToken;
+
+        $this->withToken($token)->getJson('/api/v1/applications')->assertForbidden();
+        $this->withToken($token)->getJson('/api/v1/stats')->assertForbidden();
+        $this->withToken($token)->patchJson("/api/v1/applications/{$this->mine[0]->id}/status", ['status' => 'interview'])->assertForbidden();
+        expect($this->mine[0]->refresh()->status)->toBe(ApplicationStatus::Sent);
+    });
+
     it('accepts a personal token (Authorization: Bearer)', function () {
         $token = $this->student->createToken('test')->plainTextToken;
 
