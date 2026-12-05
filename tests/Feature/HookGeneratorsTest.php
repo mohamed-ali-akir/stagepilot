@@ -3,6 +3,7 @@
 use App\Enums\ApplicationStatus;
 use App\Models\Company;
 use App\Models\JobApplication;
+use App\Models\User;
 use App\Services\ApplicationPreparer;
 use App\Services\Hooks\GroqHookGenerator;
 use App\Services\Hooks\HookGenerator;
@@ -12,6 +13,7 @@ use App\Services\Hooks\HookVerifier;
 use App\Services\Hooks\MistralHookGenerator;
 use App\Services\Hooks\OllamaHookGenerator;
 use App\Services\Hooks\TemplateHookGenerator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 
@@ -21,6 +23,18 @@ $site = "=== URL : https://acme.test/ ===\nBienvenue chez Acme. Nous créons des
 beforeEach(function () {
     $this->user = student();
     $this->company = Company::factory()->create(['name' => 'Acme', 'website' => 'https://acme.test/']);
+});
+
+it('reads the student\'s profile once for all the companies of the day', function () {
+    $user = User::find($this->user->id);
+    $first = HookPrompt::system($user);
+
+    DB::enableQueryLog();
+    $again = HookPrompt::system($user);
+
+    expect(DB::getQueryLog())->toBe([])
+        ->and($again)->toBe($first)
+        ->and($first)->toContain($this->user->profile->school);
 });
 
 describe('template generator (free, no AI)', function () use ($site) {
