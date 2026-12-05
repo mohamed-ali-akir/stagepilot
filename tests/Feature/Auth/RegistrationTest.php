@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Actions\Fortify\CreateNewUser;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Fortify\Features;
@@ -50,6 +51,19 @@ class RegistrationTest extends TestCase
         ])->assertSessionHasNoErrors();
 
         $this->assertSame('prenom.nom@ecole.fr', auth()->user()->email);
+    }
+
+    public function test_the_registration_action_stores_the_address_in_lower_case_even_when_called_directly(): void
+    {
+        // Fortify lowers the address of the sign-up form (lowercase_usernames): the action must not count on it
+        $user = app(CreateNewUser::class)->create([
+            'name' => 'Prénom Nom',
+            'email' => ' Prenom.Nom@Ecole.fr ',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ]);
+
+        $this->assertSame('prenom.nom@ecole.fr', $user->email);
     }
 
     public function test_an_address_already_taken_with_other_capitals_is_refused_at_registration(): void
