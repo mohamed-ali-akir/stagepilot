@@ -69,6 +69,24 @@ it('dumps MariaDB without putting the password on the command line', function ()
         ->and(gzdecode(File::get($files[0])))->toStartWith('-- MariaDB dump');
 });
 
+it('keeps the dump and fails when the archive cannot be written whole (disk full)', function () {
+    $this->travelTo(now()->setTime(3, 0));
+    fakeDump('-- MariaDB dump');
+    config(['database.connections.backup_test' => [
+        'driver' => 'mariadb', 'host' => 'h', 'port' => 3306, 'database' => 'd', 'username' => 'u', 'password' => 'p',
+    ]]);
+    // the archive lands on /dev/full: every write to it fails with "no space left on device"
+    $base = $this->backups.'/stagepilot-'.now()->format('Y-m-d-Hi');
+    File::ensureDirectoryExists($this->backups);
+    symlink('/dev/full', $base.'.sql.gz');
+
+    $this->artisan('stagepilot:backup', ['--connection' => 'backup_test'])
+        ->expectsOutputToContain('La compression a échoué')
+        ->assertFailed();
+    expect(File::get($base.'.sql'))->toBe('-- MariaDB dump')
+        ->and(is_link($base.'.sql.gz'))->toBeFalse();
+})->skip(! is_writable('/dev/full'), '/dev/full is a Linux device');
+
 it('fails loudly when the dump fails', function () {
     Process::fake(['*' => Process::result(errorOutput: 'Access denied', exitCode: 2)]);
     config(['database.connections.backup_test' => [
