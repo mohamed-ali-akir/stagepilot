@@ -21,6 +21,13 @@ it('puts the addresses saved with capitals in lower case, and keeps their verifi
 });
 
 it('stops with a clear message and changes nothing when two accounts only differ by their capitals', function () {
+    if (in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+        $this->markTestSkipped(
+            'MySQL/MariaDB compare the addresses without case (default collation): the unique index on users.email '
+            .'already forbids two accounts that only differ by their capitals, so this case cannot exist there.'
+        );
+    }
+
     $first = User::factory()->create(['email' => 'meme@example.com']);
     $second = User::factory()->create(['email' => 'Meme@Example.com']);
     $other = User::factory()->create(['email' => 'Autre@Example.com']);
