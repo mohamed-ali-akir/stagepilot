@@ -46,14 +46,14 @@ serveur alwaysdata, le dépôt `stage-bts` (prototype Python).
 ### J1 — Socle et outillage ✅
 
 - Livrable : commande unique de vérification, Stop hook, hook de formatage, permissions, agent relecteur,
-  règles ciblées, CLAUDE.md, SPEC.md, APPRENDRE.md.
+  règles ciblées, SPEC.md, APPRENDRE.md.
 - Critères vérifiables : le Stop hook sort avec 2 quand un test échoue et avec 0 sur un arbre propre ; le hook
   de formatage reformate un fichier PHP mal indenté.
 - Commande de vérification : `composer test` (`p84 composer test` dans le conteneur cloud).
 - Dépend de : —
 - Effort conseillé : medium
-- Preuve : `.claude/hooks/check.sh` → code 2 avec 4 tests rouges (`Tests: 4 failed, 1 skipped, 350 passed`),
-  code 0 sur un arbre propre ; `.claude/hooks/format.sh` a reformaté un fichier d'essai.
+- Preuve : le script du Stop hook → code 2 avec 4 tests rouges (`Tests: 4 failed, 1 skipped, 350 passed`),
+  code 0 sur un arbre propre ; le hook de formatage a reformaté un fichier d'essai.
 
 ### J2 — Cartographie et audit OWASP Top 10 ✅ (analyse) — rédaction dans J5
 
@@ -145,8 +145,7 @@ serveur alwaysdata, le dépôt `stage-bts` (prototype Python).
 - **Commande de vérification : `composer test`, déjà présente.** Elle enchaîne Pint, PHPStan et Pest ; ajouter
   un alias `composer check` n'apportait rien à une Pull Request de sécurité. Le build Vite n'en fait pas
   partie : il télécharge une police sur fonts.bunny.net, bloqué dans le conteneur cloud ; la CI le lance.
-- **`.claude/` et `CLAUDE.md` restent locaux.** Le `.gitignore` du dépôt (squelette Laravel) les ignore ; ils
-  ne sont pas forcés dans git. SPEC.md et APPRENDRE.md sont suivis, dans des commits séparés, pour pouvoir être
+- **L'outillage local reste hors du dépôt.** Le `.gitignore` l'ignore (section « Outillage local »). SPEC.md et APPRENDRE.md sont suivis, dans des commits séparés, pour pouvoir être
   retirés de la Pull Request avant fusion.
 - **CSP : `'unsafe-eval'` et styles en ligne conservés.** Alpine (dans Livewire et Flux) évalue les attributs
   `x-data` ; sa version stricte n'accepte pas les expressions des vues (passkeys). La politique bloque quand même

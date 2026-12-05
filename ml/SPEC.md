@@ -71,7 +71,7 @@ Statut : `[x]` terminé et vérifié, `[ ]` à faire. Contrat d'API figé dès m
 `GET /health` → `{"status": "ok", "model_version": "..."}`.
 
 ### [x] J1 — Socle et outillage
-- Livrable : `ml/` (pyproject, paquet `stagepilot_ml`, ruff, mypy, pytest, `Makefile`), `.gitignore` des données, `ml/CLAUDE.md`, workflow `.github/workflows/ml.yml` ; outillage Claude (`composer check`, Stop hook, hook de formatage, permissions, agent `reviewer`, règles ciblées).
+- Livrable : `ml/` (pyproject, paquet `stagepilot_ml`, ruff, mypy, pytest, `Makefile`), `.gitignore` des données, workflow `.github/workflows/ml.yml` ; outillage local (`composer check`, Stop hook, hook de formatage, permissions, agent `reviewer`, règles ciblées).
 - Critères vérifiables : un test Python passe ; `raw/`, `anonymized/`, `models/` ignorés (test) ; le Stop hook bloque un test cassé.
 - Commande de vérification : `composer check`
 - Dépend de : —
@@ -210,4 +210,4 @@ Points bloqués, avec les options :
 - **Bounces exclus** du classement ; `auto_reply` gardé comme filet de sécurité derrière les règles d'en-têtes.
 - **Modèle servi : la baseline**, sauf si CamemBERT apporte un gain net (à décider en J5) : CamemBERT ne tient pas dans l'offre gratuite d'alwaysdata.
 - **Branche** `ml/classification-reponses` comme demandé.
-- `SPEC.md` et `CLAUDE.md` dans `ml/` : le `CLAUDE.md` racine est ignoré par Git (généré par Laravel Boost).
+- `SPEC.md` dans `ml/` ; les fichiers d'outillage local sont ignorés par Git.

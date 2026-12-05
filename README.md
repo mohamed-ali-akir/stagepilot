@@ -242,4 +242,4 @@ composer types:check    # analyse statique (PHPStan / Larastan, niveau 7)
 
 ---
 
-Projet réalisé avec un développement assisté par IA : le code est généré par Claude Code ; l'étudiant a défini le besoin, pris les décisions et validé chaque étape.
+Projet réalisé avec un développement assisté par IA : l'étudiant a défini le besoin, pris les décisions et validé chaque étape.
