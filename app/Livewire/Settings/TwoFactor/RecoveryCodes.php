@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Settings\TwoFactor;
 
+use App\Concerns\BlocksDemoAccount;
 use Exception;
 use Laravel\Fortify\Actions\GenerateNewRecoveryCodes;
 use Livewire\Attributes\Locked;
@@ -9,6 +10,8 @@ use Livewire\Component;
 
 class RecoveryCodes extends Component
 {
+    use BlocksDemoAccount;
+
     /** @var list<string> */
     #[Locked]
     public array $recoveryCodes = [];

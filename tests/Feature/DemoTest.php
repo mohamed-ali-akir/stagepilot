@@ -4,6 +4,10 @@ use App\Enums\ApplicationStatus;
 use App\Enums\SentEmailType;
 use App\Livewire\Dashboard;
 use App\Livewire\Onboarding;
+use App\Livewire\Settings\DeleteUserForm;
+use App\Livewire\Settings\Profile;
+use App\Livewire\Settings\Security;
+use App\Livewire\Settings\TwoFactor\RecoveryCodes;
 use App\Models\Company;
 use App\Models\JobApplication;
 use App\Models\User;
@@ -11,6 +15,7 @@ use App\Services\ApplicationSender;
 use App\Services\DemoAccount;
 use App\Services\Mail\GmailMailbox;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 
@@ -133,6 +138,36 @@ describe('the shared demo account cannot be taken over', function () {
         $this->actingAs($this->demo)->get(route($route))->assertRedirect(route('dashboard'));
     })->with(['profile.edit', 'security.edit']);
 
+    it('cannot use the account settings components either', function (string $component) {
+        Livewire::actingAs($this->demo)->test($component)->assertForbidden();
+    })->with([Profile::class, Security::class, DeleteUserForm::class, RecoveryCodes::class]);
+
+    it('cannot change its email with a settings component replayed from another account', function () {
+        Notification::fake();
+        // the component is loaded by a real student (allowed), then replayed to /livewire/update while logged into
+        // the demo, as a browser would send it: the new email and the click on « save » in one request
+        $snapshot = Livewire::actingAs(student())->test(Profile::class)->snapshot;
+
+        $this->actingAs($this->demo)
+            ->postJson(app('livewire')->getUpdateUri(), replayEmailChange($snapshot), ['X-Livewire' => 'true'])
+            ->assertForbidden();
+
+        expect($this->demo->fresh()->email)->toBe(DemoAccount::EMAIL)
+            ->and($this->demo->fresh()->email_verified_at)->not->toBeNull();
+        Notification::assertNothingSent();
+    });
+
+    it('lets the same replayed request through for the student it belongs to (the refusal comes from the demo)', function () {
+        $student = student();
+        $snapshot = Livewire::actingAs($student)->test(Profile::class)->snapshot;
+
+        $this->actingAs($student)
+            ->postJson(app('livewire')->getUpdateUri(), replayEmailChange($snapshot), ['X-Livewire' => 'true'])
+            ->assertOk();
+
+        expect($student->fresh()->email)->toBe('victime@example.com');
+    });
+
     it('can look at the questionnaire but never save it (nor a Gmail password)', function () {
         Livewire::actingAs($this->demo)->test(Onboarding::class)
             ->set('gmail_app_password', 'abcd efgh ijkl mnop')
@@ -141,3 +176,18 @@ describe('the shared demo account cannot be taken over', function () {
         expect($this->demo->fresh()->gmail_app_password)->toBeNull();
     });
 });
+
+/**
+ * Body of a /livewire/update request: the new email and the click on « save », sent with a snapshot of Profile.
+ *
+ * @param  array<string, mixed>  $snapshot
+ * @return array{components: list<array{snapshot: string, updates: array<string, string>, calls: list<array{method: string, params: list<mixed>, path: string}>}>}
+ */
+function replayEmailChange(array $snapshot): array
+{
+    return ['components' => [[
+        'snapshot' => (string) json_encode($snapshot),
+        'updates' => ['email' => 'victime@example.com'],
+        'calls' => [['method' => 'updateProfileInformation', 'params' => [], 'path' => '']],
+    ]]];
+}

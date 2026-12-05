@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Settings;
 
+use App\Concerns\BlocksDemoAccount;
 use App\Concerns\PasswordValidationRules;
 use App\Livewire\Actions\Logout;
 use Illuminate\Support\Facades\Auth;
@@ -9,7 +10,7 @@ use Livewire\Component;
 
 class DeleteUserForm extends Component
 {
-    use PasswordValidationRules;
+    use BlocksDemoAccount, PasswordValidationRules;
 
     public string $password = '';
 
