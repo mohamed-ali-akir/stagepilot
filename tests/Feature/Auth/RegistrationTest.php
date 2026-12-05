@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Fortify\Features;
 use Tests\TestCase;
@@ -37,6 +38,32 @@ class RegistrationTest extends TestCase
             ->assertRedirect(route('dashboard', absolute: false));
 
         $this->assertAuthenticated();
+    }
+
+    public function test_the_email_address_is_stored_in_lower_case_at_registration(): void
+    {
+        $this->post(route('register.store'), [
+            'name' => 'Prénom Nom',
+            'email' => ' Prenom.Nom@Ecole.fr ',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('prenom.nom@ecole.fr', auth()->user()->email);
+    }
+
+    public function test_an_address_already_taken_with_other_capitals_is_refused_at_registration(): void
+    {
+        User::factory()->create(['email' => 'deja.pris@example.com']);
+
+        $this->post(route('register.store'), [
+            'name' => 'Autre',
+            'email' => 'Deja.Pris@Example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ])->assertSessionHasErrors('email');
+
+        $this->assertGuest();
     }
 
     public function test_only_invited_emails_can_register_when_a_list_is_set(): void

@@ -43,7 +43,9 @@ class Profile extends Component
 
         $user->fill($validated);
 
-        $emailChanged = $user->isDirty('email');
+        // an address saved before it was put in lower case (« Prenom.Nom@Ecole.fr ») is the same mailbox once
+        // lowered: it is stored in lower case, but the verification and the app password stay
+        $emailChanged = Str::lower((string) $user->getOriginal('email')) !== $user->email;
         if ($emailChanged) {
             $user->email_verified_at = null;
             // a Gmail app password belongs to one Google account: the old one must not be used with the new address
