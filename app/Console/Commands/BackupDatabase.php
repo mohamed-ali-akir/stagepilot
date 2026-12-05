@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\GzipArchive;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -53,6 +54,7 @@ class BackupDatabase extends Command
         }
 
         $file = $this->compress($dumpFile);
+        $this->deleteOlderDumps($folder, $dumpFile);
         if ($file === null) {
             $this->error("La compression a échoué (disque plein ?) : la copie non compressée est gardée ($dumpFile).");
 
@@ -86,9 +88,8 @@ class BackupDatabase extends Command
         $written = gzclose($out) && $written;
 
         // the end of the archive is written when it is closed, and a failure there is not always reported:
-        // the archive is read back before the original is deleted
-        $size = (int) filesize($path);
-        if (! $written || $this->uncompressedSize($archive, $size) !== $size) {
+        // the whole archive is read back (content, CRC-32 and length) before the original is deleted
+        if (! $written || ! GzipArchive::isWhole($archive, (int) filesize($path))) {
             File::delete($archive);
 
             return null;
@@ -98,24 +99,14 @@ class BackupDatabase extends Command
         return $archive;
     }
 
-    /** Size of the archive once decompressed, read 1 MB at a time; stops as soon as it goes beyond $expected. */
-    private function uncompressedSize(string $archive, int $expected): int
+    /**
+     * A dump is only kept when its compression failed. Failing night after night must not fill the disk with
+     * them: only the latest one ($latest) is kept, and none once an archive is whole again.
+     */
+    private function deleteOlderDumps(string $folder, string $latest): void
     {
-        $in = gzopen($archive, 'rb');
-        if ($in === false) {
-            return -1;
-        }
-        $size = 0;
-        while ($size <= $expected && ! gzeof($in)) {
-            $chunk = gzread($in, self::CHUNK);
-            if ($chunk === false || $chunk === '') {
-                break;
-            }
-            $size += strlen($chunk);
-        }
-        gzclose($in);
-
-        return $size;
+        $dumps = [...File::glob($folder.'/stagepilot-[0-9]*.sql'), ...File::glob($folder.'/stagepilot-[0-9]*.sqlite')];
+        File::delete(array_values(array_filter($dumps, fn (string $dump) => $dump !== $latest)));
     }
 
     /** Deletes the oldest backups beyond $keep. Returns how many were deleted. */
