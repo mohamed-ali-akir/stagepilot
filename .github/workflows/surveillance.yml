@@ -1,0 +1,31 @@
+name: surveillance
+
+# Checks every hour that the public demo answers. No secret, no checkout, nothing is written anywhere:
+# a failure only turns this workflow red (and the badge in the README with it).
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: surveillance
+  cancel-in-progress: true
+
+jobs:
+  demo:
+    name: Check the online demo
+    # a scheduled run is skipped on forks: they have no demo to watch
+    if: github.repository == 'mohamed-ali-akir/stagepilot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      DEMO_URL: https://akir.alwaysdata.net
+
+    steps:
+      - name: Health check (/up)
+        run: curl --fail --silent --show-error --location --max-redirs 3 --connect-timeout 10 --max-time 30 --retry 2 --retry-delay 5 --output /dev/null "$DEMO_URL/up"
+
+      - name: Home page
+        run: curl --fail --silent --show-error --location --max-redirs 3 --connect-timeout 10 --max-time 30 --retry 2 --retry-delay 5 --output /dev/null "$DEMO_URL/"
