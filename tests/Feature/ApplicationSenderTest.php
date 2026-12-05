@@ -48,8 +48,9 @@ it('queues the same email once while it waits in the queue', function () {
     Queue::fake();
     readyApplications($this->user, 2);
 
-    app(ApplicationSender::class)->scheduleToday($this->user);
-    app(ApplicationSender::class)->scheduleToday($this->user);
+    expect(app(ApplicationSender::class)->scheduleToday($this->user))->toBe(2)
+        // already waiting in the queue: nothing queued again, and the count says so
+        ->and(app(ApplicationSender::class)->scheduleToday($this->user))->toBe(0);
 
     Queue::assertPushed(SendApplicationJob::class, 2);
 });

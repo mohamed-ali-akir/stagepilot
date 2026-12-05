@@ -12,11 +12,15 @@ use App\Models\SentEmail;
 use App\Models\User;
 use App\Services\Hooks\HookRules;
 use App\Services\Mail\Mailbox;
+use Illuminate\Bus\UniqueLock;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Sends applications and follow-ups from the student's Gmail, with every safeguard of the prototype:
@@ -117,12 +121,37 @@ class ApplicationSender
         $tasks = $this->dueTasks($user)->take($this->remainingQuota($user));
         [$min, $max] = config('stagepilot.pause_between_emails');
         $delay = 0;
+        $queued = 0;
         foreach ($tasks as $task) {
-            SendApplicationJob::dispatch($task['application']->id, $task['type'])->delay(now()->addSeconds($delay));
-            $delay += random_int($min, $max);
+            $job = (new SendApplicationJob($task['application']->id, $task['type']))->delay(now()->addSeconds($delay));
+            if ($this->queueOnce($job)) {
+                $queued++;
+                $delay += random_int($min, $max);
+            }
         }
 
-        return $tasks->count();
+        return $queued;
+    }
+
+    /**
+     * Queues the job unless the same email already waits in the queue (ShouldBeUnique). dispatch() skips such
+     * a job without telling: its uniqueness lock is taken here, as dispatch() would, to know whether it was queued.
+     */
+    private function queueOnce(SendApplicationJob $job): bool
+    {
+        $lock = new UniqueLock(app(CacheRepository::class));
+        if (! $lock->acquire($job)) {
+            return false;
+        }
+        try {
+            Bus::dispatch($job);
+        } catch (Throwable $e) {
+            $lock->release($job);
+
+            throw $e;
+        }
+
+        return true;
     }
 
     /**
@@ -193,7 +222,7 @@ class ApplicationSender
 
         try {
             $this->mailbox->send($user, $application->company->email, $email['subject'], $email['body'], $cv, $messageId, $inReplyTo);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $application->addNote('envoi refusé : '.mb_substr($e->getMessage(), 0, 120));
             $application->save();
             ActivityLog::record($user, 'send_failed', $e->getMessage(), $application);
