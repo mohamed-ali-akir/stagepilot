@@ -1,9 +1,0 @@
-.env
-vendor/
-node_modules/
-public/build/
-ml/.venv/
-ml/data/raw/
-ml/data/anonymized/
-ml/data/labels/
-ml/models/
