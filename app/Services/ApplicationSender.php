@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\Hooks\HookRules;
 use App\Services\Mail\Mailbox;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -130,6 +131,21 @@ class ApplicationSender
      * @return string|null error, or null if sent
      */
     public function send(JobApplication $application, SentEmailType $type): ?string
+    {
+        // two workers (or a job and a manual run) on the same application: only one checks and sends at a time
+        $lock = Cache::lock('send-application:'.$application->id, 120);
+        if (! $lock->get()) {
+            return 'envoi déjà en cours';
+        }
+        try {
+            // read again under the lock: the other sender may have just sent it
+            return $this->sendLocked($application->refresh(), $type);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function sendLocked(JobApplication $application, SentEmailType $type): ?string
     {
         $user = $application->user;
         $application->loadMissing('company');

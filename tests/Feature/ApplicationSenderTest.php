@@ -2,13 +2,16 @@
 
 use App\Enums\ApplicationStatus;
 use App\Enums\SentEmailType;
+use App\Jobs\SendApplicationJob;
 use App\Models\Company;
 use App\Models\JobApplication;
 use App\Models\SentEmail;
 use App\Services\ApplicationSender;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
     onAWeekday();
@@ -38,6 +41,38 @@ it('never sends the same application twice', function () {
     app(ApplicationSender::class)->scheduleToday($this->user);
 
     expect($this->mailbox->recipients())->toHaveCount(2);
+});
+
+it('queues the same email once while it waits in the queue', function () {
+    Queue::fake();
+    readyApplications($this->user, 2);
+
+    app(ApplicationSender::class)->scheduleToday($this->user);
+    app(ApplicationSender::class)->scheduleToday($this->user);
+
+    Queue::assertPushed(SendApplicationJob::class, 2);
+});
+
+it('sends nothing while another sender holds the same application', function () {
+    $application = readyApplications($this->user, 1)->first();
+    $other = Cache::lock('send-application:'.$application->id, 120);
+    $other->get();
+
+    expect(app(ApplicationSender::class)->send($application, SentEmailType::Application))->toBe('envoi déjà en cours')
+        ->and($this->mailbox->sent)->toBe([])
+        ->and($application->refresh()->status)->toBe(ApplicationStatus::Ready);
+
+    $other->release();
+    expect(app(ApplicationSender::class)->send($application, SentEmailType::Application))->toBeNull();
+});
+
+it('does not send again an application sent by another worker since it was read', function () {
+    $application = readyApplications($this->user, 1)->first();
+    $stale = JobApplication::find($application->id);
+    app(ApplicationSender::class)->send($application, SentEmailType::Application);
+
+    expect(app(ApplicationSender::class)->send($stale, SentEmailType::Application))->not->toBeNull()
+        ->and($this->mailbox->recipients())->toHaveCount(1);
 });
 
 it('writes the hook, the CV and a unique Message-ID in each email', function () {
