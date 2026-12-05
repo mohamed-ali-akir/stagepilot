@@ -14,7 +14,7 @@ use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
 
 /**
- * Points checked by the security audit and found sound (docs/SECURITY_AUDIT.md, « Points vérifiés »).
+ * Points checked by the security audit and found sound (docs/OWASP.md, « Points vérifiés »).
  * These tests passed before the audit: they are here so that the defences cannot disappear unnoticed.
  */
 beforeEach(function () {
