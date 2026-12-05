@@ -144,17 +144,28 @@ describe('the shared demo account cannot be taken over', function () {
 
     it('cannot change its email with a settings component replayed from another account', function () {
         Notification::fake();
-        // the component is loaded by a real student (allowed), then the clicks are sent while logged into the demo
-        $component = Livewire::actingAs(student())->test(Profile::class);
-        $this->actingAs($this->demo);
+        // the component is loaded by a real student (allowed), then replayed to /livewire/update while logged into
+        // the demo, as a browser would send it: the new email and the click on « save » in one request
+        $snapshot = Livewire::actingAs(student())->test(Profile::class)->snapshot;
 
-        $component->set('email', 'victime@example.com')
-            ->call('updateProfileInformation')
+        $this->actingAs($this->demo)
+            ->postJson(app('livewire')->getUpdateUri(), replayEmailChange($snapshot), ['X-Livewire' => 'true'])
             ->assertForbidden();
 
         expect($this->demo->fresh()->email)->toBe(DemoAccount::EMAIL)
             ->and($this->demo->fresh()->email_verified_at)->not->toBeNull();
         Notification::assertNothingSent();
+    });
+
+    it('lets the same replayed request through for the student it belongs to (the refusal comes from the demo)', function () {
+        $student = student();
+        $snapshot = Livewire::actingAs($student)->test(Profile::class)->snapshot;
+
+        $this->actingAs($student)
+            ->postJson(app('livewire')->getUpdateUri(), replayEmailChange($snapshot), ['X-Livewire' => 'true'])
+            ->assertOk();
+
+        expect($student->fresh()->email)->toBe('victime@example.com');
     });
 
     it('can look at the questionnaire but never save it (nor a Gmail password)', function () {
@@ -165,3 +176,18 @@ describe('the shared demo account cannot be taken over', function () {
         expect($this->demo->fresh()->gmail_app_password)->toBeNull();
     });
 });
+
+/**
+ * Body of a /livewire/update request: the new email and the click on « save », sent with a snapshot of Profile.
+ *
+ * @param  array<string, mixed>  $snapshot
+ * @return array{components: list<array{snapshot: string, updates: array<string, string>, calls: list<array{method: string, params: list<mixed>, path: string}>}>}
+ */
+function replayEmailChange(array $snapshot): array
+{
+    return ['components' => [[
+        'snapshot' => (string) json_encode($snapshot),
+        'updates' => ['email' => 'victime@example.com'],
+        'calls' => [['method' => 'updateProfileInformation', 'params' => [], 'path' => '']],
+    ]]];
+}
