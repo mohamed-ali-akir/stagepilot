@@ -37,6 +37,25 @@ L'étudiant remplit un questionnaire (formation, dates de stage, adresse, expér
 
 ![Liste des candidatures de la démo, avec leur statut](docs/captures/stagepilot-candidatures.png)
 
+## Résultats réels : ma propre recherche de stage
+
+Avant StagePilot, j'ai mené ma recherche de stage de 2e année avec des scripts Python (dépôt privé
+`stage-bts`, archivé) qui faisaient déjà ce que StagePilot propose : prospection, candidatures
+personnalisées envoyées depuis Gmail, relances, tri des réponses et résumé quotidien.
+Bilan compté dans ma boîte mail, campagne du 9 au 23 octobre 2026 :
+
+| Mesure | Valeur |
+|---|---|
+| Candidatures envoyées | 263 (environ 260 organismes) |
+| Relances | 67 |
+| Messages non remis | 8 |
+| Réponses écrites par une personne | 69 (environ 26 %), dont environ 59 refus |
+| Réponses positives | 3 : un accord de stage écrit, deux propositions d'échange |
+| Issue | **stage obtenu** (du 4 janvier au 12 février 2027) dans une entreprise contactée par les scripts ; envois arrêtés automatiquement le 26/10 |
+
+Ce que cette campagne m'a appris se retrouve dans StagePilot : chaque candidature est validée
+avant envoi, et les réponses sont classées automatiquement.
+
 ## Architecture
 
 ```mermaid
