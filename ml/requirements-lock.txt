@@ -35,7 +35,7 @@ debugpy==1.8.22           # via ipykernel
 defusedxml==0.7.1         # via nbconvert
 et-xmlfile==2.0.0         # via openpyxl
 executing==2.3.0          # via stack-data
-fastapi==0.165.0          # via -c service/requirements.txt, stagepilot-ml (pyproject.toml)
+fastapi==0.165.1          # via -c service/requirements.txt, stagepilot-ml (pyproject.toml)
 fastjsonschema==2.22.3    # via nbformat
 fonttools==4.69.1         # via matplotlib
 fqdn==1.6.0               # via jsonschema
