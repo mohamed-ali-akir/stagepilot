@@ -35,7 +35,7 @@ debugpy==1.8.22           # via ipykernel
 defusedxml==0.7.1         # via nbconvert
 et-xmlfile==2.0.0         # via openpyxl
 executing==2.3.0          # via stack-data
-fastapi==0.165.0          # via -c service/requirements.txt, stagepilot-ml (pyproject.toml)
+fastapi==0.165.1          # via -c service/requirements.txt, stagepilot-ml (pyproject.toml)
 fastjsonschema==2.22.3    # via nbformat
 fonttools==4.69.1         # via matplotlib
 fqdn==1.6.0               # via jsonschema
@@ -138,7 +138,7 @@ soupsieve==4.1.4          # via beautifulsoup4
 spacy==3.8.18             # via stagepilot-ml (pyproject.toml)
 spacy-legacy==3.0.12      # via spacy
 spacy-loggers==1.0.5      # via spacy
-srsly==2.5.6              # via spacy, thinc, weasel
+srsly==3.0.1              # via spacy, thinc, weasel
 stack-data==0.6.3         # via ipython
 starlette==1.10.0         # via fastapi, -c service/requirements.txt
 terminado==0.18.1         # via jupyter-server, jupyter-server-terminals
