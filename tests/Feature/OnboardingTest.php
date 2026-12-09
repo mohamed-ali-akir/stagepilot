@@ -25,10 +25,10 @@ beforeEach(function () {
     $this->user = User::factory()->create();
 });
 
-function fillQuestionnaire($component)
+function fillQuestionnaire($component, string $program = 'BTS SIO option SLAM')
 {
     return $component
-        ->set('program_id', Program::where('name', 'BTS SIO option SLAM')->value('id'))
+        ->set('program_id', Program::where('name', $program)->value('id'))
         ->set('school', 'Lycée Mathias')
         ->set('internship_start', '2027-01-04')
         ->set('internship_end', '2027-02-12')
@@ -63,6 +63,15 @@ it('creates the profile with sending paused', function () {
         ->and($user->skills->pluck('name')->all())->toBe(['Laravel'])
         ->and($user->gmail_app_password)->toBe('abcdefghijklmnop');
     Storage::disk('local')->assertExists($user->profile->cv_path);
+});
+
+it('creates the profile of a SISR student with the SISR option', function () {
+    fillQuestionnaire(Livewire::actingAs($this->user)->test(Onboarding::class), 'BTS SIO option SISR')
+        ->call('save')
+        ->assertHasNoErrors()
+        ->assertRedirect(route('dashboard'));
+
+    expect($this->user->fresh('profile.program')->profile->program->name)->toBe('BTS SIO option SISR');
 });
 
 it('saves only the experience fields of the form, never extra keys sent by the browser', function () {

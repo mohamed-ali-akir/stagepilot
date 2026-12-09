@@ -2,9 +2,11 @@
 
 use App\Enums\ApplicationStatus;
 use App\Models\Company;
+use App\Models\Program;
 use App\Services\CompanySearch;
 use Database\Seeders\ReferenceDataSeeder;
 use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
@@ -92,4 +94,37 @@ it('skips companies that asked not to be contacted', function () {
     app(CompanySearch::class)->searchFor($this->user);
 
     expect($this->user->jobApplications()->where('company_siren', '111111111')->exists())->toBeFalse();
+});
+
+it('declares every activity code a program targets', function () {
+    foreach (ReferenceDataSeeder::PROGRAMS as $name => $codes) {
+        expect(array_values(array_diff(array_keys($codes), array_keys(ReferenceDataSeeder::NAF_CODES))))->toBe([], $name)
+            ->and(Program::where('name', $name)->firstOrFail()->nafCodes()->count())->toBe(count($codes), $name);
+    }
+});
+
+it('searches the infrastructure and network companies for a SISR student, ranked for that option', function () {
+    $sisr = student(['program_id' => Program::where('name', 'BTS SIO option SISR')->value('id')]);
+    // 6 to 9 employees: the priority of the option, neither raised nor lowered by the size
+    $establishment = fn (string $naf) => ['activite_principale' => $naf, 'tranche_effectif_salarie' => '03', 'latitude' => '46.79', 'longitude' => '4.86'];
+    Http::swap(new Factory);
+    Http::fake(['recherche-entreprises.api.gouv.fr/*' => Http::response([
+        'total_pages' => 1,
+        'results' => [
+            ['siren' => '810000001', 'nom_complet' => 'INFOGERANCE', 'nature_juridique' => '5710', 'matching_etablissements' => [$establishment('62.03Z')]],
+            ['siren' => '810000002', 'nom_complet' => 'INTEGRATEUR RESEAUX', 'nature_juridique' => '5710', 'matching_etablissements' => [$establishment('46.51Z')]],
+            ['siren' => '810000003', 'nom_complet' => 'BOUTIQUE PC', 'nature_juridique' => '5710', 'matching_etablissements' => [$establishment('47.41Z')]],
+        ],
+    ])]);
+
+    expect(app(CompanySearch::class)->searchFor($sisr))->toBe(3)
+        ->and($sisr->jobApplications()->orderBy('company_siren')->pluck('priority')->all())->toBe(['A', 'B', 'C']);
+    Http::assertSent(function (Request $request) {
+        parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+        $codes = explode(',', $query['activite_principale']);
+
+        // telecoms and integrators are asked for, software publishers and web agencies (SLAM) are not
+        return array_diff(['61.10Z', '61.20Z', '61.90Z', '46.51Z', '47.41Z', '62.03Z'], $codes) === []
+            && array_intersect(['58.29C', '73.11Z', '58.21Z'], $codes) === [];
+    });
 });
