@@ -28,7 +28,7 @@ Projet de BTS SIO option SLAM.
 
 L'étudiant remplit un questionnaire (formation, dates de stage, adresse, expériences, compétences, CV). Ensuite, chaque jour :
 
-1. **8 h – préparation** : recherche des entreprises du secteur dans son rayon (API publique `recherche-entreprises.api.gouv.fr`, filtrée sur les codes NAF de sa formation), de leur site web (gardé seulement s'il affiche le SIREN ou l'adresse) et de leur email ;
+1. **8 h – préparation** : recherche des entreprises du secteur dans son rayon (API publique `recherche-entreprises.api.gouv.fr`, filtrée sur les codes NAF de sa formation ; en SISR, aussi les organisations de 20 salariés ou plus de tout secteur, pour leur service informatique), de leur site web (gardé seulement s'il affiche le SIREN ou l'adresse) et de leur email ;
 2. **accroche vérifiée** : une phrase personnalisée par entreprise, accompagnée d'un **extrait copié du site** que l'application retrouve elle-même sur la page, plus des règles d'honnêteté (pas de « seul », « expert », « j'ai développé »…) ;
 3. **validation** : l'étudiant relit, corrige ou écarte chaque accroche (aucune accroche ne part sans cette relecture) ;
 4. **9 h – envoi** depuis son Gmail : 20 par jour au maximum, 1 à 3 minutes d'écart, jamais le week-end ni les jours fériés (calculés pour chaque année), une seule relance à 7 jours ;

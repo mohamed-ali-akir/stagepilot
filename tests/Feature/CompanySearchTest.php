@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\ApplicationStatus;
+use App\Models\ActivityLog;
 use App\Models\Company;
 use App\Models\Program;
 use App\Services\CompanySearch;
@@ -8,6 +9,18 @@ use Database\Seeders\ReferenceDataSeeder;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+
+/**
+ * The query of a request to the API, as an array.
+ *
+ * @return array<string, string>
+ */
+function apiQuery(Request $request): array
+{
+    parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+
+    return $query;
+}
 
 beforeEach(function () {
     $this->seed(ReferenceDataSeeder::class);
@@ -121,10 +134,81 @@ it('searches the infrastructure and network companies for a SISR student, ranked
         ->and($sisr->jobApplications()->orderBy('company_siren')->pluck('priority')->all())->toBe(['A', 'B', 'C']);
     Http::assertSent(function (Request $request) {
         parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-        $codes = explode(',', $query['activite_principale']);
+        $codes = explode(',', $query['activite_principale'] ?? '');
 
         // telecoms and integrators are asked for, software publishers and web agencies (SLAM) are not
         return array_diff(['61.10Z', '61.20Z', '61.90Z', '46.51Z', '47.41Z', '62.03Z'], $codes) === []
             && array_intersect(['58.29C', '73.11Z', '58.21Z'], $codes) === [];
+    });
+});
+
+describe('IT departments (SISR)', function () {
+    beforeEach(function () {
+        $this->sisr = student(['program_id' => Program::where('name', 'BTS SIO option SISR')->value('id')]);
+        $this->result = fn (string $siren, string $naf, string $companyHeadcount, ?string $siteHeadcount = null) => [
+            'siren' => $siren, 'nom_complet' => "ORGANISATION $siren", 'nature_juridique' => '7210', 'tranche_effectif_salarie' => $companyHeadcount,
+            'matching_etablissements' => [['activite_principale' => $naf, 'tranche_effectif_salarie' => $siteHeadcount ?? $companyHeadcount,
+                'latitude' => '46.79', 'longitude' => '4.86']],
+        ];
+        $this->companies = ['total_pages' => 1, 'results' => [($this->result)('820000001', '62.03Z', '03')]];
+        Http::swap(new Factory);
+    });
+
+    it('also looks for organizations of 20 employees or more of any activity, ranked B whatever their size', function () {
+        Http::fake(fn (Request $request) => Http::response(isset(apiQuery($request)['activite_principale']) ? $this->companies : [
+            'total_pages' => 1,
+            'results' => [
+                ($this->result)('820000002', '84.11Z', '21'),        // town hall, 50 to 99 employees
+                ($this->result)('820000003', '86.10Z', '42', '41'),  // hospital
+                ($this->result)('820000004', '62.03Z', '12'),        // managed services company found again: its own priority
+                ($this->result)('820000005', '47.11F', '42', '02'),  // a supermarket chain, but 3 to 5 people here
+            ],
+        ]));
+
+        expect(app(CompanySearch::class)->searchFor($this->sisr))->toBe(4)
+            ->and($this->sisr->jobApplications()->orderBy('company_siren')->pluck('priority', 'company_siren')->all())
+            ->toBe(['820000001' => 'A', '820000002' => 'B', '820000003' => 'B', '820000004' => 'A'])
+            ->and(ActivityLog::where('user_id', $this->sisr->id)->value('details'))
+            ->toBe('4 nouvelle(s) entreprise(s) trouvée(s) dans un rayon de 35 km, dont 2 service(s) informatique(s) d\'organisations de 20 salariés ou plus');
+        Http::assertSent(function (Request $request) {
+            $query = apiQuery($request);
+
+            return ! isset($query['activite_principale']) && $query['tranche_effectif_salarie'] === '12,21,22,31,32,41,42,51,52,53';
+        });
+    });
+
+    it('checks the headcount itself when the API ignores the filter, and says so', function () {
+        Http::fake(fn (Request $request) => Http::response(isset(apiQuery($request)['activite_principale']) ? $this->companies : [
+            'total_pages' => 1,
+            'results' => [($this->result)('820000006', '84.11Z', '02'), ($this->result)('820000007', '84.11Z', '22')],
+        ]));
+
+        app(CompanySearch::class)->searchFor($this->sisr);
+
+        expect($this->sisr->jobApplications()->pluck('company_siren')->sort()->values()->all())->toBe(['820000001', '820000007'])
+            ->and(ActivityLog::where('user_id', $this->sisr->id)->value('details'))->toContain('l\'API n\'a pas filtré l\'effectif');
+    });
+
+    it('keeps the companies found by activity code when the IT department search fails', function () {
+        Http::fake(fn (Request $request) => isset(apiQuery($request)['activite_principale'])
+            ? Http::response($this->companies)
+            : Http::response(['erreur' => 'paramètre inconnu'], 400));
+
+        expect(app(CompanySearch::class)->searchFor($this->sisr))->toBe(1)
+            ->and(ActivityLog::where('user_id', $this->sisr->id)->value('details'))
+            ->toContain('1 nouvelle(s) entreprise(s)')
+            ->toContain('recherche des services informatiques interrompue : réponse HTTP 400 de l\'API');
+    });
+
+    it('never looks for IT departments for a SLAM student', function () {
+        Http::fake(['recherche-entreprises.api.gouv.fr/*' => Http::response($this->companies)]);
+
+        app(CompanySearch::class)->searchFor($this->user);
+
+        Http::assertSentCount(1);
+    });
+
+    it('is set by the seeder for the SISR option only', function () {
+        expect(Program::where('searches_it_departments', true)->pluck('name')->all())->toBe(['BTS SIO option SISR']);
     });
 });

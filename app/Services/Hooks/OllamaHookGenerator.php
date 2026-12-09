@@ -29,7 +29,7 @@ class OllamaHookGenerator implements HookGenerator
                 'options' => ['temperature' => 0.3, 'num_ctx' => 16384],
                 'messages' => [
                     ['role' => 'system', 'content' => HookPrompt::system($user)],
-                    ['role' => 'user', 'content' => HookPrompt::user($company, $siteText)],
+                    ['role' => 'user', 'content' => HookPrompt::user($user, $company, $siteText)],
                 ],
             ]);
         } catch (\Throwable $e) {

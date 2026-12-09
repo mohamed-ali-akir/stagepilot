@@ -58,6 +58,7 @@ erDiagram
     PROGRAM {
         int id PK
         string name "BTS SIO SLAM, BTS SIO SISR..."
+        bool searches_it_departments "SISR : vise aussi les services informatiques"
     }
     NAF_CODE {
         string code PK "62.01Z"
@@ -196,7 +197,7 @@ erDiagram
 ## MLD (modèle logique)
 
 - users (**id**, name, email, password, gmail_app_password*, is_demo) — *chiffré (cast `encrypted`)
-- programs (**id**, name)
+- programs (**id**, name, searches_it_departments)
 - naf_codes (**code**, label)
 - naf_code_program (**#program_id, #naf_code**, priority)
 - profiles (**id**, #user_id UNIQUE, #program_id, school, internship_start, internship_end, address, city, latitude, longitude, radius_km, has_driving_licence, phone, github_url, portfolio_url, cv_path, daily_quota, validation_mode, paused, internship_found_at)
