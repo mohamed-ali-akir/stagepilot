@@ -19,15 +19,20 @@ class EmailComposer
         $profile = $user->profile;
         $dates = 'du '.$profile->internship_start->translatedFormat('j F').' au '.$profile->internship_end->translatedFormat('j F Y');
         $links = $this->links($profile);
+        $itDepartment = $profile->program->targetsItDepartmentOf($application->company);
+        // an organization outside IT (town hall, hospital, factory...): the email is for the people who run its IT
+        $offer = $itDepartment
+            ? 'Je serais heureux de mettre mes compétences au service de l\'équipe qui gère votre informatique (postes, réseau, serveurs), tout en apprenant à ses côtés.'
+            : 'Je serais heureux de mettre mes compétences au service de vos projets, tout en apprenant aux côtés de vos équipes.';
 
         $body = <<<TXT
-        Bonjour,
+        {$this->greeting($itDepartment)}
 
         Je suis étudiant en {$profile->program->name} au {$profile->school}, et je recherche un stage de {$profile->durationLabel()} {$dates}.
 
         {$application->hook}
 
-        Je serais heureux de mettre mes compétences au service de vos projets, tout en apprenant aux côtés de vos équipes.{$links}
+        {$offer}{$links}
 
         Vous trouverez mon CV en pièce jointe. Je reste disponible pour un échange par téléphone ou pour passer vous rencontrer.
 
@@ -53,7 +58,7 @@ class EmailComposer
         $sentOn = $application->sent_at?->format('d/m/Y');
 
         $body = <<<TXT
-        Bonjour,
+        {$this->greeting($profile->program->targetsItDepartmentOf($application->company))}
 
         Je me permets de revenir vers vous au sujet de ma demande de stage de {$profile->durationLabel()}, envoyée le {$sentOn}.
 
@@ -100,6 +105,11 @@ class EmailComposer
         ]);
 
         return $links ? "\n\nVous pouvez voir mes projets ici :\n".implode("\n", $links) : '';
+    }
+
+    private function greeting(bool $itDepartment): string
+    {
+        return $itDepartment ? "À l'attention du service informatique,\n\nBonjour," : 'Bonjour,';
     }
 
     private function clean(string $text): string

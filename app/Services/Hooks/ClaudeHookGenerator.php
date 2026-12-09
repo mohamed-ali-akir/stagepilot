@@ -29,7 +29,7 @@ class ClaudeHookGenerator implements HookGenerator
                 model: $this->model,
                 maxTokens: 16000,
                 system: HookPrompt::system($user),
-                messages: [['role' => 'user', 'content' => HookPrompt::user($company, $siteText)]],
+                messages: [['role' => 'user', 'content' => HookPrompt::user($user, $company, $siteText)]],
                 outputConfig: ['format' => HookProposal::class, 'effort' => 'low'],
             );
         } catch (\Throwable $e) {

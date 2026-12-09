@@ -51,6 +51,13 @@ class ReferenceDataSeeder extends Seeder
         ],
     ];
 
+    /**
+     * Programs whose students also apply to the IT department of organizations outside IT: town halls, hospitals,
+     * schools, companies of 20 employees or more. An infrastructure and network internship fits there, a
+     * development one rarely does.
+     */
+    public const SEARCHES_IT_DEPARTMENTS = ['BTS SIO option SISR'];
+
     public function run(): void
     {
         foreach (self::NAF_CODES as $code => $label) {
@@ -58,7 +65,9 @@ class ReferenceDataSeeder extends Seeder
         }
 
         foreach (self::PROGRAMS as $name => $codes) {
-            $program = Program::firstOrCreate(['name' => $name]);
+            $program = Program::updateOrCreate(['name' => $name], [
+                'searches_it_departments' => in_array($name, self::SEARCHES_IT_DEPARTMENTS, true),
+            ]);
             $program->nafCodes()->sync(
                 collect($codes)->mapWithKeys(fn ($priority, $code) => [$code => ['priority' => $priority]])->all()
             );

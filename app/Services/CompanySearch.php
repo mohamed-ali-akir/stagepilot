@@ -9,11 +9,13 @@ use App\Models\JobApplication;
 use App\Models\Profile;
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Finds companies around the student with the free government API
  * (recherche-entreprises.api.gouv.fr), adds them to the shared catalog,
  * and creates one "to review" application per company for this student.
+ * Programs that look for IT departments (SISR) also get the organizations of 20 employees or more, any activity.
  */
 class CompanySearch
 {
@@ -30,85 +32,160 @@ class CompanySearch
     ];
 
     /**
+     * Headcount codes of 20 employees or more. Below, an organization outside IT rarely has its own IT staff:
+     * its IT is run by a company the search already targets by activity code.
+     */
+    private const IT_DEPARTMENT_HEADCOUNTS = ['12', '21', '22', '31', '32', '41', '42', '51', '52', '53'];
+
+    /** An IT department is a good SISR internship, after the managed services and hosting companies (A). */
+    private const IT_DEPARTMENT_PRIORITY = 'B';
+
+    /**
      * @return int number of new applications created
      */
     public function searchFor(User $user, int $maxPages = 40): int
     {
         $profile = $user->profile()->with('program.nafCodes')->firstOrFail();
-        $priorities = $profile->program->nafCodes->mapWithKeys(fn ($naf) => [$naf->code => $naf->pivot->priority]);
-        if ($priorities->isEmpty()) {
+        $priorities = $profile->program->nafCodes->mapWithKeys(fn ($naf) => [$naf->code => $naf->pivot->priority])->all();
+        if ($priorities === []) {
             return 0;
         }
 
-        $created = 0;
-        $page = 1;
-        $totalPages = 1;
-        while ($page <= min($totalPages, $maxPages)) {
-            $data = $this->fetchPage($profile->latitude, $profile->longitude, $profile->radius_km, $priorities->keys()->all(), $page);
-            if ($data === null) {
-                break;
+        $companies = $this->searchPages($user, $profile, ['activite_principale' => implode(',', array_keys($priorities))], $priorities, false, $maxPages);
+        $created = $companies['created'];
+        $notes = $companies['error'] === null ? [] : ["recherche interrompue : {$companies['error']}"];
+        $itDepartments = null;
+
+        if ($profile->program->searches_it_departments) {
+            // all activities, 20 employees or more: town halls, hospitals, schools, factories... The filters of this
+            // search are checked again on every result: an error or an ignored filter never adds a wrong company,
+            // and never stops the search by activity code above.
+            $departments = $this->searchPages($user, $profile, ['tranche_effectif_salarie' => implode(',', self::IT_DEPARTMENT_HEADCOUNTS)], $priorities, true, $maxPages);
+            $created += $departments['created'];
+            $itDepartments = $departments['it_departments'];
+            if ($departments['error'] !== null) {
+                $notes[] = "recherche des services informatiques interrompue : {$departments['error']}";
+                Log::warning('Company search: the IT department search failed', ['user' => $user->id, 'error' => $departments['error']]);
             }
-            $totalPages = (int) ($data['total_pages'] ?? 1);
-            foreach ($data['results'] ?? [] as $result) {
-                $created += $this->importResult($user, $profile, $result, $priorities->all());
+            if ($departments['unfiltered']) {
+                $notes[] = 'l\'API n\'a pas filtré l\'effectif : les organisations de moins de 20 salariés ont été écartées';
+                Log::warning('Company search: the API ignored the headcount filter', ['user' => $user->id]);
             }
-            $page++;
-            usleep(200_000); // the API allows about 7 requests per second
         }
 
-        ActivityLog::record($user, 'company_search', "$created nouvelle(s) entreprise(s) trouvée(s) dans un rayon de {$profile->radius_km} km");
+        $message = "$created nouvelle(s) entreprise(s) trouvée(s) dans un rayon de {$profile->radius_km} km";
+        if ($itDepartments !== null) {
+            $message .= ", dont $itDepartments service(s) informatique(s) d'organisations de 20 salariés ou plus";
+        }
+        if ($notes !== []) {
+            $message .= ' ('.implode(' ; ', $notes).')';
+        }
+        ActivityLog::record($user, 'company_search', $message);
 
         return $created;
     }
 
     /**
-     * @param  array<int, string>  $nafCodes
-     * @return array<string, mixed>|null
+     * Reads every page of one search and imports its results.
+     *
+     * @param  array<string, string>  $filters
+     * @param  array<string, string>  $priorities  activity code => program priority
+     * @param  bool  $itDepartments  search of the IT departments: results under 20 employees are left out
+     * @return array{created: int, it_departments: int, error: string|null, unfiltered: bool}
      */
-    private function fetchPage(float $lat, float $lon, int $radius, array $nafCodes, int $page): ?array
+    private function searchPages(User $user, Profile $profile, array $filters, array $priorities, bool $itDepartments, int $maxPages): array
+    {
+        $outcome = ['created' => 0, 'it_departments' => 0, 'error' => null, 'unfiltered' => false];
+        $page = 1;
+        $totalPages = 1;
+        while ($page <= min($totalPages, $maxPages)) {
+            $data = $this->fetchPage($profile, $filters, $page);
+            if (is_string($data)) {
+                $outcome['error'] = $data;
+                break;
+            }
+            $totalPages = (int) ($data['total_pages'] ?? 1);
+            foreach ($data['results'] ?? [] as $result) {
+                if ($itDepartments && ! in_array((string) ($result['tranche_effectif_salarie'] ?? ''), self::IT_DEPARTMENT_HEADCOUNTS, true)) {
+                    $outcome['unfiltered'] = true;
+
+                    continue;
+                }
+                $imported = $this->importResult($user, $profile, $result, $priorities, $itDepartments);
+                $outcome['created'] += $imported === null ? 0 : 1;
+                $outcome['it_departments'] += $imported === 'it_department' ? 1 : 0;
+            }
+            $page++;
+            usleep(200_000); // the API allows about 7 requests per second
+        }
+
+        return $outcome;
+    }
+
+    /**
+     * @param  array<string, string>  $filters
+     * @return array<string, mixed>|string the page, or why it could not be read
+     */
+    private function fetchPage(Profile $profile, array $filters, int $page): array|string
     {
         for ($attempt = 1; $attempt <= 3; $attempt++) {
             try {
                 $response = Http::timeout(30)->get(self::API, [
-                    'lat' => $lat,
-                    'long' => $lon,
-                    'radius' => $radius,
-                    'activite_principale' => implode(',', $nafCodes),
+                    'lat' => $profile->latitude,
+                    'long' => $profile->longitude,
+                    'radius' => $profile->radius_km,
+                    ...$filters,
                     'per_page' => 25,
                     'page' => $page,
                 ]);
             } catch (\Throwable) {
-                return null;
+                return 'API injoignable';
             }
             if ($response->status() === 429) {
                 sleep(2 * $attempt);
 
                 continue;
             }
+            if (! $response->successful()) {
+                return "réponse HTTP {$response->status()} de l'API";
+            }
+            $data = $response->json();
+            if (! is_array($data)) {
+                return 'réponse illisible de l\'API';
+            }
 
-            return $response->successful() ? $response->json() : null;
+            /** @var array<string, mixed> $data */
+            return $data;
         }
 
-        return null;
+        return 'trop de requêtes, réessayé 3 fois';
     }
 
     /**
      * @param  array<string, mixed>  $result
      * @param  array<string, string>  $priorities
+     * @return 'company'|'it_department'|null the kind of application created, null when none was
      */
-    private function importResult(User $user, Profile $profile, array $result, array $priorities): int
+    private function importResult(User $user, Profile $profile, array $result, array $priorities, bool $itDepartments = false): ?string
     {
         if ((string) ($result['nature_juridique'] ?? '') === self::SOLE_TRADER || empty($result['siren'])) {
-            return 0;
+            return null;
         }
 
         $establishment = $this->closestActiveEstablishment($result, $profile->latitude, $profile->longitude);
         if ($establishment === null || $establishment['distance'] > $profile->radius_km) {
-            return 0;
+            return null;
         }
 
         $naf = $establishment['activite_principale'] ?? $result['activite_principale'] ?? null;
         $headcountCode = $establishment['tranche_effectif_salarie'] ?? $result['tranche_effectif_salarie'] ?? 'NN';
+
+        // an activity the program targets keeps its own priority, whichever search found it; any other one is an
+        // IT department, and only where 20 people or more work: a small branch of a big company has no IT staff
+        $itDepartment = $itDepartments && ! isset($priorities[$naf]);
+        if ($itDepartment && ! in_array($headcountCode, self::IT_DEPARTMENT_HEADCOUNTS, true)) {
+            return null;
+        }
 
         $company = Company::firstOrNew(['siren' => $result['siren']]);
         $company->fill([
@@ -124,19 +201,22 @@ class CompanySearch
         $company->save();
 
         if ($company->blocked) {
-            return 0;
+            return null;
         }
 
         $application = JobApplication::firstOrCreate(
             ['user_id' => $user->id, 'company_siren' => $company->siren],
             [
                 'status' => ApplicationStatus::PendingReview,
-                'priority' => $this->priority($priorities[$naf] ?? 'C', $headcountCode),
+                'priority' => $itDepartment ? self::IT_DEPARTMENT_PRIORITY : $this->priority($priorities[$naf] ?? 'C', $headcountCode),
                 'distance_km' => round($establishment['distance'], 1),
             ],
         );
+        if (! $application->wasRecentlyCreated) {
+            return null;
+        }
 
-        return $application->wasRecentlyCreated ? 1 : 0;
+        return $itDepartment ? 'it_department' : 'company';
     }
 
     /**
