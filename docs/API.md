@@ -80,7 +80,7 @@ curl -X PATCH https://akir.alwaysdata.net/api/v1/applications/12/status \
   -H "Content-Type: application/json" -d '{"status": "interview"}'
 ```
 
-Mêmes règles que l'écran « Candidatures » (classe `ApplicationStatusChanger`) : `do_not_contact` bloque l'entreprise pour tous les étudiants, `internship_secured` arrête tous les envois.
+Mêmes règles que l'écran « Candidatures » (classe `ApplicationStatusChanger`) : `do_not_contact` arrête les envois de l'étudiant vers l'entreprise et la bloque pour tous dès que deux étudiants l'ont choisi, `internship_secured` arrête tous les envois.
 
 ### `GET /companies`
 

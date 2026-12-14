@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ApplicationStatus;
 use Carbon\CarbonImmutable;
 use Database\Factories\CompanyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -64,6 +65,21 @@ class Company extends Model
             'blocked' => 'boolean',
             'verified_at' => 'datetime',
         ];
+    }
+
+    /**
+     * « Ne pas contacter » stops the emails of the student who chose it (their application leaves the queue); the
+     * company is blocked for every student only once `do_not_contact_reports` students chose it or got an invalid
+     * address, so one student cannot take companies away from the others. Recomputed after every change.
+     */
+    public function refreshBlocked(): void
+    {
+        $students = JobApplication::where('company_siren', $this->siren)
+            ->where('status', ApplicationStatus::DoNotContact)
+            ->distinct()
+            ->count('user_id');
+
+        $this->update(['blocked' => $students >= config()->integer('stagepilot.do_not_contact_reports')]);
     }
 
     /** @return HasMany<JobApplication, $this> */

@@ -53,6 +53,57 @@ describe('template generator (free, no AI)', function () use ($site) {
             ->and($proposal->hook)->not->toContain('développé');
     });
 
+    it('writes a verified hook for the IT department of an organization outside IT, for a SISR student', function () {
+        $this->seed(ReferenceDataSeeder::class);
+        $sisr = student(['program_id' => Program::where('name', 'BTS SIO option SISR')->value('id')]);
+        $hospital = Company::factory()->create(['name' => 'Centre hospitalier', 'naf_code' => '86.10Z', 'website' => 'https://ch-chalon.test/']);
+        $page = 'Notre hôpital accueille chaque année plus de 40 000 patients aux urgences de Chalon-sur-Saône.';
+        $site = "=== URL : https://ch-chalon.test/ ===\nNos équipes informatiques recrutent.\n{$page} Prenez rendez-vous en ligne.";
+        Http::fake(['ch-chalon.test*' => Http::response("<p>{$page}</p>")]);
+
+        $proposal = (new TemplateHookGenerator)->propose($sisr, $hospital, $site);
+
+        expect($proposal)->toBeInstanceOf(HookProposal::class)
+            ->and($proposal->excerpt)->toBe($page)
+            ->and($proposal->hook)->toStartWith("L'informatique qui fait fonctionner votre hôpital au quotidien")
+            ->and($proposal->hook)->not->toContain('Votre activité dans')
+            ->and(app(HookVerifier::class)->check($hospital, $proposal->hook, $proposal->excerpt, $proposal->url))->toBe([]);
+    });
+
+    it('names a « centre hospitalier » as such, and stays within the length the verification accepts', function () {
+        $this->seed(ReferenceDataSeeder::class);
+        $sisr = student(['program_id' => Program::where('name', 'BTS SIO option SISR')->value('id')]);
+        $sisr->experiences()->update([
+            'title' => str_repeat('Installation et configuration de postes ', 3),
+            'organization' => 'Communauté d\'agglomération du Grand Chalon',
+            'technologies' => str_repeat('Windows Server, Active Directory, ', 3),
+        ]);
+        $hospital = Company::factory()->create(['name' => 'CH William Morey', 'naf_code' => '86.10Z', 'website' => 'https://ch.test/']);
+        $page = 'Le centre hospitalier William Morey accueille les patients du Chalonnais depuis plus de cinquante ans.';
+        Http::fake(['ch.test*' => Http::response("<p>{$page}</p>")]);
+
+        $proposal = (new TemplateHookGenerator)->propose($sisr->fresh('experiences'), $hospital, "=== URL : https://ch.test/ ===\n{$page}");
+
+        expect($proposal->hook)->toStartWith("L'informatique qui fait fonctionner votre centre hospitalier au quotidien")
+            ->and(app(HookVerifier::class)->check($hospital, $proposal->hook, $proposal->excerpt, $proposal->url))->toBe([]);
+    });
+
+    it('finds the organization written with an accent at the start of the word', function () {
+        $sentence = (new TemplateHookGenerator)->organizationSentence("=== URL : https://lycee.test/ ===\nL'établissement accueille 1 200 élèves de la seconde au BTS.");
+
+        expect($sentence['noun'] ?? null)->toBe('établissement');
+    });
+
+    it('leaves the hook to the student when the site of an organization outside IT names nothing', function () {
+        $this->seed(ReferenceDataSeeder::class);
+        $sisr = student(['program_id' => Program::where('name', 'BTS SIO option SISR')->value('id')]);
+        $town = Company::factory()->create(['naf_code' => '84.11Z', 'website' => 'https://ville.test/']);
+
+        $proposal = (new TemplateHookGenerator)->propose($sisr, $town, "=== URL : https://ville.test/ ===\nToutes les actualités de la semaine et les horaires des services en ligne.");
+
+        expect($proposal)->toBe('aucune phrase du site exploitable automatiquement : écris l\'accroche toi-même');
+    });
+
     it('produces hooks that pass the same verification as the AI ones', function () use ($site) {
         Http::fake(['acme.test*' => Http::response('<p>Bienvenue chez Acme. Nous créons des boutiques en ligne et des sites e-commerce performants pour les commerçants de Bourgogne. Contactez-nous.</p>')]);
         $proposal = (new TemplateHookGenerator)->propose($this->user, $this->company, $site);

@@ -23,11 +23,8 @@ class ApplicationStatusChanger
         $application->addNote('statut mis par toi : '.$status->label());
         $application->save();
 
-        if ($status === ApplicationStatus::DoNotContact) {
-            $application->company->update(['blocked' => true]); // "do not contact" applies to every student
-        } elseif ($previous === ApplicationStatus::DoNotContact && ! $this->stillAskedNotToContact($application)) {
-            // a wrong click can be undone: the company is unblocked, unless another student also marked it
-            $application->company->update(['blocked' => false]);
+        if ($status === ApplicationStatus::DoNotContact || $previous === ApplicationStatus::DoNotContact) {
+            $application->company->refreshBlocked(); // a wrong click can be undone
         }
         if ($status === ApplicationStatus::InternshipSecured) {
             $application->user->profile?->update(['internship_found_at' => now(), 'paused' => true]);
@@ -36,12 +33,5 @@ class ApplicationStatusChanger
         ActivityLog::record($application->user, 'status_changed', $status->label(), $application);
 
         return $application;
-    }
-
-    private function stillAskedNotToContact(JobApplication $application): bool
-    {
-        return JobApplication::where('company_siren', $application->company_siren)
-            ->where('status', ApplicationStatus::DoNotContact)
-            ->exists();
     }
 }
