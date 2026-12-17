@@ -353,3 +353,16 @@ it('keeps reading replies, and sends nothing, when ML_SERVICE_URL is plain http 
         ->and(ActivityLog::where('action', 'classification_failed')->exists())->toBeFalse();
     Http::assertNothingSent();
 });
+
+it('blocks the company for every student once a second student gets an invalid address there', function () {
+    $other = student();
+    JobApplication::factory()->for($other)->create(['company_siren' => $this->spmi->company_siren, 'status' => ApplicationStatus::DoNotContact]);
+    $this->mailbox->inbox = [
+        new IncomingMessage('mailer-daemon@googlemail.com', 'Delivery Status Notification (Failure)', $this->yesterday, '<r3@google.com>', failedRecipients: ['info@spmi.test']),
+    ];
+
+    app(ReplyChecker::class)->check($this->user);
+
+    expect($this->spmi->refresh()->status)->toBe(ApplicationStatus::DoNotContact)
+        ->and($this->spmi->company->refresh()->blocked)->toBeTrue();
+});

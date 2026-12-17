@@ -68,7 +68,9 @@ class Dashboard extends Component
     #[Computed]
     public function activity()
     {
-        return ActivityLog::where('user_id', Auth::id())->with('jobApplication.company')->latest()->limit(12)->get();
+        // one line per call to the hook engine would push the useful lines out of the journal
+        return ActivityLog::where('user_id', Auth::id())->where('action', '!=', 'hook_requested')
+            ->with('jobApplication.company')->latest()->limit(12)->get();
     }
 
     /**
@@ -156,7 +158,7 @@ class Dashboard extends Component
         }
         $count = min(max($count, 1), $this->remainingToday);
         if ($count === 0) {
-            Flux::toast(variant: 'danger', text: 'Limite de '.config('stagepilot.prepare_daily_limit').' accroches par jour atteinte : la suite demain.');
+            Flux::toast(variant: 'danger', text: ucfirst(ApplicationPreparer::dailyLimitReached()).', la suite demain.');
 
             return;
         }

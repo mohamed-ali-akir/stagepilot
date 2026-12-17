@@ -99,7 +99,7 @@ erDiagram
         string email_note "personal, sales..."
         bool email_searched
         string phone
-        bool blocked "do not contact (for everyone)"
+        bool blocked "do not contact (for everyone, from two students)"
         datetime verified_at
     }
     JOB_APPLICATION {
@@ -174,7 +174,7 @@ erDiagram
 1. Un utilisateur ne candidate **qu'une fois** par entreprise (clé unique `user_id + company_siren`).
 2. Le catalogue COMPANY est **partagé** : un site ou un email trouvé sert à tous les utilisateurs.
 3. Une entreprise reçoit **au plus 2 candidatures de la plateforme par mois** (tous utilisateurs confondus).
-4. Une entreprise `blocked` (demande « ne plus me contacter ») n'est plus jamais contactée.
+4. « Ne pas contacter » (ou une adresse revenue en erreur) arrête les envois de l'étudiant vers l'entreprise ; elle devient `blocked`, et n'est plus contactée par personne, dès que deux étudiants différents sont dans ce cas.
 5. Statuts (`status`) : `pending_review` → `ready` → `sent` → `followed_up`, puis `reply_received` →
    `positive` | `negative` | `interview` | `internship_secured` ; ou `ignored` / `do_not_contact`.
 6. Une accroche (`hook`) n'est valable que si elle respecte les règles d'honnêteté **et** si

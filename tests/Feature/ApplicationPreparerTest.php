@@ -121,6 +121,24 @@ it('stops at the daily limit of hooks', function () {
         ->and(app(ApplicationPreparer::class)->prepare($this->user, 5)['prepared'])->toBe(0);
 });
 
+it('stops at the daily limit of calls to the engine, refused hooks included', function () {
+    config(['stagepilot.prepare_daily_call_limit' => 3]);
+    // the excerpt is not on the site: every hook is refused by the verification, none is written
+    fakeClaude(FakeHookGenerator::proposal($this->hook, 'une phrase qui ne figure nulle part sur le site de Kiwo', 'https://kiwo.test/'));
+    foreach (range(1, 5) as $i) {
+        $company = Company::factory()->create(['website' => 'https://kiwo.test/', 'email' => "contact{$i}@kiwo.test", 'website_searched' => true, 'email_searched' => true]);
+        JobApplication::factory()->for($this->user)->create(['company_siren' => $company->siren]);
+    }
+
+    $stats = app(ApplicationPreparer::class)->prepare($this->user, 20);
+
+    expect($stats['prepared'])->toBe(0)
+        ->and($stats['failed'])->toBe(3)
+        ->and(ActivityLog::where('user_id', $this->user->id)->where('action', 'hook_requested')->count())->toBe(3)
+        ->and(ApplicationPreparer::remainingToday($this->user))->toBe(0)
+        ->and(app(ApplicationPreparer::class)->prepare($this->user, 5)['failed'])->toBe(0);
+});
+
 it('gives up after trying the maximum number of companies', function () {
     config(['stagepilot.prepare_max_companies' => 2]);
     $claude = fakeClaude();

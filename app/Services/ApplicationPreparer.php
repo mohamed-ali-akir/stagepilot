@@ -41,15 +41,28 @@ class ApplicationPreparer
         private HookVerifier $verifier,
     ) {}
 
-    /** Hooks the student can still have written today (`prepare_daily_limit` a day). */
+    /**
+     * Hooks the student can still have written today: `prepare_daily_limit` hooks a day, and never more than
+     * `prepare_daily_call_limit` calls to the hook engine, refused or off-topic hooks included. The AI key is
+     * shared by every student of the site: one student cannot use up its free quota for the others.
+     */
     public static function remainingToday(User $user): int
     {
-        $writtenToday = ActivityLog::where('user_id', $user->id)
-            ->where('action', 'hook_written')
-            ->where('created_at', '>=', today())
-            ->count();
+        $today = ActivityLog::where('user_id', $user->id)->where('created_at', '>=', today());
+        $written = (clone $today)->where('action', 'hook_written')->count();
+        $requested = (clone $today)->where('action', 'hook_requested')->count();
 
-        return max(0, config()->integer('stagepilot.prepare_daily_limit') - $writtenToday);
+        return max(0, min(
+            config()->integer('stagepilot.prepare_daily_limit') - $written,
+            config()->integer('stagepilot.prepare_daily_call_limit') - $requested,
+        ));
+    }
+
+    /** Why nothing more is prepared today, for the journal and the dashboard. */
+    public static function dailyLimitReached(): string
+    {
+        return 'limite du jour atteinte : '.config('stagepilot.prepare_daily_limit').' accroches ou '
+            .config('stagepilot.prepare_daily_call_limit').' essais';
     }
 
     /**
@@ -66,7 +79,7 @@ class ApplicationPreparer
         $tried = 0;
         $searched = false;
 
-        while ($stats['prepared'] < $wanted && $tried < config('stagepilot.prepare_max_companies')) {
+        while ($stats['prepared'] < $wanted && $tried < config('stagepilot.prepare_max_companies') && self::remainingToday($user) > 0) {
             $application = $this->candidates($user)->first();
             if (! $application) {
                 // no company left to try: one new search, then stop if it finds nothing new
@@ -90,7 +103,7 @@ class ApplicationPreparer
             }
         }
 
-        $limit = self::remainingToday($user) === 0 ? ' (limite de '.config('stagepilot.prepare_daily_limit').' par jour atteinte)' : '';
+        $limit = self::remainingToday($user) === 0 ? ' ('.self::dailyLimitReached().')' : '';
         ActivityLog::record($user, 'prepare', "{$stats['prepared']} accroche(s) prête(s), {$stats['ignored']} entreprise(s) écartée(s), {$stats['failed']} à reprendre à la main{$limit}");
 
         return $stats;
@@ -156,6 +169,8 @@ class ApplicationPreparer
             return $this->ignore($application, 'aucun email trouvé'.($company->phone ? ' : à appeler' : ''));
         }
 
+        // counted before the call: a call that throws or whose hook is refused still used the engine's quota
+        ActivityLog::record($user, 'hook_requested', null, $application);
         $proposal = $this->generator->propose($user, $company, $this->siteText->collect($company->website));
         if (! $proposal instanceof HookProposal) {
             $application->update(['hook_error' => mb_substr($proposal, 0, 250)]);

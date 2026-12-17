@@ -30,6 +30,7 @@ class ActivityLog extends Model
         return match ($this->action) {
             'company_search' => 'Recherche d\'entreprises',
             'prepare', 'prepare_requested' => 'Préparation des candidatures',
+            'hook_requested' => 'Accroche demandée au moteur',
             'hook_written' => 'Accroche écrite et vérifiée',
             'hook_rejected' => 'Accroche refusée par la vérification',
             'hook_approved' => 'Accroche validée',

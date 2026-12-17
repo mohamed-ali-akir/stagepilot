@@ -210,9 +210,10 @@ describe('PATCH /api/v1/applications/{id}/status', function () {
             ->and(ActivityLog::where('action', 'status_changed')->where('job_application_id', $application->id)->exists())->toBeTrue();
     });
 
-    it('applies the same business rules as the screen ("ne pas contacter" blocks the company for everyone)', function () {
+    it('applies the same business rules as the screen ("ne pas contacter" is shared once two students chose it)', function () {
         Sanctum::actingAs($this->student, ['read', 'write']);
         $application = $this->mine[0];
+        JobApplication::factory()->for(student())->create(['company_siren' => $application->company_siren, 'status' => ApplicationStatus::DoNotContact]);
 
         $this->patchJson("/api/v1/applications/{$application->id}/status", ['status' => 'do_not_contact'])->assertOk();
         $this->patchJson("/api/v1/applications/{$this->mine[1]->id}/status", ['status' => 'internship_secured'])->assertOk();
@@ -222,19 +223,25 @@ describe('PATCH /api/v1/applications/{id}/status', function () {
             ->and($this->student->profile->fresh()->internship_found_at)->not->toBeNull();
     });
 
-    it('undoes "ne pas contacter" unless another student also marked the company', function () {
+    it('does not let one student block a company for the others, and undoes a wrong click', function () {
         Sanctum::actingAs($this->student, ['read', 'write']);
         $application = $this->mine[0];
         $uri = "/api/v1/applications/{$application->id}/status";
 
+        // one student alone: their own application is set aside, the company stays open to the others
         $this->patchJson($uri, ['status' => 'do_not_contact'])->assertOk();
+        expect($application->company->fresh()->blocked)->toBeFalse()
+            ->and($application->fresh()->status)->toBe(ApplicationStatus::DoNotContact);
+
+        // a second student: blocked for everyone
+        JobApplication::factory()->for(student())->create(['company_siren' => $application->company_siren, 'status' => ApplicationStatus::DoNotContact]);
+        $this->patchJson($uri, ['status' => 'negative'])->assertOk();
+        $this->patchJson($uri, ['status' => 'do_not_contact'])->assertOk();
+        expect($application->company->fresh()->blocked)->toBeTrue();
+
+        // back to one student: open again
         $this->patchJson($uri, ['status' => 'negative'])->assertOk();
         expect($application->company->fresh()->blocked)->toBeFalse();
-
-        JobApplication::factory()->for(student())->create(['company_siren' => $application->company_siren, 'status' => ApplicationStatus::DoNotContact]);
-        $this->patchJson($uri, ['status' => 'do_not_contact'])->assertOk();
-        $this->patchJson($uri, ['status' => 'negative'])->assertOk();
-        expect($application->company->fresh()->blocked)->toBeTrue();
     });
 
     it('refuses a status the application sets itself, with HTTP 422', function (string $status) {

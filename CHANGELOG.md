@@ -9,6 +9,13 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 ### Ajouté
 
 - **Surveillance de la démo** : workflow planifié (toutes les heures) qui appelle `/up` et la page d'accueil avec un délai maximal ; badge d'état dans le README.
+- **Accroche gratuite pour les SISR** : pour le service informatique d'une organisation hors du numérique (hôpital, mairie, lycée...), le modèle de phrases part de ce que l'organisation dit d'elle sur son site, au lieu de demander à l'étudiant d'écrire l'accroche.
+
+### Sécurité
+
+- **Quota d'IA partagé (LLM10-1)** : au plus 60 appels au moteur des accroches par étudiant et par jour, accroches refusées comprises.
+- **« Ne pas contacter » (SP-11)** : n'arrête plus que les envois de l'étudiant qui le choisit ; l'entreprise est bloquée pour tous à partir de deux étudiants.
+- **Inscription sur invitation (SP-09)** : l'adresse doit être confirmée par le lien envoyé par mail.
 
 ## [1.0.0] - 2026-12-05
 

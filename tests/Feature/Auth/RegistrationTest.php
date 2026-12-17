@@ -4,7 +4,9 @@ namespace Tests\Feature\Auth;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Models\User;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Laravel\Fortify\Features;
 use Tests\TestCase;
 
@@ -90,6 +92,20 @@ class RegistrationTest extends TestCase
 
         $this->post(route('register.store'), $form + ['email' => 'Ami@Example.com'])->assertSessionHasNoErrors();
         $this->assertAuthenticated();
-        $this->assertTrue(auth()->user()->hasVerifiedEmail(), 'an invited address needs no confirmation email');
+    }
+
+    public function test_an_invited_address_must_still_be_confirmed_by_its_owner(): void
+    {
+        Notification::fake();
+        config(['stagepilot.invited_emails' => ['ami@example.com']]);
+
+        $this->post(route('register.store'), [
+            'name' => 'Ami', 'email' => 'ami@example.com', 'password' => 'password', 'password_confirmation' => 'password',
+        ])->assertSessionHasNoErrors();
+
+        $user = User::where('email', 'ami@example.com')->firstOrFail();
+        $this->assertFalse($user->hasVerifiedEmail(), 'knowing an invited address must not be enough to own the account');
+        Notification::assertSentTo($user, VerifyEmail::class);
+        $this->get(route('dashboard'))->assertRedirect(route('verification.notice'));
     }
 }

@@ -125,12 +125,22 @@ it('searches with at most the first 100 characters, like the API', function () {
         ->and(max(array_map('mb_strlen', $patterns)))->toBe(102);
 });
 
-it('blocks the company for everyone on "do not contact"', function () {
+it('blocks the company for everyone once a second student chooses "do not contact"', function () {
     $sent = JobApplication::factory()->sent()->for($this->user)->create();
+    JobApplication::factory()->for(student())->create(['company_siren' => $sent->company_siren, 'status' => ApplicationStatus::DoNotContact]);
 
     Livewire::actingAs($this->user)->test(Applications::class)->call('setStatus', $sent->id, 'do_not_contact');
 
     expect($sent->company->refresh()->blocked)->toBeTrue();
+});
+
+it('stops only the student\'s own emails when they alone choose "do not contact"', function () {
+    $sent = JobApplication::factory()->sent()->for($this->user)->create();
+
+    Livewire::actingAs($this->user)->test(Applications::class)->call('setStatus', $sent->id, 'do_not_contact');
+
+    expect($sent->company->refresh()->blocked)->toBeFalse()
+        ->and($sent->refresh()->status)->toBe(ApplicationStatus::DoNotContact);
 });
 
 it('refuses statuses the student cannot set by hand', function () {

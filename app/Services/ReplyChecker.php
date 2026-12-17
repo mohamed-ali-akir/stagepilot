@@ -143,6 +143,7 @@ class ReplyChecker
         $application->status = ApplicationStatus::DoNotContact;
         $application->addNote('adresse invalide (mail revenu en erreur)');
         $application->save();
+        $application->company->refreshBlocked(); // an invalid address counts as a « ne pas contacter »
         ActivityLog::record($user, 'bounce', $application->company->email, $application);
 
         return true;

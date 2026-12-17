@@ -36,17 +36,12 @@ class CreateNewUser implements CreatesNewUsers
             }
         })->validate();
 
-        $user = User::create([
+        // never verified here, even for an invited address: whoever knows an invited address could otherwise take the
+        // account before its owner; Fortify sends the confirmation link, the app stays locked until it is clicked
+        return User::create([
             'name' => $input['name'],
             'email' => $input['email'],
             'password' => $input['password'],
         ]);
-
-        // the administrator already vouched for this address by inviting it: no confirmation email needed
-        if (config('stagepilot.invited_emails')) {
-            $user->forceFill(['email_verified_at' => now()])->save();
-        }
-
-        return $user;
     }
 }

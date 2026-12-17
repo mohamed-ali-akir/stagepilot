@@ -29,6 +29,14 @@ return [
     // Never more hooks than this per student and per day (08:00 run + "Préparer" button together).
     'prepare_daily_limit' => 20,
 
+    // Never more calls to the hook engine than this per student and per day, refused or off-topic hooks
+    // included: the AI key is shared by every student of the site.
+    'prepare_daily_call_limit' => 60,
+
+    // "Ne pas contacter" stops the emails of the student who chose it; the company is blocked for every student
+    // once this many students chose it (an invalid address counts too).
+    'do_not_contact_reports' => 2,
+
     // A preparation stops after trying this many companies, even if it has not reached the number asked.
     'prepare_max_companies' => 60,
 

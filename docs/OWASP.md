@@ -153,7 +153,7 @@ Aucun constat ouvert.
 
 | ID | Constat | Gravité | Piste |
 |---|---|---|---|
-| A06-1 (SP-11) | « Ne pas contacter » posé par un étudiant bloque l'entreprise pour tous (`app/Services/ApplicationStatusChanger.php:27`). Un invité malveillant peut retirer des entreprises aux autres. | Moyenne | Blocage par étudiant, partagé seulement après deux signalements ou une adresse en erreur ; journaliser l'auteur. |
+| A06-1 (SP-11), corrigé le 14/12/2026 | « Ne pas contacter » posé par un étudiant bloquait l'entreprise pour tous (`app/Services/ApplicationStatusChanger.php:27`). Un invité malveillant pouvait retirer des entreprises aux autres. | Moyenne | Blocage par étudiant, partagé seulement après deux signalements ou une adresse en erreur ; journaliser l'auteur. |
 
 ## A07 — Défaillances d'authentification
 
@@ -288,6 +288,11 @@ Aucun constat ouvert.
 | ID | Constat | Gravité | Piste |
 |---|---|---|---|
 | LLM10-1 | La limite de 20 accroches par jour ne compte que les accroches **acceptées** (`ApplicationPreparer.php:45-53`, action `hook_written`). Les appels refusés par la vérification ou jugés hors sujet ne comptent pas : chaque clic sur « Préparer » peut déclencher jusqu'à 60 appels, et le bouton revient dès la fin de la préparation (`Dashboard.php:147-168`). Un étudiant invité peut ainsi épuiser la clé partagée (quota gratuit Groq) pour tous. | Moyenne | Compter chaque appel au modèle (action `hook_requested`) et plafonner les appels par jour et par étudiant ; test dans `ApplicationPreparerTest` avec un faux générateur qui renvoie toujours une accroche refusée. |
+
+**LLM10-1 corrigé (14/12/2026).** Chaque appel au moteur est journalisé (`hook_requested`) avant d'être fait ;
+au-delà de `stagepilot.prepare_daily_call_limit` appels (60) dans la journée, la préparation s'arrête et le
+bouton « Préparer » est grisé jusqu'au lendemain. Test : `ApplicationPreparerTest` (« stops at the daily limit
+of calls to the engine, refused hooks included »).
 
 ## Revue IA des Pull Requests
 
@@ -476,8 +481,8 @@ d'application, certificat TLS vérifié.
 | SP-02 | Téléversement temporaire sans restriction, ouvert au compte démo | A04 | Moyenne | 5,3 | `config/livewire.php`, `app/Livewire/Onboarding.php` | Corrigé |
 | SP-03 | Formulaires de compte sans limitation de débit | A07 | Moyenne | 5,3 | `app/Http/Middleware/ThrottleAccountForms.php` | Corrigé |
 | SP-04 | Énumération des comptes par la réinitialisation du mot de passe | A07 | Moyenne | 5,3 | `app/Providers/FortifyServiceProvider.php` | Corrigé |
-| SP-09 | Inscription sur invitation sans preuve de possession de l'adresse | A07 | Moyenne | 4,8 | `app/Actions/Fortify/CreateNewUser.php` | Recommandé |
-| SP-11 | « Ne pas contacter » d'un étudiant bloque l'entreprise pour tous | A04 | Moyenne | 4,3 | `app/Services/ApplicationStatusChanger.php` | Recommandé |
+| SP-09 | Inscription sur invitation sans preuve de possession de l'adresse | A07 | Moyenne | 4,8 | `app/Actions/Fortify/CreateNewUser.php` | Corrigé après l'audit |
+| SP-11 | « Ne pas contacter » d'un étudiant bloque l'entreprise pour tous | A04 | Moyenne | 4,3 | `app/Services/ApplicationStatusChanger.php` | Corrigé après l'audit |
 | SP-05 | Sessions des autres appareils conservées après un changement de mot de passe | A07 | Moyenne | 4,2 | `bootstrap/app.php` | Corrigé |
 | SP-07 | Routes publiques vers les fichiers privés | A05 | Faible | 3,3 | `config/filesystems.php` | Corrigé |
 | SP-08 | Jetons d'API sans durée de vie maximale | A07 | Faible | 3,3 | `config/sanctum.php` | Corrigé |
@@ -627,7 +632,7 @@ d'application, certificat TLS vérifié.
 - **Correction.** Un an au plus ; la date la plus proche s'applique.
 - **Test.** `tests/Feature/Security/ApiTokenLifetimeTest.php`.
 
-#### SP-09 — Inscription sur invitation sans preuve de possession (Moyenne, 4,8) — recommandé
+#### SP-09 — Inscription sur invitation sans preuve de possession (Moyenne, 4,8) — corrigé après l'audit
 
 `CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:L` · CWE-287 · A07
 
@@ -642,8 +647,12 @@ d'application, certificat TLS vérifié.
 - **Recommandation.** Supprimer la vérification automatique dans `CreateNewUser` (les lignes
   `forceFill(['email_verified_at' => now()])`) : Fortify enverra alors le mail de confirmation, dont le lien
   est déjà protégé par SP-10.
+- **Correction (14/12/2026).** Plus aucune adresse n'est vérifiée d'office : Fortify envoie le lien de
+  confirmation, et l'application reste fermée tant qu'il n'est pas suivi. Le message « adresse déjà
+  utilisée » reste (limite connue).
+- **Test.** `RegistrationTest::test_an_invited_address_must_still_be_confirmed_by_its_owner`.
 
-#### SP-11 — Blocage d'une entreprise partagé entre étudiants (Moyenne, 4,3) — recommandé
+#### SP-11 — Blocage d'une entreprise partagé entre étudiants (Moyenne, 4,3) — corrigé après l'audit
 
 `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:N` · CWE-284 · A04
 
@@ -653,6 +662,12 @@ d'application, certificat TLS vérifié.
   n'est pas concerné : ses entreprises sont fictives.
 - **Recommandation.** Garder le blocage par étudiant, et ne bloquer pour tous qu'à partir de deux
   signalements ou d'une adresse revenue en erreur ; journaliser qui bloque.
+- **Correction (14/12/2026).** « Ne pas contacter » n'arrête que les envois de l'étudiant qui le choisit ;
+  l'entreprise est bloquée pour tous dès que deux étudiants différents l'ont marquée (une adresse revenue en
+  erreur compte comme un signalement), seuil réglable (`stagepilot.do_not_contact_reports`). L'auteur est
+  journalisé (`status_changed`).
+- **Test.** `ApplicationsApiTest` (« does not let one student block a company for the others ») et
+  `ReviewAndApplicationsTest`.
 
 #### SP-12 — Sauvegardes non chiffrées (Faible, 2,3) — recommandé
 

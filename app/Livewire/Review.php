@@ -62,7 +62,7 @@ class Review extends Component
 
             return;
         }
-        // set to « do not contact » (by this student or another one) after the hook was written: never sent
+        // blocked for every student (« do not contact » chosen by two students) after the hook was written: never sent
         if ($application->company->blocked) {
             $this->addError("drafts.$id", 'Cette entreprise ne doit plus être contactée : écarte cette candidature.');
 

@@ -24,7 +24,7 @@
                 <flux:button icon="envelope" wire:click="sendTest" wire:loading.attr="disabled">M'envoyer un exemple</flux:button>
             </div>
             <flux:text class="text-xs">
-                {{ $this->remainingToday }} accroche(s) encore possible(s) aujourd'hui ({{ config('stagepilot.prepare_daily_limit') }} par jour au maximum)
+                {{ $this->remainingToday }} accroche(s) encore possible(s) aujourd'hui ({{ config('stagepilot.prepare_daily_limit') }} accroches et {{ config('stagepilot.prepare_daily_call_limit') }} essais par jour au maximum)
             </flux:text>
         </div>
     </div>
